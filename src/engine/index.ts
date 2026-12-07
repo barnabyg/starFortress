@@ -13,9 +13,16 @@ export type {
   WaveSpec,
   WorldView,
 } from "./model.ts";
-export { enemyTypes, type EnemyType, type EnemyTypeId, type SizeClass } from "./data/enemies.ts";
 export { sizeClassOf, type SensorState } from "./systems/sensors.ts";
 export { sensorTuning } from "./tuning/sensors.ts";
+export {
+  damageTypeOf,
+  enemyTypes,
+  type DamageType,
+  type EnemyType,
+  type EnemyTypeId,
+  type SizeClass,
+} from "./data/enemies.ts";
 export {
   arcOf,
   bearing,
@@ -43,5 +50,13 @@ export {
   type ReactorStatus,
 } from "./systems/power.ts";
 export { powerTuning } from "./tuning/power.ts";
+export {
+  arcBusLine,
+  arcs,
+  shieldedDamage,
+  type ShieldArc,
+  type ShieldState,
+} from "./systems/shields.ts";
+export { shieldTuning } from "./tuning/shields.ts";
 export { addHeat, type HeatState, type RadiatorState } from "./systems/heat.ts";
 export { heatTuning } from "./tuning/heat.ts";
