@@ -1,3 +1,4 @@
+import { mountCutscenes } from "./cutscenes/controller.ts";
 import { createSession } from "./game/session.ts";
 import { campaign } from "./scenarios/campaign.ts";
 import { testScenarios } from "./scenarios/testScenarios.ts";
@@ -25,10 +26,12 @@ if (!firstEngagement) throw new Error("Campaign has no engagements");
 function play(engagement: Scenario, app: HTMLElement): void {
   const session = createSession(engagement, seed);
   mountControlRoom(app, session);
+  const stopCutscenes = mountCutscenes(app, session);
   const stopWatching = session.onFrame((snapshot) => {
     if (!snapshot.outcome) return;
     stopWatching();
     session.stop();
+    stopCutscenes();
     mountEndScreen(app, snapshot.outcome, () => {
       play(engagement, app);
     });
