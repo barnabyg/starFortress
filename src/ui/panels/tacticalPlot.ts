@@ -33,6 +33,7 @@ export function formatTti(seconds: number): string {
 const glyphPaths: Record<EnemyType["glyph"], string> = {
   drone: "M0,-16 L16,0 L0,16 L-16,0 Z",
   missile: "M0,-14 L9,10 L0,5 L-9,10 Z",
+  frigate: "M-26,-10 L14,-10 L26,0 L14,10 L-26,10 L-18,0 Z",
 };
 
 function rangeRings(): SVGGElement {

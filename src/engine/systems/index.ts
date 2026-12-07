@@ -5,6 +5,7 @@ import { hull } from "./hull.ts";
 import { outcome } from "./outcome.ts";
 import { pd } from "./pd.ts";
 import { power } from "./power.ts";
+import { rail } from "./rail.ts";
 import { sensors } from "./sensors.ts";
 import { threats } from "./threats.ts";
 
@@ -20,6 +21,7 @@ export const systems: readonly System[] = [
   threats,
   sensors,
   pd,
+  rail,
   enemyAttacks,
   hull,
   alert,

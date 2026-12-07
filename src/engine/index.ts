@@ -22,9 +22,18 @@ export {
   timeToImpact,
   type Arc,
 } from "./geometry.ts";
-export type { CombatStats, Hit, WeaponId } from "./combat.ts";
+export type { AssignableWeaponId, CombatStats, Hit, WeaponId } from "./combat.ts";
 export { pdRules, type PdMount, type PdRule, type PdState } from "./systems/pd.ts";
 export { pdTuning } from "./tuning/pd.ts";
+export {
+  railBatteryIds,
+  railHitChance,
+  type RailBattery,
+  type RailBatteryId,
+  type RailState,
+  type RailStatus,
+} from "./systems/rail.ts";
+export { railTuning } from "./tuning/rail.ts";
 export type { HullState } from "./systems/hull.ts";
 export type { LossCause, Outcome } from "./systems/outcome.ts";
 export { TICK_HZ } from "./tuning/core.ts";
