@@ -5,6 +5,7 @@ import {
   timeToImpact,
   type DeepReadonly,
   type SizeClass,
+  type Snapshot,
   type Vec2,
 } from "../../engine/index.ts";
 import {
@@ -33,6 +34,7 @@ const toPlot = (p: DeepReadonly<Vec2>): { x: number; y: number } => ({ x: p.x * 
 const glyphPaths: Record<Exclude<PlotGlyph, "unknown">, string> = {
   drone: "M0,-16 L16,0 L0,16 L-16,0 Z",
   missile: "M0,-14 L9,10 L0,5 L-9,10 Z",
+  frigate: "M-26,-10 L14,-10 L26,0 L14,10 L-26,10 L-18,0 Z",
 };
 
 /** Radius of the unknown-contact marker by size class, SVG units. */
@@ -91,18 +93,43 @@ interface ContactMarker {
 
 const glyphKey = (contact: PlotContact): string => `${plotGlyph(contact)}-${contact.sizeClass}`;
 
-function contactMarker(contact: PlotContact): ContactMarker {
+function contactMarker(contact: PlotContact, onSelect: () => void): ContactMarker {
   const title = s("title");
   const track = s("line", { class: "track" });
   const glyph = glyphFor(contact);
   const root = s(
     "g",
-    { class: "contact", "data-testid": "contact", "data-contact-id": contact.id },
+    { class: "contact", "data-testid": "contact", "data-contact-id": contact.id, role: "button" },
     track,
+    // A generous invisible click target: glyphs are small at plot scale.
+    s("circle", { cx: 0, cy: 0, r: 45, class: "hit" }),
     glyph,
+    s("circle", { cx: 0, cy: 0, r: 40, class: "selected-ring" }),
     title,
   );
+  root.addEventListener("click", onSelect);
   return { root, track, title, glyph, glyphKey: "" };
+}
+
+/** Line from the ship to each rail battery's assigned target. */
+function railLines(snapshot: Snapshot, visible: readonly PlotContact[]): SVGLineElement[] {
+  const o = toPlot(snapshot.ship.position);
+  return snapshot.rail.batteries.flatMap((battery) => {
+    const target = visible.find((c) => c.id === battery.targetId);
+    if (!target) return [];
+    const p = toPlot(target.position);
+    return [
+      s("line", {
+        x1: o.x.toFixed(1),
+        y1: o.y.toFixed(1),
+        x2: p.x.toFixed(1),
+        y2: p.y.toFixed(1),
+        class: `rail-line rail-${battery.status}`,
+        "data-testid": "rail-line",
+        "data-battery": battery.id,
+      }),
+    ];
+  });
 }
 
 /** Swap the glyph when identification changes what the contact looks like. */
@@ -117,15 +144,18 @@ function refreshGlyph(marker: ContactMarker, contact: PlotContact): void {
   marker.glyphKey = key;
   marker.root.setAttribute("class", `contact contact-${plotGlyph(contact)}`);
   marker.root.dataset.identified = String(contact.identified);
+  marker.root.setAttribute("aria-label", `Select ${contactName(contact)} ${contact.id}`);
 }
 
 /** Centre panel: range rings, sensor reach, the ship at the centre, and detected contacts. */
 export const tacticalPlot: PanelDefinition = {
   id: "tactical-plot",
   area: "centre",
-  create() {
+  create(ctx) {
+    const { selection } = ctx;
     const sensorRing = s("circle", { cx: 0, cy: 0, r: 0, class: "sensor-ring" });
     const pdLayer = s("g", { class: "pd-lines" });
+    const railLayer = s("g", { class: "rail-lines" });
     const contactLayer = s("g", { class: "contacts" });
     const labelLayer = s("g", { class: "labels" });
     const ship = shipGlyph();
@@ -136,6 +166,7 @@ export const tacticalPlot: PanelDefinition = {
       rangeRings(),
       sensorRing,
       pdLayer,
+      railLayer,
       contactLayer,
       bands.element,
       ship,
@@ -180,7 +211,10 @@ export const tacticalPlot: PanelDefinition = {
           seen.add(contact.id);
           let view = contacts.get(contact.id);
           if (!view) {
-            view = contactMarker(contact);
+            const id = contact.id;
+            view = contactMarker(contact, () => {
+              selection.select(selection.current() === id ? null : id);
+            });
             contacts.set(contact.id, view);
             contactLayer.append(view.root);
           }
@@ -214,6 +248,12 @@ export const tacticalPlot: PanelDefinition = {
           view.root.remove();
           contacts.delete(id);
         }
+        const selected = selection.current();
+        if (selected !== null && !seen.has(selected)) selection.select(null);
+        for (const [id, view] of contacts) {
+          view.root.classList.toggle("selected", id === selection.current());
+        }
+        railLayer.replaceChildren(...railLines(snapshot, visible));
 
         const lines = snapshot.pd.mounts.flatMap((mount) => {
           const target = visible.find((c) => c.id === mount.targetId);
