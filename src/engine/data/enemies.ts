@@ -4,8 +4,15 @@
  * - `impact`: hits once on reaching the hull and is used up (missiles, torpedoes).
  */
 export type EnemyAttack =
-  | { kind: "gun"; damage: number; interval: number; range: number }
-  | { kind: "impact"; damage: number };
+  | { kind: "gun"; damage: number; interval: number; range: number; damageType?: DamageType }
+  | { kind: "impact"; damage: number; damageType?: DamageType };
+
+/**
+ * How shields treat a hit: `energy` is stopped outright by a strong arc, `missile` warheads are
+ * blunted, `kinetic` rounds partly bleed through to the hull. Defaults: gun -> kinetic,
+ * impact -> missile (see `damageTypeOf`).
+ */
+export type DamageType = "energy" | "kinetic" | "missile";
 
 /** Enemy types as data. Add a type by adding an entry; tune numbers here, not in rules. */
 export interface EnemyType {
@@ -60,3 +67,9 @@ export const enemyTypes = {
 } satisfies Record<string, EnemyType>;
 
 export type EnemyTypeId = keyof typeof enemyTypes;
+
+/** The damage type of an enemy type's attack, applying the per-kind default. */
+export function damageTypeOf(kind: EnemyTypeId): DamageType {
+  const attack: EnemyAttack = enemyTypes[kind].attack;
+  return attack.damageType ?? (attack.kind === "gun" ? "kinetic" : "missile");
+}

@@ -11,7 +11,13 @@ export type {
   Vec2,
   WaveSpec,
 } from "./model.ts";
-export { enemyTypes, type EnemyType, type EnemyTypeId } from "./data/enemies.ts";
+export {
+  damageTypeOf,
+  enemyTypes,
+  type DamageType,
+  type EnemyType,
+  type EnemyTypeId,
+} from "./data/enemies.ts";
 export {
   arcOf,
   bearing,
@@ -39,3 +45,11 @@ export {
   type ReactorStatus,
 } from "./systems/power.ts";
 export { powerTuning } from "./tuning/power.ts";
+export {
+  arcBusLine,
+  arcs,
+  shieldedDamage,
+  type ShieldArc,
+  type ShieldState,
+} from "./systems/shields.ts";
+export { shieldTuning } from "./tuning/shields.ts";
