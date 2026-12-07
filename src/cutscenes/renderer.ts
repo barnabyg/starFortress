@@ -64,10 +64,16 @@ const NEIGHBOUR_RANGE = 4_000;
 const toScene = (v: Vec2 | Vec3, lift = 0): Vector3 =>
   new Vector3(v.x, ("z" in v ? v.z : 0) + lift, -v.y);
 
+/**
+ * Hardware WebGL 2 only. A software rasteriser (SwiftShader, llvmpipe) would spend the CPU the
+ * simulation and control room need, so it counts as unavailable and scenes play as text.
+ */
 function webglAvailable(): boolean {
   try {
     const probe = document.createElement("canvas");
-    return probe.getContext("webgl2") !== null;
+    const gl = probe.getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return gl !== null;
   } catch {
     return false;
   }
@@ -250,7 +256,12 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
   if (!webglAvailable()) return null;
   let renderer: WebGLRenderer;
   try {
-    renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer = new WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: "high-performance",
+      failIfMajorPerformanceCaveat: true,
+    });
   } catch {
     return null;
   }

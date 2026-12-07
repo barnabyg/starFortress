@@ -40,10 +40,10 @@ export function mountCutscenes(
 ): () => void {
   const director = createDirector({ cinematics: () => setting.get() });
   let factory: RendererFactory | undefined;
-  let rendererState: "loading" | "webgl" | "none" = "loading";
+  let rendererState: "loading" | "ready" | "webgl" | "none" = "loading";
   void loadRenderer().then((loaded) => {
     factory = loaded;
-    if (!loaded) rendererState = "none";
+    rendererState = loaded ? "ready" : "none";
   });
 
   const caption = h("div", { class: "cutscene-caption mono", "data-testid": "cutscene-caption" });
