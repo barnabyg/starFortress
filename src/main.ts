@@ -1,7 +1,9 @@
 import { createSession } from "./game/session.ts";
 import { campaign } from "./scenarios/campaign.ts";
 import { testScenarios } from "./scenarios/testScenarios.ts";
+import type { Scenario } from "./engine/index.ts";
 import { mountControlRoom } from "./ui/controlRoom.ts";
+import { mountEndScreen } from "./ui/endScreen.ts";
 import { mountTitleScreen } from "./ui/titleScreen.ts";
 import "./ui/base.css";
 
@@ -19,8 +21,21 @@ const seed = Number(params.get("seed") ?? Date.now()) >>> 0;
 const firstEngagement = testScenario ?? campaign[0];
 if (!firstEngagement) throw new Error("Campaign has no engagements");
 
-mountTitleScreen(root, () => {
-  const session = createSession(firstEngagement, seed);
-  mountControlRoom(root, session);
+/** Run the engagement; when it is won or lost, freeze it and show the end screen. */
+function play(engagement: Scenario, app: HTMLElement): void {
+  const session = createSession(engagement, seed);
+  mountControlRoom(app, session);
+  const stopWatching = session.onFrame((snapshot) => {
+    if (!snapshot.outcome) return;
+    stopWatching();
+    session.stop();
+    mountEndScreen(app, snapshot.outcome, () => {
+      play(engagement, app);
+    });
+  });
   session.start();
+}
+
+mountTitleScreen(root, () => {
+  play(firstEngagement, root);
 });

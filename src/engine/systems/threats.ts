@@ -15,6 +15,13 @@ declare module "../model.ts" {
       bearing: number;
       range: number;
     };
+    /** A missile (or other munition) is in flight. `launcherId` is null for scripted salvos. */
+    munitionLaunched: {
+      munitionId: string;
+      kind: EnemyTypeId;
+      launcherId: string | null;
+      position: Vec2;
+    };
   }
 }
 
@@ -38,14 +45,25 @@ export const threats: System = {
           wave.bearing + rng.range(-spread, spread),
           wave.range * (1 + rng.range(-type.rangeJitter, type.rangeJitter)),
         );
+        const id = `${wave.id}-${n + 1}`;
         world.contacts.push({
-          id: `${wave.id}-${n + 1}`,
+          id,
           kind: wave.enemy,
           waveId: wave.id,
           position: at,
           velocity: { x: 0, y: 0 },
           detected: false,
+          hull: type.hull,
         });
+        if (type.category === "munition") {
+          emit({
+            type: "munitionLaunched",
+            munitionId: id,
+            kind: wave.enemy,
+            launcherId: null,
+            position: { ...at },
+          });
+        }
       }
       emit({
         type: "waveArrived",

@@ -1,6 +1,6 @@
 .alert-bar {
   display: grid;
-  grid-template-columns: 260px 230px 1fr;
+  grid-template-columns: 260px 230px 110px 1fr;
   gap: 14px;
   align-items: center;
   padding: 8px 14px;
@@ -44,11 +44,13 @@
     inset 0 0 12px rgba(255, 120, 100, 0.35);
 }
 
-.alert-bar .clock {
+.alert-bar .clock,
+.alert-bar .hull {
   text-align: center;
 }
 
-.alert-bar .clock .big {
+.alert-bar .clock .big,
+.alert-bar .hull .big {
   font-size: 30px;
 }
 

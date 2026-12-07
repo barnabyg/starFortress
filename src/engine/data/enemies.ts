@@ -1,13 +1,30 @@
+/**
+ * How an enemy hurts the ship.
+ * - `gun`: fires every `interval` seconds while inside `range` (drones, later frigates' guns).
+ * - `impact`: hits once on reaching the hull and is used up (missiles, torpedoes).
+ */
+export type EnemyAttack =
+  | { kind: "gun"; damage: number; interval: number; range: number }
+  | { kind: "impact"; damage: number };
+
 /** Enemy types as data. Add a type by adding an entry; tune numbers here, not in rules. */
 export interface EnemyType {
   name: string;
   /** Short upper-case label for the tactical plot. */
   plotLabel: string;
   /** Plot glyph the UI draws for this type. */
-  glyph: "drone";
+  glyph: "drone" | "missile";
+  /**
+   * `craft` are ships and drones (killed -> `shipDestroyed`); `munition` are missiles and
+   * the like (killed -> `munitionIntercepted`, launched -> `munitionLaunched`).
+   */
+  category: "craft" | "munition";
+  /** Damage it takes to destroy one, in weapon damage units. */
+  hull: number;
+  attack: EnemyAttack;
   /** Metres per second. */
   speed: number;
-  /** The range at which it stops closing, metres. */
+  /** The range at which it stops closing, metres. 0 flies into the hull. */
   standoffRange: number;
   /** Default half-width of a wave's spawn fan, degrees. */
   spawnSpread: number;
@@ -20,10 +37,25 @@ export const enemyTypes = {
     name: "Hornet drone",
     plotLabel: "HORNET",
     glyph: "drone",
+    category: "craft",
+    hull: 2,
+    attack: { kind: "gun", damage: 1, interval: 2, range: 2_000 },
     speed: 300,
     standoffRange: 1_500,
     spawnSpread: 6,
     rangeJitter: 0.05,
+  },
+  missile: {
+    name: "Missile",
+    plotLabel: "SALVO",
+    glyph: "missile",
+    category: "munition",
+    hull: 1,
+    attack: { kind: "impact", damage: 8 },
+    speed: 1_500,
+    standoffRange: 0,
+    spawnSpread: 3,
+    rangeJitter: 0.03,
   },
 } satisfies Record<string, EnemyType>;
 

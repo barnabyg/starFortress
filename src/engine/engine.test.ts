@@ -40,6 +40,8 @@ const contactRange = (engagement: Engagement, id: string): number => {
 describe("drone movement", () => {
   it("drones close on the ship at their speed and hold at standoff range", () => {
     const engagement = createEngagement(droneWave, 1);
+    // PD off, or it shoots them down before they reach standoff.
+    engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
     engagement.advance(5);
     const start = contactRange(engagement, "w1-1");
 

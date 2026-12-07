@@ -30,6 +30,8 @@ export interface Contact {
   velocity: Vec2;
   /** True once sensors have picked it up; undetected contacts are hidden from the player. */
   detected: boolean;
+  /** Damage it can still take before it is destroyed (starts at its type's `hull`). */
+  hull: number;
 }
 
 /** Mutable simulation state. Systems extend it via declaration merging. */
