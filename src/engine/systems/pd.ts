@@ -4,6 +4,7 @@ import { range } from "../geometry.ts";
 import type { Contact } from "../model.ts";
 import type { System } from "../system.ts";
 import { pdTuning } from "../tuning/pd.ts";
+import { systemPerformance } from "./damageControl.ts";
 import { addHeat } from "./heat.ts";
 
 /** How auto PD picks targets. */
@@ -79,10 +80,9 @@ export const pd: System = {
     const { world, dt } = ctx;
     const state = world.pd;
     const ship = world.ship.position;
-    state.effectiveness = Math.min(
-      pdTuning.maxBoost,
-      Math.max(0, world.power.bus.pd.delivered / pdTuning.fullPower),
-    );
+    state.effectiveness =
+      Math.min(pdTuning.maxBoost, Math.max(0, world.power.bus.pd.delivered / pdTuning.fullPower)) *
+      systemPerformance(world, "pd");
     for (const mount of state.mounts) mount.targetId = null;
     if (state.effectiveness <= 0 || state.ammo <= 0) return;
 

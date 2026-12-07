@@ -10,6 +10,7 @@ export interface EndSummary {
 const lossReasons: Record<LossCause, string> = {
   hullDestroyed: "Hull integrity lost",
   containmentBreach: "Reactor containment breached",
+  crewLost: "Crew can no longer fight the ship",
 };
 
 /** What the end screen says about a finished engagement. */

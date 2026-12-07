@@ -1,0 +1,61 @@
+/** Compartments, fire, crew, DC teams and life support tuning. Starting values; expect to tune. */
+export const damageControlTuning = {
+  // --- hits ---
+  /** Compartment damage (0 to 1) per point of hull damage a hit does. Missile 8 -> 0.24. */
+  damagePerHit: 0.03,
+  /** Crew killed per point of hull damage a hit does (rounded down, at least 0). */
+  crewKilledPerDamage: 0.5,
+  /** Fire-start chance per point of hull damage a hit does, before the heat multiplier. */
+  fireChancePerDamage: 0.04,
+
+  // --- heat ---
+  /** Heat sink fraction above which heat raises fire risk. */
+  heatFireThreshold: 0.6,
+  /** Fire chance from hits is multiplied by 1 + this × how far the sink is above the threshold (0 to 1). */
+  heatFireMultiplier: 2,
+  /** Per-second chance of a spontaneous fire somewhere aboard with a full heat sink. */
+  heatFireRate: 0.02,
+
+  // --- fire ---
+  /** Intensity a new fire starts at (0 to 1). */
+  fireStartIntensity: 0.15,
+  /** Intensity gained per second while burning. Full fire in ~85 s if left alone. */
+  fireGrowth: 0.01,
+  /** Fires at or above this intensity can spread. */
+  fireSpreadThreshold: 0.4,
+  /** Per-second chance, at full intensity, that a fire spreads to one neighbour. */
+  fireSpreadRate: 0.03,
+  /** Compartment damage per second at full intensity. */
+  fireDamageRate: 0.004,
+  /** Crew killed per second at full intensity (fractions accumulate). */
+  fireCrewKillRate: 0.4,
+  /** Fire casualties are reported in batches at most this often, seconds. */
+  casualtyReportInterval: 5,
+
+  // --- DC teams ---
+  teamSize: 4,
+  /** Seconds to get going, plus seconds per compartment walked through. */
+  travelBase: 3,
+  travelPerHop: 3,
+  /** Fire intensity a full team at full DC power removes per second. Beats growth. */
+  extinguishRate: 0.05,
+  /** Compartment damage a full team at full DC power repairs per second. */
+  repairRate: 0.012,
+  /** Per-second chance, at full intensity, that a firefighting team loses a member. */
+  teamCasualtyRate: 0.025,
+  /** DC bus power that gives full team speed, PU (the default allocation). */
+  dcFullPower: 5,
+  /** Team work rate with the DC bus unpowered, as a fraction of full. */
+  dcUnpoweredRate: 0.4,
+
+  // --- crew and life support ---
+  /** Life-support bus power that keeps the air fully breathable, PU (the default allocation). */
+  lifeSupportFullPower: 8,
+  /** Atmosphere (0 to 1) drift per second towards what life support sustains: minutes, not seconds. */
+  atmosphereDecay: 0.004,
+  atmosphereRecovery: 0.01,
+  /** A compartment with no crew still runs its systems at this fraction (automation). */
+  unmannedPerformance: 0.3,
+  /** With no breathable air at all, crews still work systems at this fraction (masks, suits). */
+  airlessPerformance: 0.4,
+} as const;
