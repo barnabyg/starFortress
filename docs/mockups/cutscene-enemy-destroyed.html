@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cut-scene mock-up — enemy cruiser destroyed</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script src="cutscene-common.js"></script>
+<script>
+const g = setup();
+const r = rng(99);
+const C = { x: 1000, y: 500 }; // break point
+
+nebula(g, r, 12, ['rgba(80,30,80,0.10)', 'rgba(30,40,90,0.10)', 'rgba(90,40,30,0.06)']);
+stars(g, r, 1100);
+
+// --- gas giant crescent, lower left ---
+(function planet() {
+  const px = 260, py = 1420, pr = 820;
+  g.save(); g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.clip();
+  let gr = g.createRadialGradient(px + 420, py - 600, 50, px, py, pr);
+  gr.addColorStop(0, '#d68a6a'); gr.addColorStop(0.35, '#7a3a4a'); gr.addColorStop(0.7, '#1d0d18'); gr.addColorStop(1, '#050207');
+  g.fillStyle = gr; g.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+  g.globalCompositeOperation = 'multiply';
+  for (let i = 0; i < 60; i++) {
+    const y = py - pr + i * 28 + r() * 30;
+    g.fillStyle = `rgba(${120 + r() * 80},${70 + r() * 50},${90 + r() * 60},0.16)`;
+    g.save(); g.translate(px, y); g.rotate(-0.18); g.fillRect(-pr, 0, pr * 2, 10 + r() * 40); g.restore();
+  }
+  g.restore();
+  // atmosphere rim
+  g.save(); g.globalCompositeOperation = 'lighter';
+  g.strokeStyle = 'rgba(255,170,140,0.35)'; g.lineWidth = 6; g.beginPath(); g.arc(px, py, pr, -1.35, -0.25); g.stroke();
+  g.strokeStyle = 'rgba(255,140,120,0.12)'; g.lineWidth = 26; g.beginPath(); g.arc(px, py, pr + 8, -1.35, -0.25); g.stroke();
+  g.restore();
+})();
+
+// --- our lance beam afterglow, coming in from frame left ---
+streak(g, -50, 420, C.x - 30, C.y - 10, 6, 'rgba(180,130,255,0.35)', 'rgba(230,210,255,0.7)');
+glow(g, C.x - 40, C.y - 10, 140, 'rgba(190,150,255,0.5)');
+
+// --- cruiser halves ---
+function half(tx, ty, rot, dir, L, h, sternEnd) {
+  g.save(); g.translate(tx, ty); g.rotate(rot); g.scale(dir, 1);
+  // silhouette: break at x=0, far end at x=-L
+  const pts = [[0, -h], [-L * 0.35, -h * 1.05], [-L * 0.55, -h * 1.4], [-L * 0.7, -h * 1.4], [-L * 0.75, -h * 0.85],
+    [-L * (sternEnd ? 0.98 : 0.92), -h * (sternEnd ? 0.8 : 0.45)], [-L, sternEnd ? -h * 0.2 : 0], [-L * (sternEnd ? 0.98 : 0.9), h * (sternEnd ? 0.7 : 0.35)],
+    [-L * 0.5, h * 0.85], [-L * 0.15, h * 0.95], [0, h]];
+  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+  for (const p of pts.slice(1)) g.lineTo(p[0], p[1]);
+  for (let y = h; y > -h; y -= 12) g.lineTo(-r() * 40 - (y > 0 ? 0 : 10), y); // jagged break
+  g.closePath();
+  const gr = g.createLinearGradient(0, 0, -L, 0);
+  gr.addColorStop(0, '#6b4a3a'); gr.addColorStop(0.12, '#2a2a30'); gr.addColorStop(0.6, '#15171c'); gr.addColorStop(1, '#0b0c10');
+  g.fillStyle = gr; g.fill();
+  g.save(); g.clip();
+  // top-light from the star (upper right in world space)
+  const tg = g.createLinearGradient(0, -h * 1.4, 0, h);
+  tg.addColorStop(0, 'rgba(160,170,190,0.28)'); tg.addColorStop(0.45, 'rgba(0,0,0,0)'); tg.addColorStop(1, 'rgba(0,0,0,0.45)');
+  g.fillStyle = tg; g.fillRect(-L - 10, -h * 1.5, L + 60, h * 3);
+  // panel seams
+  g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1;
+  for (let x = -L; x < 0; x += 26 + r() * 30) { g.beginPath(); g.moveTo(x, -h * 1.5); g.lineTo(x + 6, h * 1.2); g.stroke(); }
+  for (let y = -h * 1.2; y < h; y += 18 + r() * 14) { g.beginPath(); g.moveTo(-L, y); g.lineTo(0, y + 4); g.stroke(); }
+  // greebles
+  for (let i = 0; i < 260; i++) {
+    const x = -r() * L, y = (r() - 0.55) * h * 2.4, w = 4 + r() * 26, hh = 2 + r() * 8, l = 25 + r() * 45;
+    g.fillStyle = `rgba(${l},${l + 3},${l + 8},0.8)`; g.fillRect(x, y, w, hh);
+  }
+  // window strips (some dark: power failing)
+  for (let i = 0; i < 40; i++) {
+    const x = -r() * L * 0.95, y = (r() - 0.5) * h * 1.6;
+    if (r() < 0.55) continue;
+    g.fillStyle = 'rgba(255,90,60,0.8)';
+    for (let j = 0; j < 6; j++) g.fillRect(x + j * 6, y, 3, 2);
+  }
+  // fires inside the hull near the break
+  for (let i = 0; i < 18; i++) {
+    const x = -r() * L * 0.35, y = (r() - 0.5) * h * 1.8;
+    glow(g, x, y, 10 + r() * 40, 'rgba(255,140,40,0.8)', [0.3, 'rgba(255,60,20,0.3)']);
+  }
+  g.restore();
+  // rim light on the top edge
+  g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(200,215,240,0.35)'; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1, 6)) g.lineTo(p[0], p[1]); g.stroke(); g.restore();
+  // dying engine glow on the stern piece
+  if (sternEnd) {
+    for (const y of [-h * 0.4, h * 0.1, h * 0.5]) glow(g, -L - 6, y, 40, 'rgba(90,140,255,0.45)');
+  }
+  // venting burning gas from the break
+  for (let i = 0; i < 8; i++) {
+    const y = (r() - 0.5) * h * 1.6, len = 80 + r() * 200;
+    const vg = g.createLinearGradient(0, y, len, y + (r() - 0.5) * 80);
+    vg.addColorStop(0, 'rgba(255,200,120,0.7)'); vg.addColorStop(0.4, 'rgba(255,110,40,0.35)'); vg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = vg;
+    g.beginPath(); g.moveTo(0, y - 6); g.lineTo(len, y - 30 - r() * 30); g.lineTo(len, y + 30 + r() * 30); g.lineTo(0, y + 6); g.fill(); g.restore();
+  }
+  g.restore();
+}
+half(C.x - 190, C.y - 95, -0.02, 1, 760, 92, false);   // bow half, drifting up-left
+half(C.x + 200, C.y + 105, -0.38, -1, 700, 98, true);   // stern half, mirrored, dropping right
+
+// --- reactor flash at the break ---
+glow(g, C.x, C.y, 900, 'rgba(140,170,255,0.30)', [0.3, 'rgba(90,110,220,0.10)']);
+g.save(); g.globalCompositeOperation = 'lighter';
+g.translate(C.x, C.y);
+g.rotate(-0.3); g.scale(1, 0.42);
+for (let k = 0; k < 8; k++) { g.strokeStyle = `rgba(170,195,255,${0.05 - k * 0.005})`; g.lineWidth = 10 + k * 14; g.beginPath(); g.arc(0, 0, 470 - k * 6, 0, Math.PI * 2); g.stroke(); }
+g.strokeStyle = 'rgba(220,230,255,0.22)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 478, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+g.restore();
+for (let i = 0; i < 60; i++) {
+  const a = r() * Math.PI * 2, d = Math.pow(r(), 0.6) * 200;
+  glow(g, C.x + Math.cos(a) * d, C.y + Math.sin(a) * d * 0.8, 40 + r() * 90,
+    r() < 0.5 ? 'rgba(255,170,80,0.28)' : 'rgba(170,200,255,0.25)');
+}
+glow(g, C.x, C.y, 260, 'rgba(235,240,255,1)', [0.3, 'rgba(180,200,255,0.75)']);
+glow(g, C.x, C.y, 80, 'rgba(255,255,255,1)');
+streak(g, C.x - 1100, C.y + 30, C.x + 1100, C.y - 30, 3, 'rgba(140,170,255,0.4)', 'rgba(230,240,255,0.7)');
+
+// --- tumbling fragments ---
+for (let i = 0; i < 70; i++) {
+  const a = r() * Math.PI * 2, d = 160 + r() * 650;
+  const x = C.x + Math.cos(a) * d, y = C.y + Math.sin(a) * d * 0.7;
+  const s = 3 + r() * (d > 450 ? 22 : 12);
+  // motion streak behind
+  streak(g, x - Math.cos(a) * s * 4, y - Math.sin(a) * s * 3, x, y, 0.8, 'rgba(255,160,80,0.25)', 'rgba(255,200,150,0.3)');
+  g.save(); g.translate(x, y); g.rotate(r() * 6);
+  g.fillStyle = r() < 0.7 ? '#121418' : '#3a2a22';
+  g.beginPath(); g.moveTo(-s, -s * 0.4); g.lineTo(s * 0.6, -s * 0.7); g.lineTo(s, s * 0.3); g.lineTo(-s * 0.3, s * 0.6); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(255,180,110,0.22)'; g.lineWidth = 1; g.stroke();
+  g.restore();
+  if (r() < 0.25) glow(g, x, y, s * 2.5, 'rgba(255,130,50,0.6)');
+}
+// sparks
+for (let i = 0; i < 70; i++) {
+  const a = r() * Math.PI * 2, d = 100 + r() * 420, l = 6 + r() * 30;
+  const x = C.x + Math.cos(a) * d, y = C.y + Math.sin(a) * d * 0.75;
+  streak(g, x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, 0.8, 'rgba(255,200,120,0.5)', '#fff0d0');
+}
+
+vignette(g, 0.75);
+grain(g, r, 14);
+letterbox(g, 'EXT CAM 1 · TGT K-2 · LANCE HIT · T+04:12.8',
+  'TACTICAL', '"Direct hit! Cruiser’s reactor has gone — she’s breaking up, Captain."', '#4fe3ff');
+</script></body></html>
