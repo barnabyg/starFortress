@@ -10,6 +10,7 @@ import {
 } from "../../engine/index.ts";
 import type { PanelDefinition } from "../panel.ts";
 import { h, s, setText } from "../dom.ts";
+import { shieldBands } from "../plot/shieldBands.ts";
 import "./tacticalPlot.css";
 
 /** Plot radius in metres (outer range ring). */
@@ -94,12 +95,14 @@ export const tacticalPlot: PanelDefinition = {
     const contactLayer = s("g", { class: "contacts" });
     const labelLayer = s("g", { class: "labels" });
     const ship = shipGlyph();
+    const bands = shieldBands();
     const svg = s(
       "svg",
       { viewBox: "-1100 -1100 2200 2200", preserveAspectRatio: "xMidYMid meet" },
       rangeRings(),
       pdLayer,
       contactLayer,
+      bands.element,
       ship,
       labelLayer,
     );
@@ -123,6 +126,7 @@ export const tacticalPlot: PanelDefinition = {
       update(snapshot) {
         const origin = snapshot.ship.position;
         ship.setAttribute("transform", `rotate(${snapshot.ship.heading}) scale(1.5)`);
+        bands.update(snapshot.ship.heading, snapshot.shields.arcs);
 
         const visible = snapshot.contacts.filter((c) => c.detected);
         const seen = new Set<string>();

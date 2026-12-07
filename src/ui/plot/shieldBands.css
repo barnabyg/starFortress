@@ -1,0 +1,24 @@
+.tactical-plot .shield-band {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.tactical-plot .shield-band.strong {
+  stroke: var(--cyan);
+  filter: drop-shadow(0 0 6px var(--cyan));
+}
+
+.tactical-plot .shield-band.weak {
+  stroke: var(--amber);
+  filter: drop-shadow(0 0 4px var(--amber));
+}
+
+.tactical-plot .shield-band.down {
+  stroke: var(--red-dim);
+  stroke-dasharray: 10 8;
+}
+
+.tactical-plot .shield-band[data-overloaded="true"] {
+  stroke: #e6fbff;
+  filter: drop-shadow(0 0 12px var(--cyan));
+}

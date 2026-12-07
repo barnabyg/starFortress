@@ -83,7 +83,12 @@ function boost({ world }: SystemContext, arc: Arc): void {
 function balance({ world }: SystemContext): void {
   const bus = world.power.bus;
   const total = arcs.reduce((sum, arc) => sum + bus[arcBusLine[arc]].allocation, 0);
-  for (const arc of arcs) bus[arcBusLine[arc]].allocation = total / arcs.length;
+  // Whole PU, like the sliders; any remainder goes to the first arcs (bow first).
+  const share = Math.floor(total / arcs.length);
+  const remainder = total - share * arcs.length;
+  arcs.forEach((arc, i) => {
+    bus[arcBusLine[arc]].allocation = share + Math.max(0, Math.min(1, remainder - i));
+  });
 }
 
 function overload({ world, emit }: SystemContext, arc: Arc): void {

@@ -181,6 +181,14 @@ describe("shield ramp", () => {
     const bus = engagement.snapshot().power.bus;
     for (const arc of arcs) expect(bus[arcBusLine[arc]].allocation).toBe(10);
   });
+
+  it("balances in whole PU without losing any", () => {
+    const engagement = engage(scenario(), { bow: 30, stern: 3, port: 0, starboard: 8 });
+    engagement.submit({ type: "balanceShieldArcs" });
+    engagement.advance(1);
+    const bus = engagement.snapshot().power.bus;
+    expect(arcs.map((arc) => bus[arcBusLine[arc]].allocation)).toEqual([11, 10, 10, 10]);
+  });
 });
 
 describe("shield overload", () => {
