@@ -1,0 +1,34 @@
+import type { Session } from "../game/session.ts";
+import { h } from "./dom.ts";
+import type { PanelArea, PanelContext } from "./panel.ts";
+import { panels } from "./panels/index.ts";
+import "./controlRoom.css";
+
+const AREAS: readonly PanelArea[] = ["alert", "left", "centre", "right", "bottom", "feed"];
+
+/** Lays out every registered panel and feeds them the session's frames. */
+export function mountControlRoom(root: HTMLElement, session: Session): () => void {
+  const room = h("main", { class: "room", "data-testid": "control-room" });
+  const areas = new Map(
+    AREAS.map((area) => [area, h("div", { class: `area area-${area}` })] as const),
+  );
+  room.append(...areas.values());
+
+  const ctx: PanelContext = {
+    scenario: session.scenario,
+    submit: (command) => {
+      session.submit(command);
+    },
+  };
+  const mounted = panels.map((definition) => {
+    const panel = definition.create(ctx);
+    areas.get(definition.area)?.append(panel.element);
+    return panel;
+  });
+
+  root.replaceChildren(room);
+  return session.onFrame((snapshot, events) => {
+    room.dataset.alert = snapshot.alert;
+    for (const panel of mounted) panel.update(snapshot, events);
+  });
+}

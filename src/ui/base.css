@@ -1,0 +1,121 @@
+/* Shared look of the control room, from docs/mockups/control-room.html. */
+:root {
+  --bg: #07090c;
+  --panel: #12171d;
+  --panel-hi: #1a2129;
+  --edge: #2a333d;
+  --text: #b8c4cf;
+  --dim: #5d6b78;
+  --cyan: #4fe3ff;
+  --cyan-dim: #1d6a7a;
+  --amber: #ffb43c;
+  --amber-dim: #7a5419;
+  --red: #ff3b30;
+  --red-dim: #6e1a16;
+  --green: #59ff8a;
+  --green-dim: #1d5a30;
+  --orange: #ff7a1a;
+  --mono: "Consolas", "Cascadia Mono", monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+body {
+  font-family: "Bahnschrift", "DIN Alternate", "Segoe UI", sans-serif;
+  color: var(--text);
+  letter-spacing: 0.04em;
+}
+
+.panel {
+  position: relative;
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.6),
+    0 4px 18px rgba(0, 0, 0, 0.7);
+  padding: 12px 14px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.label {
+  font-size: 11px;
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+
+.title {
+  font-size: 13px;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  border-bottom: 1px solid var(--edge);
+  padding: 0 0 6px 10px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.glow-c {
+  color: var(--cyan);
+  text-shadow: 0 0 8px rgba(79, 227, 255, 0.6);
+}
+.glow-a {
+  color: var(--amber);
+  text-shadow: 0 0 8px rgba(255, 180, 60, 0.6);
+}
+.glow-r {
+  color: var(--red);
+  text-shadow: 0 0 8px rgba(255, 59, 48, 0.7);
+}
+.glow-g {
+  color: var(--green);
+  text-shadow: 0 0 8px rgba(89, 255, 138, 0.5);
+}
+.mono {
+  font-family: var(--mono);
+}
+
+.screen {
+  background: #020507;
+  border: 1px solid #000;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 24px rgba(0, 0, 0, 0.9),
+    0 0 0 2px #1c232b;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Scanlines. */
+.screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.025) 0 1px,
+    transparent 1px 3px
+  );
+}
+
+.placeholder .title .label {
+  color: var(--dim);
+}

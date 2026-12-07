@@ -1,0 +1,38 @@
+.title-screen {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  background: radial-gradient(ellipse at 50% 40%, #121a22 0%, var(--bg) 70%);
+}
+
+.title-screen h1 {
+  font-size: 72px;
+  font-weight: 400;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+}
+
+.title-screen .start {
+  margin-top: 32px;
+  padding: 14px 40px;
+  font: inherit;
+  font-size: 18px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--amber);
+  background: linear-gradient(180deg, #2a2114, #15100a);
+  border: 1px solid var(--amber-dim);
+  border-radius: 4px;
+  cursor: pointer;
+  box-shadow: 0 0 18px rgba(255, 180, 60, 0.15);
+}
+
+.title-screen .start:hover,
+.title-screen .start:focus-visible {
+  border-color: var(--amber);
+  box-shadow: 0 0 24px rgba(255, 180, 60, 0.4);
+  outline: none;
+}

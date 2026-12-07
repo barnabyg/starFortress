@@ -1,0 +1,60 @@
+.alert-bar {
+  display: grid;
+  grid-template-columns: 260px 230px 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 8px 14px;
+}
+
+.alert-bar .condition {
+  height: 50px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  white-space: nowrap;
+  letter-spacing: 0.22em;
+  border: 1px solid var(--edge);
+}
+
+.alert-bar .condition[data-condition="green"] {
+  background: linear-gradient(180deg, #145a2a, #072c13);
+  border-color: var(--green);
+  color: #dcffe6;
+  text-shadow: 0 0 10px var(--green);
+  box-shadow: 0 0 18px rgba(89, 255, 138, 0.3);
+}
+
+.alert-bar .condition[data-condition="yellow"] {
+  background: linear-gradient(180deg, #7a5a0e, #3d2b05);
+  border-color: var(--amber);
+  color: #fff1d6;
+  text-shadow: 0 0 10px var(--amber);
+  box-shadow: 0 0 18px rgba(255, 180, 60, 0.35);
+}
+
+.alert-bar .condition[data-condition="red"] {
+  background: linear-gradient(180deg, #a3140e, #5a0905);
+  border-color: #ff4a3a;
+  color: #ffe2dc;
+  text-shadow: 0 0 10px #ff5040;
+  box-shadow:
+    0 0 22px rgba(255, 40, 30, 0.55),
+    inset 0 0 12px rgba(255, 120, 100, 0.35);
+}
+
+.alert-bar .clock {
+  text-align: center;
+}
+
+.alert-bar .clock .big {
+  font-size: 30px;
+}
+
+.alert-bar .ticker {
+  height: 54px;
+  padding: 4px 12px;
+  font-size: 14px;
+  line-height: 16px;
+}
