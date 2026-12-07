@@ -8,7 +8,14 @@
 export type EnemyAttack =
   | { kind: "gun"; damage: number; interval: number; range: number; damageType?: DamageType }
   | { kind: "impact"; damage: number; damageType?: DamageType }
-  | { kind: "salvo"; munition: "missile"; count: number; interval: number; range: number };
+  | {
+      kind: "salvo";
+      munition: "missile";
+      count: number;
+      interval: number;
+      range: number;
+      damageType?: DamageType;
+    };
 
 /**
  * How shields treat a hit: `energy` is stopped outright by a strong arc, `missile` warheads are
