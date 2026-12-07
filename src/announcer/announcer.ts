@@ -1,0 +1,223 @@
+/**
+ * The announcer: turns domain events plus the current snapshot into announcements (voice
+ * lines as fragment IDs, with speaker, priority and expiry). Pure presentation logic, no audio
+ * or DOM; `queue.ts` decides what is spoken when, `voice/` speaks it.
+ *
+ * Each domain event type has at most one rule in `rules`. A rule gets every event of its type
+ * from one frame, so it can merge them (four drones detected together are one line). To voice
+ * a new event (e.g. #8's fire events), add a rule; reuse `damageControl.fire(...)` for fires.
+ */
+import {
+  enemyTypes,
+  relativeBearing,
+  type DomainEvent,
+  type Snapshot,
+  type Vec2,
+} from "../engine/index.ts";
+import { announcerTuning, type Priority } from "./tuning.ts";
+import { lineText, type FragmentId, type Speaker, type Urgency } from "./manifest.ts";
+import {
+  HULL_THRESHOLDS,
+  bearingFragment,
+  compartmentFragment,
+  hullFragment,
+  locationFragment,
+  subjectFragment,
+  type HullThreshold,
+} from "./vocabulary.ts";
+
+export interface Announcement {
+  /** Unique within one announcer. */
+  readonly id: string;
+  readonly speaker: Speaker;
+  readonly fragments: readonly FragmentId[];
+  /** The written line for the transcript. */
+  readonly text: string;
+  readonly priority: Priority;
+  readonly urgency: Urgency;
+  /**
+   * Contacts the line is about. When none of them is left on the plot the line is stale and
+   * is dropped unspoken. Empty for lines that can't go stale that way (hits, hull).
+   */
+  readonly subjectIds: readonly string[];
+  /** Simulation seconds. */
+  readonly issuedAt: number;
+  /** Simulation seconds after which the line is no longer worth saying. */
+  readonly expiresAt: number;
+}
+
+/** An announcement before the announcer stamps id, text and times. */
+export interface LineDraft {
+  speaker: Speaker;
+  fragments: readonly FragmentId[];
+  priority: Priority;
+  subjectIds?: string[];
+}
+
+/** Ready-made Damage Control lines for compartment events. */
+export const damageControl = {
+  /** "Fire in engineering, Captain." */
+  fire(compartmentId: string): LineDraft {
+    return {
+      speaker: "damageControl",
+      fragments: ["dc.fire", compartmentFragment(compartmentId), "address.captain"],
+      priority: "urgent",
+    };
+  },
+};
+
+type EventOf<K extends DomainEvent["type"]> = Extract<DomainEvent, { type: K }>;
+
+interface RuleContext {
+  readonly snapshot: Snapshot;
+  /** Damage Control cooldown and threshold memory, kept between frames. */
+  readonly memory: AnnouncerMemory;
+}
+
+interface AnnouncerMemory {
+  lastHitLineAt: number;
+}
+
+type Rules = {
+  [K in DomainEvent["type"]]?: (events: readonly EventOf<K>[], ctx: RuleContext) => LineDraft[];
+};
+
+function relativeSector(snapshot: Snapshot, position: Vec2): FragmentId {
+  return bearingFragment(relativeBearing(snapshot.ship.position, snapshot.ship.heading, position));
+}
+
+/** Groups items by key, keeping first-seen order. */
+function groupBy<T>(items: readonly T[], key: (item: T) => string): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const k = key(item);
+    const group = groups.get(k);
+    if (group) group.push(item);
+    else groups.set(k, [item]);
+  }
+  return [...groups.values()];
+}
+
+const isMunition = (kind: string): boolean =>
+  (enemyTypes as Readonly<Record<string, { category: string } | undefined>>)[kind]?.category ===
+  "munition";
+
+const rules: Rules = {
+  contactDetected(events, { snapshot }) {
+    const located = events.map((e) => ({ e, sector: relativeSector(snapshot, e.position) }));
+    return groupBy(located, ({ e, sector }) => `${e.kind}|${sector}`).map((group) => {
+      const [first] = group;
+      if (!first) throw new Error("empty group");
+      const kind: string = first.e.kind;
+      const munition = isMunition(kind);
+      const subject = subjectFragment(kind, group.length);
+      return {
+        speaker: "tactical",
+        fragments: [subject, first.sector, "address.captain"],
+        priority: munition
+          ? "critical"
+          : announcerTuning.capitalKinds.has(kind)
+            ? "urgent"
+            : "routine",
+        subjectIds: group.map(({ e }) => e.contactId),
+      };
+    });
+  },
+
+  shipDestroyed(events) {
+    return groupBy(events, (e) => e.kind).map((group) => ({
+      speaker: "tactical",
+      fragments: [subjectFragment(group[0]?.kind ?? "contact", group.length), "state.destroyed"],
+      priority: "routine",
+    }));
+  },
+
+  hitTaken(events, { snapshot, memory }) {
+    const hit = events.find((e) => e.damage > 0);
+    if (!hit || snapshot.time - memory.lastHitLineAt < announcerTuning.hitLineCooldown) return [];
+    memory.lastHitLineAt = snapshot.time;
+    return [
+      {
+        speaker: "damageControl",
+        fragments: ["dc.hit", locationFragment(hit.arc)],
+        priority: "urgent",
+      },
+    ];
+  },
+};
+
+/** Runs the rule for one event type over that type's events from the frame. */
+function applyRule(
+  type: DomainEvent["type"],
+  events: readonly DomainEvent[],
+  ctx: RuleContext,
+): LineDraft[] {
+  // Each rule takes only its own event type; the filter below guarantees that.
+  const rule = rules[type] as
+    ((events: readonly DomainEvent[], ctx: RuleContext) => LineDraft[]) | undefined;
+  if (!rule) return [];
+  return rule(
+    events.filter((e) => e.type === type),
+    ctx,
+  );
+}
+
+/** Highest hull threshold at or above `percent`'s band, i.e. the first one crossed. */
+function hullBand(percent: number): HullThreshold | null {
+  let band: HullThreshold | null = null;
+  for (const threshold of HULL_THRESHOLDS) if (percent <= threshold) band = threshold;
+  return band;
+}
+
+export interface Announcer {
+  /** New announcements for this frame's events, in priority order (most important first). */
+  announce(events: readonly DomainEvent[], snapshot: Snapshot): Announcement[];
+}
+
+const PRIORITY_RANK: Readonly<Record<Priority, number>> = { critical: 0, urgent: 1, routine: 2 };
+
+export function createAnnouncer(): Announcer {
+  const memory: AnnouncerMemory = { lastHitLineAt: Number.NEGATIVE_INFINITY };
+  let reportedHullBand: HullThreshold | null = null;
+  let sequence = 0;
+
+  const stamp = (draft: LineDraft, now: number): Announcement => {
+    sequence += 1;
+    return {
+      id: `a${String(sequence)}`,
+      speaker: draft.speaker,
+      fragments: draft.fragments,
+      text: lineText(draft.fragments),
+      priority: draft.priority,
+      urgency: draft.priority === "routine" ? "calm" : "urgent",
+      subjectIds: draft.subjectIds ?? [],
+      issuedAt: now,
+      expiresAt: now + announcerTuning.lifetime[draft.priority],
+    };
+  };
+
+  return {
+    announce(events, snapshot) {
+      const ctx: RuleContext = { snapshot, memory };
+      const types = [...new Set(events.map((e) => e.type))];
+      const drafts = types.flatMap((type) => applyRule(type, events, ctx));
+
+      const percent = (snapshot.hull.integrity / snapshot.hull.max) * 100;
+      const band = hullBand(percent);
+      if (band !== null && (reportedHullBand === null || band < reportedHullBand)) {
+        reportedHullBand = band;
+        drafts.push({
+          speaker: "damageControl",
+          fragments: ["dc.hull", hullFragment(band), "address.captain"],
+          priority: band <= announcerTuning.criticalHullPercent ? "critical" : "urgent",
+        });
+      }
+
+      return drafts
+        .map((draft) => stamp(draft, snapshot.time))
+        .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
+    },
+  };
+}
+
+export { PRIORITY_RANK };
