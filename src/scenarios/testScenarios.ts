@@ -25,6 +25,8 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
     id: "e2e-sensors",
     name: "Engagement 01",
     sensorDamage: 0.8,
+    // PD off so neither drone is shot down before both are identified.
+    pdAmmo: 0,
     waves: [
       {
         id: "t-w1",
