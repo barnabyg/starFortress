@@ -1,0 +1,138 @@
+.area > .panel.heat-panel {
+  flex: none;
+}
+
+.heat-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.heat-panel .heat-readout {
+  font-size: 11px;
+}
+
+.heat-panel .heat-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.heat-panel .heat-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.heat-panel .heat-gauge {
+  position: relative;
+  height: 22px;
+  background: #05080b;
+  border: 1px solid #000;
+  box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.8);
+}
+
+.heat-panel .heat-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan-dim), var(--amber) 60%, var(--orange));
+  transition: width 0.2s linear;
+}
+
+.heat-panel.rising .heat-fill {
+  box-shadow: 0 0 8px var(--orange);
+}
+
+.heat-panel.critical .heat-fill {
+  background: linear-gradient(90deg, var(--orange), var(--red));
+  animation: heat-pulse 0.8s ease-in-out infinite alternate;
+}
+
+/* Where the throttle lifts again once the sink cools. */
+.heat-panel .heat-release {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--red);
+  box-shadow: 0 0 4px var(--red);
+}
+
+@keyframes heat-pulse {
+  to {
+    filter: brightness(1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heat-panel.critical .heat-fill {
+    animation: none;
+  }
+}
+
+.heat-panel .radiator-row {
+  display: flex;
+  gap: 8px;
+}
+
+.heat-panel .radiator-status,
+.heat-panel .radiator-toggle {
+  flex: 1;
+  padding: 7px 4px;
+  text-align: center;
+  font: 600 11px var(--mono);
+  letter-spacing: 0.12em;
+  background: linear-gradient(180deg, #232b33, #141a20);
+  border: 1px solid #000;
+  border-radius: 3px;
+}
+
+.heat-panel .radiator-status {
+  color: var(--amber);
+  border-color: var(--amber-dim);
+  box-shadow: inset 0 0 10px rgba(255, 180, 60, 0.2);
+}
+
+.heat-panel .radiator-status.extended {
+  color: var(--cyan);
+  border-color: var(--cyan-dim);
+  box-shadow: inset 0 0 10px rgba(79, 227, 255, 0.25);
+}
+
+.heat-panel .radiator-status.damaged {
+  color: var(--red);
+  border-color: var(--red-dim);
+}
+
+.heat-panel .radiator-toggle {
+  color: var(--text);
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 2px 2px rgba(0, 0, 0, 0.6);
+}
+
+.heat-panel .radiator-toggle:hover {
+  color: var(--cyan);
+}
+
+.heat-panel .radiator-toggle:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.heat-panel .coolant {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.heat-panel .coolant-label {
+  font-size: 9px;
+  color: var(--amber);
+}
+
+.heat-panel.coolant-spent .guarded {
+  opacity: 0.5;
+}
