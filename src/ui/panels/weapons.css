@@ -64,3 +64,8 @@
   border-color: var(--green-dim);
   box-shadow: 0 0 10px rgba(89, 255, 138, 0.25);
 }
+
+.weapons .wcard .rule:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

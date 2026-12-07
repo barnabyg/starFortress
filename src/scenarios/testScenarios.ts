@@ -20,11 +20,29 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /** A lone frigate off the starboard bow, inside the fore rail arc, for weapon assignment. */
+  "e2e-frigate": {
+    id: "e2e-frigate",
+    name: "Engagement 01",
+    waves: [
+      {
+        id: "t-frigate",
+        enemy: "frigate",
+        count: 1,
+        bearing: 30,
+        range: 25_000,
+        startTime: 0.2,
+        spread: 0,
+      },
+    ],
+  },
   /** Badly damaged sensors: drones show as unknowns for several seconds before identification. */
   "e2e-sensors": {
     id: "e2e-sensors",
     name: "Engagement 01",
     sensorDamage: 0.8,
+    // PD off so neither drone is shot down before both are identified.
+    pdAmmo: 0,
     waves: [
       {
         id: "t-w1",
