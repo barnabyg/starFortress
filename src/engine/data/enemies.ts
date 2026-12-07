@@ -1,6 +1,8 @@
 /** Enemy types as data. Add a type by adding an entry; tune numbers here, not in rules. */
 export interface EnemyType {
   name: string;
+  /** Short upper-case label for the tactical plot. */
+  plotLabel: string;
   /** Plot glyph the UI draws for this type. */
   glyph: "drone";
   /** Metres per second. */
@@ -16,6 +18,7 @@ export interface EnemyType {
 export const enemyTypes = {
   hornet: {
     name: "Hornet drone",
+    plotLabel: "HORNET",
     glyph: "drone",
     speed: 300,
     standoffRange: 1_500,

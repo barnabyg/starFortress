@@ -2,6 +2,7 @@
 export { createEngagement, type Engagement, type EngagementOptions } from "./engine.ts";
 export type {
   Contact,
+  DeepReadonly,
   DomainEvent,
   PlayerCommand,
   Scenario,
