@@ -145,6 +145,18 @@ describe("rail batteries", () => {
     expect(drone).toBeLessThan(frigate);
   });
 
+  it("heat the ship when they fire", () => {
+    const heatAfter = (assign: boolean): number => {
+      const engagement = started(scenario(frigates("north", 0)));
+      if (assign) {
+        engagement.submit({ type: "assignWeapon", weapon: "railFore", targetId: "north-1" });
+      }
+      engagement.advance(10);
+      return engagement.snapshot().heat.level;
+    };
+    expect(heatAfter(true)).toBeGreaterThan(heatAfter(false));
+  });
+
   it("ignore an assignment to a contact that does not exist", () => {
     const engagement = started(scenario(frigates("north", 0)));
     engagement.submit({ type: "assignWeapon", weapon: "railFore", targetId: "ghost" });

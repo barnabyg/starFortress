@@ -4,6 +4,7 @@ import { normaliseDegrees, range, relativeBearing } from "../geometry.ts";
 import type { Contact, WorldState } from "../model.ts";
 import type { System } from "../system.ts";
 import { railTuning } from "../tuning/rail.ts";
+import { addHeat } from "./heat.ts";
 
 export const railBatteryIds = ["railFore", "railAft"] as const;
 export type RailBatteryId = (typeof railBatteryIds)[number];
@@ -172,6 +173,7 @@ export const rail: System = {
       battery.reload = 0;
       const slugs = Math.min(battery.turrets, battery.slugs);
       battery.slugs -= slugs;
+      addHeat(world, slugs * railTuning.heatPerSlug);
       let hits = 0;
       for (let n = 0; n < slugs; n++) if (rng.next() < battery.hitChance) hits += 1;
       emit({ type: "railFired", battery: battery.id, targetId: target.id, slugs, hits });

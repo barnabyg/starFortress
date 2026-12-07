@@ -27,6 +27,8 @@ export const railTuning = {
   hitChanceFar: 0.2,
   /** Hit chance multiplier by target type (size and agility); unlisted types use 1. */
   targetFactor: { hornet: 0.35, missile: 0.1 } as Partial<Record<EnemyTypeId, number>>,
+  /** Heat added to the sink per slug fired, HU. */
+  heatPerSlug: 15,
   /** Rail bus power that gives full traverse and reload speed, PU (shared by both batteries). */
   fullPower: 6,
 } as const;
