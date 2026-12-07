@@ -39,3 +39,5 @@ export {
   type ReactorStatus,
 } from "./systems/power.ts";
 export { powerTuning } from "./tuning/power.ts";
+export { addHeat, type HeatState, type RadiatorState } from "./systems/heat.ts";
+export { heatTuning } from "./tuning/heat.ts";
