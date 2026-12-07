@@ -1,0 +1,134 @@
+.shields .shieldctl {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 12px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.shields .quadrant {
+  display: grid;
+  grid-template-columns: repeat(3, 54px);
+  grid-template-rows: repeat(3, 42px);
+  gap: 3px;
+  justify-content: center;
+}
+
+.shields .arc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: inherit;
+  color: var(--cyan);
+  background: #06222a;
+  border: 1px solid var(--cyan);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.shields .arc .nm {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: #5d9aa8;
+}
+
+.shields .arc .pct {
+  font-size: 13px;
+}
+
+.shields .arc-bow {
+  grid-area: 1 / 2;
+}
+
+.shields .arc-port {
+  grid-area: 2 / 1;
+}
+
+.shields .arc-starboard {
+  grid-area: 2 / 3;
+}
+
+.shields .arc-stern {
+  grid-area: 3 / 2;
+}
+
+.shields .hull {
+  grid-area: 2 / 2;
+  width: 100%;
+  height: 100%;
+  fill: #0b2a33;
+  stroke: var(--cyan);
+  stroke-width: 1;
+}
+
+.shields .arc[data-tone="weak"] {
+  color: var(--amber);
+  background: #1e1406;
+  border-color: var(--amber);
+}
+
+.shields .arc[data-tone="weak"] .nm {
+  color: #a07a3a;
+}
+
+.shields .arc[data-tone="down"] {
+  color: var(--red);
+  background: #1a0806;
+  border-color: var(--red-dim);
+}
+
+.shields .arc[aria-pressed="true"] {
+  border-width: 2px;
+  box-shadow: 0 0 10px rgba(79, 227, 255, 0.45);
+}
+
+.shields .actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shields .arc-status {
+  padding: 5px 8px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-align: center;
+  color: var(--cyan);
+  border: 1px solid var(--cyan-dim);
+  border-radius: 3px;
+}
+
+.shields .arc-status[data-tone="weak"] {
+  color: var(--amber);
+  border-color: var(--amber-dim);
+}
+
+.shields .arc-status[data-tone="down"] {
+  color: var(--red);
+  border-color: var(--red-dim);
+}
+
+.shields .btn {
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text);
+  background: linear-gradient(180deg, #1a2129, #0e1318);
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.shields .btn.overload {
+  color: var(--amber);
+  border-color: var(--amber-dim);
+}
+
+.shields .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

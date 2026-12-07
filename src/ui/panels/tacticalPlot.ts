@@ -17,6 +17,7 @@ import {
 } from "../contactLabels.ts";
 import type { PanelDefinition } from "../panel.ts";
 import { h, s, setText } from "../dom.ts";
+import { shieldBands } from "../plot/shieldBands.ts";
 import "./tacticalPlot.css";
 
 /** Plot radius in metres (outer range ring). */
@@ -128,6 +129,7 @@ export const tacticalPlot: PanelDefinition = {
     const contactLayer = s("g", { class: "contacts" });
     const labelLayer = s("g", { class: "labels" });
     const ship = shipGlyph();
+    const bands = shieldBands();
     const svg = s(
       "svg",
       { viewBox: "-1100 -1100 2200 2200", preserveAspectRatio: "xMidYMid meet" },
@@ -135,6 +137,7 @@ export const tacticalPlot: PanelDefinition = {
       sensorRing,
       pdLayer,
       contactLayer,
+      bands.element,
       ship,
       labelLayer,
     );
@@ -168,6 +171,7 @@ export const tacticalPlot: PanelDefinition = {
         const sensorRange = snapshot.sensors.detectionRange;
         sensorRing.setAttribute("r", (Math.min(sensorRange, PLOT_RANGE * 1.05) * K).toFixed(1));
         setText(sensorLabel, `${Math.round(sensorRange / 1000)} km`);
+        bands.update(snapshot.ship.heading, snapshot.shields.arcs);
 
         const visible = snapshot.contacts.filter((c) => c.detected);
         const seen = new Set<string>();

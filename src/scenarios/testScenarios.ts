@@ -47,7 +47,8 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       {
         id: "t-salvo",
         enemy: "missile",
-        count: 4,
+        // Enough that the default (half-strength) starboard shield can't save the hull.
+        count: 5,
         bearing: 95,
         range: 9_000,
         startTime: 0.5,
