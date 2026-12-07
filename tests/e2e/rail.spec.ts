@@ -13,13 +13,13 @@ test("selecting a contact and assigning a rail battery draws its line and opens 
     fore.getByRole("button", { name: "Assign Rail fwd to selected contact" }),
   ).toBeDisabled();
 
-  await page.getByRole("button", { name: "Select Frigate t-frigate-1" }).click();
+  await page.getByRole("button", { name: /^Select .* t-frigate-1$/ }).click();
   await fore.getByRole("button", { name: "Assign Rail fwd to selected contact" }).click();
 
   const plot = page.getByTestId("tactical-plot");
   await expect(plot.locator('[data-testid="rail-line"][data-battery="railFore"]')).toHaveCount(1);
   await expect(page.getByTestId("railFore-target")).toHaveText(
-    /^TGT FRIGATE T-FRIGATE-1 · HIT \d+%$/,
+    /^TGT (FRIGATE|UNKNOWN) T-FRIGATE-1 · HIT \d+%$/,
   );
   await expect(page.getByTestId("railFore-status")).toHaveText("FIRING", { timeout: 10_000 });
   await expect(page.getByTestId("railFore-slugs")).not.toHaveText("SLUGS 400");

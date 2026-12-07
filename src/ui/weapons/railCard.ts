@@ -22,7 +22,8 @@ const statusLabels: Record<RailStatus, { text: string; tone: "ok" | "warn" | "of
 function detail(battery: DeepReadonly<RailBattery>, snapshot: Snapshot): string {
   const target = snapshot.contacts.find((c) => c.id === battery.targetId);
   if (!target) return "NO TARGET";
-  const name = `TGT ${enemyTypes[target.kind].plotLabel} ${target.id.toUpperCase()}`;
+  const what = target.kind === null ? "UNKNOWN" : enemyTypes[target.kind].plotLabel;
+  const name = `TGT ${what} ${target.id.toUpperCase()}`;
   if (battery.status === "outOfArc") return `${name} · NOT IN ARC`;
   return `${name} · HIT ${String(Math.round(battery.hitChance * 100))}%`;
 }

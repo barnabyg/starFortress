@@ -6,7 +6,7 @@
  * That keeps systems self-contained and lets them be added in parallel without editing
  * shared unions. See `systems/alert.ts` for an example.
  */
-import type { EnemyTypeId } from "./data/enemies.ts";
+import type { EnemyTypeId, SizeClass } from "./data/enemies.ts";
 
 /** Metres on the 2D gameplay plane. +y is north (bearing 000), +x is east (bearing 090). */
 export interface Vec2 {
@@ -98,5 +98,18 @@ export type DeepReadonly<T> = T extends (infer U)[]
     ? { readonly [K in keyof T]: DeepReadonly<T[K]> }
     : T;
 
+/**
+ * A contact as the player sees it. Until sensors identify it, `kind` is null and only its
+ * `sizeClass` is known.
+ */
+export type ContactView = Omit<Contact, "kind"> & {
+  kind: EnemyTypeId | null;
+  identified: boolean;
+  sizeClass: SizeClass;
+};
+
+/** The world as the player sees it: ground truth except for unidentified contacts. */
+export type WorldView = Omit<WorldState, "contacts"> & { contacts: ContactView[] };
+
 /** An immutable view of the world, safe to hold on to between frames. */
-export type Snapshot = DeepReadonly<WorldState>;
+export type Snapshot = DeepReadonly<WorldView>;
