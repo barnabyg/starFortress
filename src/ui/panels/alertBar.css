@@ -1,6 +1,6 @@
 .alert-bar {
   display: grid;
-  grid-template-columns: 260px 230px 110px 1fr;
+  grid-template-columns: 260px 230px 110px 1fr auto;
   gap: 14px;
   align-items: center;
   padding: 8px 14px;

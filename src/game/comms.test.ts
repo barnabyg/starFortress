@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { contact, detected, snapshot } from "../announcer/testing.ts";
+import type { VoicePlayback } from "../announcer/voice/playback.ts";
+import { createComms } from "./comms.ts";
+
+/** Playback that "speaks" until the test says the line is finished. */
+function manualPlayback() {
+  const said: string[] = [];
+  let finishCurrent: (() => void) | undefined;
+  let stops = 0;
+  const playback: VoicePlayback = {
+    speak(line) {
+      said.push(line.text);
+      return new Promise((resolve) => {
+        finishCurrent = resolve;
+      });
+    },
+    stop() {
+      stops += 1;
+      finishCurrent?.();
+    },
+  };
+  return {
+    playback,
+    said,
+    stops: () => stops,
+    finish: async () => {
+      finishCurrent?.();
+      await Promise.resolve();
+    },
+  };
+}
+
+describe("comms", () => {
+  it("puts each line in the transcript as its officer starts saying it", () => {
+    const voice = manualPlayback();
+    const comms = createComms(voice.playback);
+    const cruiser = contact("c1", "cruiser", 45);
+
+    comms.update(snapshot({ contacts: [cruiser] }), [detected(cruiser)]);
+
+    expect(voice.said).toEqual(["Enemy cruiser off the starboard bow, Captain."]);
+    expect(comms.transcript()).toMatchObject([
+      { speaker: "tactical", text: "Enemy cruiser off the starboard bow, Captain." },
+    ]);
+    expect(comms.speaking()).toBe("tactical");
+  });
+
+  it("keeps the last three lines, oldest first, and goes quiet between lines", async () => {
+    const voice = manualPlayback();
+    const comms = createComms(voice.playback);
+    const contacts = [0, 90, 180, 270].map((b) => contact(`d${String(b)}`, "hornet", b));
+
+    for (const [i, c] of contacts.entries()) {
+      comms.update(snapshot({ time: 10 + i, contacts }), [detected(c, 10 + i)]);
+      await voice.finish();
+      comms.update(snapshot({ time: 10 + i, contacts }), []);
+    }
+
+    expect(comms.speaking()).toBe(null);
+    expect(comms.transcript().map((l) => l.text)).toEqual([
+      "Enemy drone to starboard, Captain.",
+      "Enemy drone astern, Captain.",
+      "Enemy drone to port, Captain.",
+    ]);
+  });
+
+  it("cuts off a routine line when a critical one comes in", () => {
+    const voice = manualPlayback();
+    const comms = createComms(voice.playback);
+    const drone = contact("d1", "hornet", 270);
+    const missile = contact("m1", "missile", 0, 5_000);
+
+    comms.update(snapshot({ contacts: [drone, missile] }), [detected(drone)]);
+    comms.update(snapshot({ contacts: [drone, missile] }), [detected(missile)]);
+
+    expect(voice.stops()).toBe(1);
+    expect(voice.said.at(-1)).toBe("Missile inbound off the bow, Captain.");
+  });
+});
