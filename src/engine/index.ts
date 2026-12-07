@@ -12,7 +12,21 @@ export type {
   WaveSpec,
 } from "./model.ts";
 export { enemyTypes, type EnemyType, type EnemyTypeId } from "./data/enemies.ts";
-export { bearing, range, polar, normaliseDegrees } from "./geometry.ts";
+export {
+  arcOf,
+  bearing,
+  normaliseDegrees,
+  polar,
+  range,
+  relativeBearing,
+  timeToImpact,
+  type Arc,
+} from "./geometry.ts";
+export type { CombatStats, Hit, WeaponId } from "./combat.ts";
+export { pdRules, type PdMount, type PdRule, type PdState } from "./systems/pd.ts";
+export { pdTuning } from "./tuning/pd.ts";
+export type { HullState } from "./systems/hull.ts";
+export type { LossCause, Outcome } from "./systems/outcome.ts";
 export { TICK_HZ } from "./tuning/core.ts";
 export type { AlertCondition } from "./systems/alert.ts";
 export {

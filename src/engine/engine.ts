@@ -88,6 +88,11 @@ export function createEngagement(
       if (!(seconds > 0)) return;
       accumulatedTicks += seconds * timeScale * TICK_HZ;
       while (accumulatedTicks >= 1 - TICK_EPSILON) {
+        // A won or lost engagement is over: time stops.
+        if (world.outcome) {
+          accumulatedTicks = 0;
+          break;
+        }
         accumulatedTicks -= 1;
         step();
       }
