@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cut-scene mock-up — capital ship arrival</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script src="cutscene-common.js"></script>
+<script>
+const g = setup();
+const r = rng(7);
+
+// --- deep background: cold, sparse ---
+nebula(g, r, 10, ['rgba(40,20,60,0.10)', 'rgba(20,30,70,0.10)', 'rgba(70,15,20,0.06)']);
+stars(g, r, 1400);
+
+// --- jump rift: a vertical tear of light that the ship has just come through ---
+(function rift() {
+  const cx = 620, cy = 360;
+  // faint expanding shockwave shell
+  g.save(); g.translate(cx, cy); g.scale(1, 0.55); g.globalCompositeOperation = 'lighter';
+  g.strokeStyle = 'rgba(120,180,255,0.05)'; g.lineWidth = 26;
+  g.beginPath(); g.arc(0, 0, 560, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = 'rgba(170,210,255,0.09)'; g.lineWidth = 2;
+  g.beginPath(); g.arc(0, 0, 548, 0, Math.PI * 2); g.stroke();
+  g.restore();
+  // broad blue bloom
+  glow(g, cx, cy, 520, 'rgba(60,110,220,0.35)', [0.4, 'rgba(40,60,160,0.10)']);
+  // the tear itself: tall thin bright lens
+  g.save(); g.translate(cx, cy); g.rotate(0.12); g.scale(0.07, 1); g.globalCompositeOperation = 'lighter';
+  let gr = g.createRadialGradient(0, 0, 0, 0, 0, 330);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.2, 'rgba(190,225,255,0.9)');
+  gr.addColorStop(0.6, 'rgba(90,150,255,0.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 330, 0, Math.PI * 2); g.fill();
+  g.restore();
+  // energy filaments
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (let i = 0; i < 60; i++) {
+    const y0 = cy + (r() - 0.5) * 520, len = 40 + r() * 220, dir = r() < 0.5 ? -1 : 1;
+    g.strokeStyle = `rgba(150,200,255,${0.05 + r() * 0.15})`; g.lineWidth = 0.6 + r() * 1.4;
+    g.beginPath(); g.moveTo(cx + (y0 - cy) * 0.12, y0);
+    g.quadraticCurveTo(cx + dir * len * 0.5, y0 + (r() - 0.5) * 60, cx + dir * len, y0 + (r() - 0.5) * 120); g.stroke();
+  }
+  g.restore();
+  // soft anamorphic flare
+  streak(g, 0, cy + 8, W, cy - 40, 1, 'rgba(110,170,255,0.18)', 'rgba(190,220,255,0.22)');
+})();
+
+// --- the battleship: a vast wedge, nose at left, sliding out over the camera ---
+const N = { x: 250, y: 470 };               // nose
+function centre(t) { return { x: lerp(N.x, 2300, Math.pow(t, 0.85)), y: lerp(N.y, 360, t) }; }
+function topH(t) { return lerp(6, 520, Math.pow(t, 1.15)); }
+function botH(t) { return lerp(8, 760, Math.pow(t, 1.15)); }
+
+function hullPath(face) {
+  g.beginPath();
+  g.moveTo(N.x, N.y);
+  for (let i = 1; i <= 100; i++) { const t = i / 100, c = centre(t); g.lineTo(c.x, c.y + (face === 'top' ? -topH(t) : botH(t))); }
+  for (let i = 100; i >= 0; i--) { const t = i / 100, c = centre(t); g.lineTo(c.x, c.y); }
+  g.closePath();
+}
+
+// top face (faintly lit by the rift behind)
+let gr = g.createLinearGradient(N.x, N.y, 1700, 0);
+gr.addColorStop(0, '#2a3340'); gr.addColorStop(0.4, '#141a22'); gr.addColorStop(1, '#07090c');
+hullPath('top'); g.fillStyle = gr; g.fill();
+// under face (almost black — this is the side we see sliding over us)
+gr = g.createLinearGradient(0, N.y, 0, H);
+gr.addColorStop(0, '#1a222c'); gr.addColorStop(0.35, '#0c1117'); gr.addColorStop(1, '#030405');
+hullPath('bot'); g.fillStyle = gr; g.fill();
+
+// plating seams and greebles, scaled with perspective
+function faceRow(t, face, v) { const c = centre(t); return { x: c.x, y: c.y + (face === 'top' ? -topH(t) : botH(t)) * v }; }
+g.save();
+for (const face of ['top', 'bot']) {
+  hullPath(face); g.clip();
+  // seams along length
+  for (let k = 1; k < 9; k++) {
+    g.beginPath();
+    for (let i = 0; i <= 80; i++) { const p = faceRow(i / 80, face, k / 9); i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); }
+    g.strokeStyle = face === 'top' ? 'rgba(120,140,160,0.10)' : 'rgba(80,90,110,0.08)'; g.lineWidth = 1; g.stroke();
+  }
+  // cross seams
+  for (let i = 1; i < 40; i++) {
+    const t = Math.pow(i / 40, 0.8); const a = faceRow(t, face, 0), b = faceRow(t, face, 1);
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y);
+    g.strokeStyle = 'rgba(100,120,140,0.07)'; g.stroke();
+  }
+  // greebles
+  for (let i = 0; i < 900; i++) {
+    const t = Math.pow(r(), 0.7), v = r(); const p = faceRow(t, face, v);
+    const s = 2 + t * 46 * r();
+    const light = face === 'top' ? 30 + r() * 30 : 8 + r() * 14;
+    g.fillStyle = `rgba(${light},${light + 6},${light + 14},${0.5 + r() * 0.4})`;
+    g.fillRect(p.x, p.y, s * (1 + r() * 2), s * 0.6);
+    g.fillStyle = 'rgba(0,0,0,0.6)';
+    g.fillRect(p.x, p.y + s * 0.6, s * (1 + r() * 2), Math.max(1, s * 0.12));
+  }
+  g.restore(); g.save();
+}
+g.restore();
+
+// superstructure towers on the dorsal edge
+for (let i = 0; i < 7; i++) {
+  const t = 0.18 + i * 0.1 + r() * 0.03; const p = faceRow(t, 'top', 1);
+  const w = 20 + t * 140, h = 14 + t * 120 * (0.4 + r() * 0.6);
+  g.fillStyle = '#0d1117'; g.fillRect(p.x - w / 2, p.y - h, w, h + 4);
+  g.fillStyle = 'rgba(150,180,220,0.25)'; g.fillRect(p.x - w / 2, p.y - h, w, 2);
+  for (let j = 0; j < 3; j++) glow(g, p.x - w / 2 + r() * w, p.y - h * r(), 6 + t * 10, 'rgba(255,40,30,0.8)');
+}
+
+// rim light on the keel ridge (the rift catches the edge)
+g.save(); g.globalCompositeOperation = 'lighter';
+for (const [lw, a] of [[10, 0.08], [4, 0.25], [1.5, 0.9]]) {
+  g.beginPath();
+  for (let i = 0; i <= 100; i++) { const c = centre(i / 100); i ? g.lineTo(c.x, c.y) : g.moveTo(c.x, c.y); }
+  const lg = g.createLinearGradient(N.x, 0, 1600, 0);
+  lg.addColorStop(0, `rgba(200,230,255,${a})`); lg.addColorStop(0.5, `rgba(120,170,230,${a * 0.5})`); lg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.strokeStyle = lg; g.lineWidth = lw; g.stroke();
+}
+// dorsal edge rim
+g.beginPath();
+for (let i = 0; i <= 100; i++) { const p = faceRow(i / 100, 'top', 1); i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); }
+const lg2 = g.createLinearGradient(N.x, 0, 1200, 0);
+lg2.addColorStop(0, 'rgba(160,200,255,0.6)'); lg2.addColorStop(1, 'rgba(0,0,0,0)');
+g.strokeStyle = lg2; g.lineWidth = 1.5; g.stroke();
+g.restore();
+
+// running lights: sparse irregular window strips, a few beacons; far lights still dark (they come on one by one)
+for (let k = 0; k < 70; k++) {
+  const face = r() < 0.35 ? 'top' : 'bot';
+  const t = 0.08 + Math.pow(r(), 0.8) * 0.85, v = 0.1 + r() * 0.8;
+  if (face === 'bot' && t > 0.62 && r() < 0.8) continue;
+  const n = 2 + Math.floor(r() * 7), gap = 3 + t * 9;
+  for (let j = 0; j < n; j++) {
+    const p = faceRow(t + j * gap / 2200, face, v);
+    g.fillStyle = 'rgba(255,120,90,0.85)';
+    g.fillRect(p.x, p.y, 1 + t * 5, 1 + t * 2);
+  }
+  const p = faceRow(t, face, v);
+  glow(g, p.x + n * gap / 2, p.y, 6 + t * 22, 'rgba(255,40,25,0.22)');
+}
+for (const [t, face, v] of [[0.2, 'bot', 0.5], [0.42, 'bot', 0.3], [0.38, 'top', 0.6], [0.6, 'top', 0.3], [0.7, 'bot', 0.15]]) {
+  const p = faceRow(t, face, v);
+  glow(g, p.x, p.y, 20 + t * 50, 'rgba(255,40,30,0.75)', [0.15, 'rgba(255,30,20,0.25)']);
+  glow(g, p.x, p.y, 3 + t * 6, 'rgba(255,230,220,1)');
+}
+// keel edge catches a little light on the underside
+g.save(); g.globalCompositeOperation = 'lighter'; g.beginPath();
+for (let i = 0; i <= 100; i++) { const p = faceRow(i / 100, 'bot', 1); i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); }
+const lg3 = g.createLinearGradient(N.x, 0, 1900, 0);
+lg3.addColorStop(0, 'rgba(120,150,190,0.35)'); lg3.addColorStop(1, 'rgba(60,80,110,0.08)');
+g.strokeStyle = lg3; g.lineWidth = 1.2; g.stroke(); g.restore();
+// main-gun aperture under the nose, faint glow building
+glow(g, 470, 488, 70, 'rgba(255,80,40,0.35)', [0.3, 'rgba(255,40,20,0.12)']);
+glow(g, 470, 488, 14, 'rgba(255,220,180,0.9)');
+
+// escort frigates for scale
+for (const [x, y, s] of [[180, 330, 1], [330, 255, 0.7], [120, 560, 0.8]]) {
+  g.fillStyle = '#0e1218';
+  g.beginPath(); g.moveTo(x, y); g.lineTo(x + 46 * s, y - 6 * s); g.lineTo(x + 52 * s, y + 4 * s); g.lineTo(x + 6 * s, y + 6 * s); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(160,200,255,0.4)'; g.lineWidth = 0.8; g.stroke();
+  glow(g, x + 2, y + 1, 10 * s, 'rgba(255,40,30,0.8)');
+  glow(g, x + 52 * s, y + 2 * s, 14 * s, 'rgba(255,120,60,0.5)');
+}
+
+// cold grade, heavy vignette, grain
+g.fillStyle = 'rgba(10,25,45,0.18)'; g.globalCompositeOperation = 'color'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+vignette(g, 0.85);
+grain(g, r, 18);
+letterbox(g, 'EXT CAM 2 · T+03:48.1 · GRAV-WAKE 027°',
+  'TACTICAL', '"Contact identified. Enemy battleship… off the starboard bow, Captain."', '#ff6a5a');
+</script></body></html>

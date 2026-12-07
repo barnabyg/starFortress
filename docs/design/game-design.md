@@ -1,0 +1,247 @@
+# Star Fortress — Game Design Document
+
+Status: draft 1 (2026-12-07). Mock-ups: [`docs/mockups/`](../mockups/README.md). Decisions: [`docs/adr/`](../adr/). Terms: [`GLOSSARY.md`](../../GLOSSARY.md).
+
+## 1. Pitch
+
+You command the battleship *Star Fortress* from her Combat Information Centre. You never fly the ship like a fighter: you run it, the way a captain does — through power buses, weapon assignments, shield arcs, damage-control teams and the voices of your officers. Every few minutes something comes out of the dark. Early on, the right answer is obvious. Later, three things are happening at once, the reactor is running hot, there is a fire next to the missile magazine, and the only way to save the ship is to give something up.
+
+When something big happens — a capital ship arrives, a missile dies 40 metres from the hull, an enemy cruiser breaks in half — the game cuts to a short, real-time cinematic of *that exact event*, rendered from the live simulation.
+
+## 2. Design pillars
+
+1. **Every unit of power is a decision.** The reactor never makes enough for everything. Gameplay is choosing what to starve.
+2. **Problems compound.** Damage, heat, fire and crew loss feed each other. A neglected small problem becomes a large one.
+3. **Feel the ship.** Tactile controls, a bridge that hums louder as the reactor climbs, lights that dim when you overdraw the bus, officers who sound worried.
+4. **Earned spectacle.** Cut-scenes show what the player's decisions caused. They are a reward and a warning, never filler, and they never steal control time.
+5. **Readable under pressure.** At high intensity the player must still be able to tell, within a second, what is wrong and where.
+
+## 3. Core loop
+
+```
+ Detect ──► Assess ──► Allocate ──► Act ──► Consequence ──► (cut-scene / announcement)
+   ▲                                                              │
+   └──────────────────────────────────────────────────────────────┘
+```
+
+- **Detect:** sensors produce *contacts*. Sensor power determines how early, and how accurately, threats are identified.
+- **Assess:** the tactical plot and announcer tell you what it is, where (bearing / range) and how long you have.
+- **Allocate:** route power, heat capacity, crew and ammunition.
+- **Act:** assign weapons to targets, rotate the ship to present a shield arc or bring the spinal gun to bear, dispatch damage-control teams.
+- **Consequence:** hits, kills, damage, fires — which create new problems to allocate against.
+
+The game runs in real time. An optional **tactical pause** exists on the easiest difficulty only; higher difficulties use the cut-scene slow-motion (§8.3) as the only breathing room.
+
+## 4. Structure
+
+- **Engagement:** one battle, 3–12 minutes. Ends when all threats are destroyed or withdrawn, when the FTL drive finishes spooling and you jump out, or when the ship is lost.
+- **Campaign:** a sequence of engagements with escalating *threat budgets* (§7). Between engagements: a short repair/refit screen (repair what you can, restock ammunition, replace crew partially). Meta-progression (ship upgrades) is out of scope for the first playable version.
+- **Loss conditions:** hull integrity reaches zero; reactor containment breach; magazine detonation; crew effectiveness falls to zero (life support failure).
+
+## 5. Ship systems
+
+All numbers are first-pass tuning values, expressed in abstract **power units (PU)** and **heat units (HU)**.
+
+### 5.1 Reactor and power bus
+
+| Setting | Output | Heat | Notes |
+|---|---|---|---|
+| Standby | 40 PU | low | Default between engagements. |
+| Nominal | 100 PU | moderate | Safe indefinitely. |
+| Overdrive | up to 130 PU | high, rising non-linearly | Raises *containment stress*. Above a threshold, random containment faults begin. |
+| SCRAM | 0 PU | — | Emergency shutdown. Guarded switch. Restart takes 45 s. Battery bank only. |
+
+- **Battery bank:** stores ~200 PU-seconds. Absorbs short spikes; drains when demand exceeds output.
+- **Capacitors:** separate store for the spinal lance; charged from the bus at a chosen rate.
+- **Brown-out:** if demand exceeds supply and the battery is empty, systems lose power in *priority order*, which the player sets (drag-to-reorder list). A bad priority order is a classic way to lose shields at the worst moment.
+- **Bus damage:** each of two power trunks (port / starboard) can be cut by damage; systems on a cut trunk must be cross-connected manually (costs efficiency).
+
+### 5.2 Heat
+
+- Every PU consumed becomes heat. Weapons and overdrive generate extra.
+- **Radiators** shed heat. Extended radiators shed 3× more but are fragile and visible (enemy targeting priority rises). Retracting them in combat is safe but heat accumulates.
+- **Heat sink** buffer. When full: systems throttle, crew effectiveness falls in hot compartments, and fires become more likely.
+- Venting the heat sink (dumping coolant) empties it instantly, once per engagement — a panic button.
+
+### 5.3 Shields
+
+- Four arcs: **bow, stern, port, starboard.** Each arc has its own generator and power allocation.
+- Shields stop energy weapons and blunt missiles; kinetic rounds partially penetrate to **armour**.
+- Re-balancing power between arcs is instant but generators *ramp* (2–4 s to reach strength), so the player must anticipate.
+- Overloading an arc beyond its rating gives a short burst of extra strength and risks burning out the generator.
+
+### 5.4 Weapons
+
+| Weapon | Power | Ammo | Role | Constraint |
+|---|---|---|---|---|
+| **Spinal lance** | very high (via capacitors) | — | Kills capital ships | Fires along the bow only: the ship must be rotated onto target with the drive. 8 s charge. |
+| **Rail batteries** (2 × fore, 2 × aft) | low | slugs | General anti-ship | Turret arcs; slow to traverse. |
+| **Missile launchers** | low | missiles (finite) | Long-range anti-ship | Magazine is a fire/explosion risk when damaged. |
+| **Point defence (PD) cannons** | medium | rounds | Kills missiles, drones, fighters | Four clusters, one per quadrant. Automatic within assigned priority. |
+| **PD lasers** | high | — | Same as PD, no ammo | Draws heavily from the bus; ineffective when jammed. |
+| **Decoys / ECM** | medium | decoys | Spoofs missile guidance | ECM emission makes you easier to locate. |
+
+Weapons are assigned to contacts by the player; each weapon also has an **auto mode** with a configurable rule (nearest, most dangerous, protect arc). Automation is a tool, not a solution: auto PD will happily spend all its ammunition on drones while a torpedo gets through.
+
+### 5.5 Drive
+
+- **Main drive:** thrust gives evasion (reduces enemy hit chance) and range control. Costs power and heat.
+- **Attitude thrusters:** rotate the ship — to present a strong shield arc, to bring the spinal lance or broadside batteries to bear. Slow for a ship this size (~8 s for 90°).
+- **FTL drive:** spooling takes 60–120 s at a large constant power draw. Completing the spool ends the engagement as a *withdrawal* (lower reward). Damage during spooling can reset it.
+
+### 5.6 Sensors
+
+- **Passive:** low power, short warning time, coarse identification ("unknown contact, large").
+- **Active:** high power, long warning time, exact type and target lock (raises weapon accuracy) — but every enemy now knows exactly where you are, raising incoming accuracy.
+- Sensor damage and enemy jamming produce false or missing contacts on the plot.
+
+### 5.7 Life support and crew
+
+- **Crew** (e.g. 480) are distributed across compartments. Crew effectiveness multiplies the performance of every system in a compartment.
+- Life support can be throttled to free power. Oxygen and temperature drift over minutes, not seconds — a tempting loan that must be repaid.
+- Casualties come from hits, fires, venting and gas suppression. Crew is the slowest resource to recover.
+
+### 5.8 Damage control
+
+The ship is divided into ~16 **compartments** on a schematic (bridge, reactor, engineering/drive, forward battery, aft battery, missile magazine, four shield generator rooms, four PD clusters, sensors, life support plant, crew decks, hangar).
+
+Damage events:
+- **System damage:** a system loses efficiency or goes offline until repaired.
+- **Fire:** grows over time, spreads to adjacent compartments, damages systems, kills crew. Fire in the magazine starts a cook-off countdown.
+- **Hull breach:** the compartment decompresses; crew inside must reach a pressure door.
+
+Responses (each with a cost):
+
+| Response | Speed | Cost |
+|---|---|---|
+| **DC team** (3–4 teams, move through corridors) | slow | Team may take casualties; team is unavailable elsewhere. |
+| **Inert-gas flood** | medium | Anyone in the compartment not evacuated dies; system there is offline until cleared. |
+| **Vent to vacuum** | fast | Compartment unusable until resealed; requires the system in it to be shut down first (e.g. *venting the engine room means taking the drive offline*). Guarded switch. |
+| **Seal pressure doors** | instant | Stops spread, traps anyone inside. |
+
+### 5.9 Trade-off catalogue (design targets)
+
+These are the dilemmas the systems are built to produce. Each should occur naturally, not be scripted.
+
+| Situation | Option A | Option B |
+|---|---|---|
+| Missile salvo inbound while a cruiser beams the port arc | Power PD lasers, starve port shield | Rotate starboard arc to the cruiser, let PD cannons (ammo) handle the salvo |
+| Fire in engineering during an attack run | Vent it: drive offline, can't evade or rotate | Send DC teams: slow, casualties, fire may spread to the reactor |
+| Carrier launching fighter waves behind a screen of frigates | Rotate and charge the lance at the carrier, taking frigate fire on a weak arc | Grind down frigates while fighter count rises |
+| Heat sink at 90 % | Extend radiators (fragile, targeted) | Throttle weapons; or dump coolant now and have no panic button later |
+| Need FTL out, but enemy battleship charging its main gun | Spool FTL (huge draw) with shields weakened | Fight on with full shields and hope |
+| Sensors jammed | Go active (precise, but revealed) | Stay passive, accept phantom contacts |
+| Crew short after casualties | Pull gunners into DC teams (batteries slow) | Leave fires burning longer |
+| Magazine fire | Flood magazine with gas (lose missile crew + missiles offline) | Fight fire with teams and risk cook-off |
+
+## 6. Enemy roster
+
+One adversary faction (name TBD) with a consistent design language: dark, angular hulls with sparse, deep-red running lights. Every enemy type has a **signature** (how the player recognises it), a **threat** and a **counter**.
+
+| Tier | Type | Signature | Threat | Counter / dilemma |
+|---|---|---|---|---|
+| Swarm | **Hornet drones** | dozens of tiny contacts | Peck shields, saturate PD | PD cannons; lasers burn power |
+| Swarm | **Fighters** | wing formations | Strafe radiators, PD clusters | PD; retract radiators |
+| Swarm | **Torpedo bombers** | slow, heavy fighters | Shield-piercing torpedoes | Kill before launch, or PD the torpedoes late |
+| Munition | **Missile salvo** | fast closing tracks | Standard warheads | PD, decoys |
+| Munition | **MIRV missile** | splits at 20 km | One track becomes six | Kill before split, or saturate PD |
+| Munition | **EMP warhead** | — | Knocks out a compartment's systems | Shields on the arc |
+| Light | **Corvette** | fast, erratic | Lays mines, harasses radiators | Rail batteries; ignore at your peril |
+| Light | **Frigate** | missile boat | Sustained salvos | Rail/missiles |
+| Light | **Destroyer** | high-speed run | Torpedo runs | Rotate a strong arc; kill on approach |
+| Medium | **Cruiser** | beam bloom on plot | Drains one shield arc continuously | Rotate, rebalance, focus fire |
+| Medium | **Jammer** | plot noise, phantom contacts | Degrades sensors and PD accuracy | Active sensors; prioritise kill |
+| Medium | **Boarding tender** | docking approach | Attaches pods; boarders fight compartment-by-compartment | Kill on approach; seal doors; vent occupied compartments |
+| Heavy | **Carrier** | launch flashes | Endless fighter waves until killed | Lance it — but it sits behind escorts |
+| Heavy | **Siege monitor** | outside weapon range | Long-range artillery | Close distance with drive (power & heat) |
+| Heavy | **Battleship** | jump flash, huge return | Heavy kinetics + telegraphed main-gun charge | Present strongest arc, evade, or lance first |
+| Boss | **Dreadnought** | — | All of the above | Campaign finale |
+
+## 7. Escalation and the threat director
+
+- Each engagement has a **threat budget**. Each enemy type has a cost. The director spends the budget across **waves** whose timing overlaps.
+- **Combination rules** make overlaps produce dilemmas rather than just more HP: e.g. *jammer + missile salvo* (PD accuracy falls exactly when it matters), *carrier + destroyers* (escort screen), *boarding tender during a fire* (DC teams stretched), *cruiser on one arc + bombers on the opposite arc*.
+- **Pacing curve:** build → spike → breathing space → bigger spike. The director watches player state (hull, fires, heat) and holds back the next wave if the player is drowning on early levels; on hard levels it does not.
+- **Early engagements** teach one system each (drones → PD; cruiser → shield arcs; fire → damage control; carrier → lance + rotation). By engagement 6–8, two concurrent threats are normal; by the late campaign, three or more.
+
+## 8. Presentation
+
+### 8.1 Control room UI
+
+See `docs/mockups/control-room.png`. Layout at 16:9:
+
+- **Top: alert bar.** Alert state (Condition Green / Yellow / Red), engagement clock, announcer transcript ticker (last 3 lines, colour-coded by speaker).
+- **Centre: tactical plot.** Top-down range rings with the ship at centre, four shield arcs drawn as coloured bands whose thickness = strength, contacts with type glyphs, threat vectors and time-to-impact, weapon assignment lines. This is where the eye rests.
+- **Left: power & heat.** Reactor dial, battery and capacitor bars, a bus-bar panel of vertical sliders (one per system) with a live *demand vs supply* meter, brown-out priority list, heat sink gauge, radiator toggle.
+- **Right: weapons & shields.** One card per weapon group: status, ammo, target, auto-mode selector, fire/hold. Shield arc quadrant control.
+- **Bottom: ship schematic.** Compartment map coloured by state (fire, breach, gas, damage), crew counts, DC team tokens you drag between compartments; guarded switches for vent/flood.
+- **Bottom-right: camera feed.** A small monitor for picture-in-picture cut-scenes (§8.3).
+
+Aesthetic: physical military hardware, not a flat web dashboard. Dark gunmetal panels, backlit legends, amber and cyan phosphor displays, guarded toggle switches with flip covers, slight CRT bloom. The room's lighting changes with alert condition (red alert washes the frame red; brown-outs flicker the backlights).
+
+Interaction: everything is mouse-operable; every common action has a keyboard shortcut (e.g. `1–4` select shield arc, `Shift+1–4` to boost it). Speed matters late game.
+
+### 8.2 Cut-scenes
+
+Rendered in real time in 3D (Three.js) from the live simulation state: the camera is placed by a *shot template* and pointed at real entities. The missile you see die is the missile that died.
+
+| Event | Shot | Intent |
+|---|---|---|
+| Capital ship arrival | Silence, low drone; jump flash far off; slow push-in as the hull slides across the stars; running lights come on one by one; announcer line | **Dread** |
+| Last-second PD intercept | Chase cam on the missile, PD tracer streams converging, detonation metres from our hull, debris rattling across armour | **Relief** |
+| Enemy destroyed | Orbit cam; internal explosions, hull breaks apart, reactor flash | **Triumph** |
+| Spinal lance fires | Over-the-shoulder along our hull; capacitors glowing; beam; impact | **Power** |
+| Major hit on us | Interior camera; lights fail, decompression, debris | **Fear** |
+| Carrier launch | Fighters pouring from launch bays | **Escalation** |
+| Boarding pods attach | Pods clamping onto our hull | **Violation** |
+
+### 8.3 Cut-scenes vs control time
+
+A cut-scene must never cost the player control time. Rules:
+
+- **Major events** (capital arrival, our major hit, capital kill): full-screen, 3–6 s, simulation slowed to ~10 % while playing. Skippable with any key.
+- **Minor events** (routine kills, intercepts): shown in the **camera feed** monitor in the control room at full speed; the player can glance or ignore.
+- **Queue and priority:** at most one full-screen scene per ~20 s; lower-priority events downgrade to the camera feed or are dropped.
+- Player setting: *cinematics full / reduced / feed only*.
+
+### 8.4 Sound
+
+- **Bridge ambience** tracks ship state: reactor hum pitch follows output, ventilation fades as life support is throttled, the hull creaks when hit.
+- **SFX:** tactile switch clunks, guarded-cover flips, PD rattle muffled through the hull, alarm tones distinct per alarm class (fire, breach, collision warning, incoming).
+- **Music:** adaptive stems layered by intensity; drops to near-silence for capital-ship arrivals.
+- **Announcer:** see §8.5.
+
+### 8.5 Voice announcements
+
+- Multiple officer voices, each owning a domain: **Tactical** (contacts, weapons), **Engineering** (power, heat, reactor), **Damage Control** (fires, breaches, casualties), **Helm** (manoeuvres, FTL). Voice identity tells the player the category before the words do.
+- **Pre-generated neural TTS clips**, assembled at runtime from fragments: `[contact type] + [bearing] + [range/state] + [address]`, e.g. *"Enemy cruiser" / "off the starboard bow" / ", Captain."* Several takes per fragment to avoid repetition; urgency variants (calm / urgent) chosen by situation.
+- **Priority queue:** critical lines interrupt routine ones; stale lines (the threat already resolved) are dropped.
+- Radio/intercom processing via Web Audio (band-pass, light saturation) for consistency between fragments.
+- Every line is mirrored in the transcript ticker (accessibility; also lets players play muted).
+
+## 9. Technical architecture (proposed)
+
+- **Browser, TypeScript (strict), Vite.** See ADR 0001.
+- **Simulation core:** pure TypeScript, deterministic, fixed tick (20 Hz), seeded RNG, no DOM. Runs headless for tests and balance simulations. 2D plane for gameplay; altitude is cosmetic in cut-scenes.
+- **Event bus:** the simulation emits domain events (`ContactDetected`, `MissileIntercepted`, `ShipDestroyed`, `FireStarted`, …). Presentation layers subscribe:
+  - **UI** (DOM + SVG/Canvas) renders state snapshots.
+  - **Cut-scene director** (Three.js) picks shot templates by event priority. See ADR 0002.
+  - **Announcer** composes and queues voice lines. See ADR 0003.
+  - **Audio mixer** (Web Audio) drives ambience and SFX.
+- **Testing:** unit tests on simulation rules; headless scripted engagements to check balance (e.g. "a passive player loses engagement 3 within 4 minutes"); Playwright for UI-level critical flows.
+
+## 10. Scope for the first playable
+
+- Systems: reactor, bus with brown-out priority, heat with radiators, 4 shield arcs, rail batteries, PD cannons, spinal lance, attitude/drive, fire + DC teams + venting.
+- Enemies: drones, missile salvo, frigate, cruiser, battleship.
+- Cut-scenes: capital arrival, PD intercept, enemy destroyed.
+- Announcer: Tactical and Damage Control voices, ~150 fragments.
+- 5 engagements with a rising threat budget.
+
+## 11. Open questions
+
+1. Enemy faction identity and name; is there a story wrapper, or is it pure survival?
+2. Campaign vs endless survival mode (or both)?
+3. Which TTS service for voice generation (licensing for redistribution of generated audio must allow shipping in a game)?
+4. Target input: mouse + keyboard only, or also touch/tablet?
+5. Does the player ever see the ship's exterior outside cut-scenes (e.g. a 3D tactical view toggle), or is the control room the only view?
