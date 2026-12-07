@@ -9,13 +9,14 @@ export function formatClock(seconds: number): string {
   return `${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${tenths % 10}`;
 }
 
-/** Top bar: alert condition, engagement clock and (later) the announcer transcript. */
+/** Top bar: alert condition, engagement clock, hull integrity and (later) the announcer transcript. */
 export const alertBar: PanelDefinition = {
   id: "alert-bar",
   area: "alert",
   create(ctx) {
     const condition = h("div", { class: "condition", "data-testid": "alert-condition" });
     const clock = h("div", { class: "big mono glow-a", "data-testid": "engagement-clock" });
+    const hull = h("div", { class: "big mono", "data-testid": "hull-integrity" });
     const element = h(
       "section",
       { class: "panel alert-bar", "aria-label": "Alert bar" },
@@ -26,6 +27,7 @@ export const alertBar: PanelDefinition = {
         h("div", { class: "label" }, `${ctx.scenario.name} · T+`),
         clock,
       ),
+      h("div", { class: "hull" }, h("div", { class: "label" }, "Hull"), hull),
       h("div", { class: "screen ticker mono", "data-testid": "transcript" }),
     );
     return {
@@ -34,6 +36,9 @@ export const alertBar: PanelDefinition = {
         setText(condition, `CONDITION ${snapshot.alert.toUpperCase()}`);
         condition.dataset.condition = snapshot.alert;
         setText(clock, formatClock(snapshot.time));
+        const percent = Math.ceil((snapshot.hull.integrity / snapshot.hull.max) * 100);
+        setText(hull, `${String(percent)}%`);
+        hull.className = `big mono ${percent > 60 ? "glow-c" : percent > 30 ? "glow-a" : "glow-r"}`;
       },
     };
   },

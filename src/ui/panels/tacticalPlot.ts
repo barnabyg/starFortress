@@ -2,7 +2,9 @@ import {
   bearing,
   enemyTypes,
   range,
+  timeToImpact,
   type Contact,
+  type EnemyType,
   type DeepReadonly,
   type Vec2,
 } from "../../engine/index.ts";
@@ -20,6 +22,18 @@ const TRACK_SECONDS = 20;
 
 const toPlot = (p: DeepReadonly<Vec2>): { x: number; y: number } => ({ x: p.x * K, y: -p.y * K });
 const deg = (n: number): string => `${String(Math.round(n) % 360).padStart(3, "0")}°`;
+
+/** Time to impact as mm:ss, rounded up so 00:00 means impact now. */
+export function formatTti(seconds: number): string {
+  if (!Number.isFinite(seconds)) return "--:--";
+  const whole = Math.max(0, Math.ceil(seconds));
+  return `${String(Math.floor(whole / 60)).padStart(2, "0")}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+const glyphPaths: Record<EnemyType["glyph"], string> = {
+  drone: "M0,-16 L16,0 L0,16 L-16,0 Z",
+  missile: "M0,-14 L9,10 L0,5 L-9,10 Z",
+};
 
 function rangeRings(): SVGGElement {
   const g = s("g", { class: "rings" });
@@ -65,7 +79,7 @@ function contactView(contact: DeepReadonly<Contact>): ContactView {
       "data-contact-id": contact.id,
     },
     track,
-    s("path", { d: "M0,-16 L16,0 L0,16 L-16,0 Z", class: "glyph" }),
+    s("path", { d: glyphPaths[enemyTypes[contact.kind].glyph], class: "glyph" }),
     title,
   );
   return { root, track, title };
@@ -76,6 +90,7 @@ export const tacticalPlot: PanelDefinition = {
   id: "tactical-plot",
   area: "centre",
   create() {
+    const pdLayer = s("g", { class: "pd-lines" });
     const contactLayer = s("g", { class: "contacts" });
     const labelLayer = s("g", { class: "labels" });
     const ship = shipGlyph();
@@ -83,6 +98,7 @@ export const tacticalPlot: PanelDefinition = {
       "svg",
       { viewBox: "-1100 -1100 2200 2200", preserveAspectRatio: "xMidYMid meet" },
       rangeRings(),
+      pdLayer,
       contactLayer,
       ship,
       labelLayer,
@@ -121,8 +137,19 @@ export const tacticalPlot: PanelDefinition = {
           }
           const p = toPlot(contact.position);
           view.root.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
-          view.track.setAttribute("x2", (contact.velocity.x * TRACK_SECONDS * K).toFixed(1));
-          view.track.setAttribute("y2", (-contact.velocity.y * TRACK_SECONDS * K).toFixed(1));
+          // Munitions point along their track.
+          const glyph = view.root.querySelector(".glyph");
+          if (enemyTypes[contact.kind].category === "munition") {
+            const heading = Math.atan2(contact.velocity.x, contact.velocity.y) * (180 / Math.PI);
+            glyph?.setAttribute("transform", `rotate(${heading.toFixed(1)})`);
+          }
+          // Project ahead, but not past the ship.
+          const ahead = Math.min(
+            TRACK_SECONDS,
+            timeToImpact(contact.position, contact.velocity, origin),
+          );
+          view.track.setAttribute("x2", (contact.velocity.x * ahead * K).toFixed(1));
+          view.track.setAttribute("y2", (-contact.velocity.y * ahead * K).toFixed(1));
           setText(
             view.title,
             `${enemyTypes[contact.kind].name} · ${deg(bearing(origin, contact.position))} · ${(range(origin, contact.position) / 1000).toFixed(1)} km`,
@@ -136,6 +163,25 @@ export const tacticalPlot: PanelDefinition = {
           view.root.remove();
           contacts.delete(id);
         }
+
+        const lines = snapshot.pd.mounts.flatMap((mount) => {
+          const target = visible.find((c) => c.id === mount.targetId);
+          if (!target) return [];
+          const p = toPlot(target.position);
+          const o = toPlot(origin);
+          return [
+            s("line", {
+              x1: o.x.toFixed(1),
+              y1: o.y.toFixed(1),
+              x2: p.x.toFixed(1),
+              y2: p.y.toFixed(1),
+              class: "pd-line",
+              "data-testid": "pd-line",
+              "data-mount": mount.id,
+            }),
+          ];
+        });
+        pdLayer.replaceChildren(...lines);
 
         for (const [waveId, group] of waves) {
           let label = labels.get(waveId);
@@ -153,10 +199,15 @@ export const tacticalPlot: PanelDefinition = {
           const p = toPlot(centroid);
           label.setAttribute("x", (p.x + 70).toFixed(1));
           label.setAttribute("y", (p.y + 80).toFixed(1));
-          setText(
-            label,
-            `${enemyTypes[first.kind].plotLabel} ×${group.length} · ${deg(bearing(origin, centroid))} · ${Math.round(range(origin, centroid) / 1000)} km`,
-          );
+          const type = enemyTypes[first.kind];
+          const where = `${type.plotLabel} ×${group.length} · ${deg(bearing(origin, centroid))}`;
+          if (type.category === "munition") {
+            const tti = Math.min(...group.map((c) => timeToImpact(c.position, c.velocity, origin)));
+            label.classList.add("munition");
+            setText(label, `${where} · TTI ${formatTti(tti)}`);
+          } else {
+            setText(label, `${where} · ${Math.round(range(origin, centroid) / 1000)} km`);
+          }
         }
         for (const [waveId, label] of labels) {
           if (waves.has(waveId)) continue;

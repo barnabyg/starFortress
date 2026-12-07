@@ -76,3 +76,24 @@
     monospace;
   letter-spacing: 0.05em;
 }
+
+.tactical-plot .contact-missile .glyph {
+  fill: var(--red);
+  filter: drop-shadow(0 0 6px var(--red));
+}
+
+.tactical-plot .contact-missile .track {
+  stroke: rgba(255, 59, 48, 0.7);
+}
+
+.tactical-plot .pd-line {
+  stroke: var(--green);
+  stroke-width: 4;
+  stroke-dasharray: 3 9;
+  opacity: 0.8;
+  filter: drop-shadow(0 0 4px var(--green));
+}
+
+.tactical-plot .wave-label.munition {
+  fill: var(--red);
+}
