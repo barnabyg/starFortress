@@ -31,6 +31,7 @@ export function createSession(scenario: Scenario, seed: number): Session {
   const engagement: Engagement = createEngagement(scenario, seed);
   const listeners = new Set<FrameListener>();
   let frame = 0;
+  let running = false;
   let last: number | undefined;
 
   const publish = (): void => {
@@ -44,7 +45,8 @@ export function createSession(scenario: Scenario, seed: number): Session {
     last = now;
     engagement.advance(seconds);
     publish();
-    frame = requestAnimationFrame(loop);
+    // A listener may have stopped the session (e.g. on the engagement ending).
+    if (running) frame = requestAnimationFrame(loop);
   };
 
   return {
@@ -60,10 +62,12 @@ export function createSession(scenario: Scenario, seed: number): Session {
       return () => listeners.delete(listener);
     },
     start() {
+      running = true;
       last = undefined;
       frame = requestAnimationFrame(loop);
     },
     stop() {
+      running = false;
       cancelAnimationFrame(frame);
     },
   };

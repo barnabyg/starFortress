@@ -20,4 +20,22 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /** PD has no rounds, so a salvo wrecks a weak hull in a few seconds: a scripted defeat. */
+  "e2e-defeat": {
+    id: "e2e-defeat",
+    name: "Engagement 01",
+    startingHull: 20,
+    pdAmmo: 0,
+    waves: [
+      {
+        id: "t-salvo",
+        enemy: "missile",
+        count: 4,
+        bearing: 95,
+        range: 9_000,
+        startTime: 0.5,
+        spread: 2,
+      },
+    ],
+  },
 };
