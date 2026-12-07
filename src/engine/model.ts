@@ -77,6 +77,11 @@ export interface DomainEventMap {}
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- extended by systems via declaration merging; review if systems move to a central union.
 export interface PlayerCommandMap {}
 
+/** Payload of an event or command that carries no data, e.g. `scram: NoPayload`. */
+export interface NoPayload {
+  _?: never;
+}
+
 type Tagged<M> = { [K in keyof M]: { type: K } & M[K] }[keyof M];
 
 export type DomainEvent = Tagged<DomainEventMap> & { time: number };
