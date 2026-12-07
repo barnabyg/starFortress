@@ -1,0 +1,74 @@
+import { enemyTypes, type DomainEvent, type Snapshot } from "../engine/index.ts";
+import type { PresentationPlan } from "./plan.ts";
+import { directorTuning, shotPriority } from "./tuning.ts";
+import { clockLabel, numberWords } from "./words.ts";
+
+/** A shot an event asks for, before the director decides where (or whether) it plays. */
+export type ShotRequest = Omit<PresentationPlan, "display" | "duration"> & {
+  /** Major events want full-screen; minor ones only ever play in the feed. */
+  major: boolean;
+};
+
+/** Maps one domain event to a shot request, or undefined if it isn't cut-scene worthy. */
+export type ShotRule = (event: DomainEvent, snapshot: Snapshot) => ShotRequest | undefined;
+
+const capitalise = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+function liveMunitions(snapshot: Snapshot): number {
+  return snapshot.contacts.filter((c) => c.detected && enemyTypes[c.kind].category === "munition")
+    .length;
+}
+
+/** PD kills a munition. Close to the hull it is a major event ("the near miss I survived"). */
+const pdIntercept: ShotRule = (event, snapshot) => {
+  if (event.type !== "munitionIntercepted") return undefined;
+  const distance = Math.round(event.distanceFromHull);
+  const close = distance <= directorTuning.closeInterceptRange;
+  const mountIndex = snapshot.pd.mounts.findIndex((m) => m.targetId === event.munitionId);
+  const cluster = mountIndex >= 0 ? `PD CLUSTER ${String(mountIndex + 1)}` : "PD";
+  const remaining = liveMunitions(snapshot);
+  const tracks =
+    remaining === 0
+      ? "Board is clear."
+      : `${capitalise(numberWords(remaining))} track${remaining === 1 ? "" : "s"} remaining.`;
+  return {
+    shot: "pdIntercept",
+    major: close,
+    priority: close ? shotPriority.closeIntercept : shotPriority.routineIntercept,
+    entityIds: [event.munitionId],
+    subjectKind: event.kind,
+    focus: { ...event.position },
+    time: event.time,
+    caption: `${cluster} · INTERCEPT RANGE ${String(distance)} m · ${clockLabel(event.time)}`,
+    subtitle: {
+      speaker: "Tactical",
+      text: `Splash one — ${numberWords(distance)} metres! ${tracks}`,
+    },
+  };
+};
+
+/** One of our weapons destroys an enemy craft. Capital kills are major; the rest are routine. */
+const enemyDestroyed: ShotRule = (event) => {
+  if (event.type !== "shipDestroyed") return undefined;
+  const capital = directorTuning.capitalKinds.has(event.kind);
+  const name = enemyTypes[event.kind].name;
+  return {
+    shot: "enemyDestroyed",
+    major: capital,
+    priority: capital ? shotPriority.capitalKill : shotPriority.routineKill,
+    entityIds: [event.contactId],
+    subjectKind: event.kind,
+    focus: { ...event.position },
+    time: event.time,
+    caption: `EXT CAM 1 · TGT ${event.contactId.toUpperCase()} · ${event.weapon.toUpperCase()} KILL · ${clockLabel(event.time)}`,
+    subtitle: {
+      speaker: "Tactical",
+      text: capital
+        ? `Direct hit! ${name}'s reactor has gone — she's breaking up, Captain.`
+        : `${name} destroyed, Captain.`,
+    },
+  };
+};
+
+/** Every shot template's trigger. Add one line per new template (e.g. capital arrival). */
+export const shotRules: readonly ShotRule[] = [pdIntercept, enemyDestroyed];
