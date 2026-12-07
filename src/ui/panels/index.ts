@@ -1,6 +1,7 @@
 import type { PanelDefinition } from "../panel.ts";
 import { alertBar } from "./alertBar.ts";
 import { placeholderPanel } from "./placeholder.ts";
+import { powerPanel } from "./power.ts";
 import { tacticalPlot } from "./tacticalPlot.ts";
 
 /**
@@ -9,7 +10,7 @@ import { tacticalPlot } from "./tacticalPlot.ts";
  */
 export const panels: readonly PanelDefinition[] = [
   alertBar,
-  placeholderPanel("power", "left", "Reactor & power"),
+  powerPanel,
   tacticalPlot,
   placeholderPanel("weapons", "right", "Weapons"),
   placeholderPanel("shields", "right", "Shield arcs"),

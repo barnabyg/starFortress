@@ -40,6 +40,42 @@
   );
 }
 
+/* Brown-out: panel backlights flicker while systems are shed. */
+.room[data-brownout="true"] .panel {
+  animation: backlight-flicker 1.7s steps(1, end) infinite;
+}
+
+@keyframes backlight-flicker {
+  0% {
+    filter: brightness(1);
+  }
+  7% {
+    filter: brightness(0.45);
+  }
+  11% {
+    filter: brightness(0.9);
+  }
+  14% {
+    filter: brightness(0.35);
+  }
+  19% {
+    filter: brightness(1);
+  }
+  58% {
+    filter: brightness(0.7);
+  }
+  62% {
+    filter: brightness(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room[data-brownout="true"] .panel {
+    animation: none;
+    filter: brightness(0.7);
+  }
+}
+
 .area {
   min-height: 0;
   min-width: 0;
