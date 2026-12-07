@@ -6,6 +6,7 @@ import {
   type Contact,
   type EnemyType,
   type DeepReadonly,
+  type Snapshot,
   type Vec2,
 } from "../../engine/index.ts";
 import type { PanelDefinition } from "../panel.ts";
@@ -69,7 +70,7 @@ interface ContactView {
   title: SVGTitleElement;
 }
 
-function contactView(contact: DeepReadonly<Contact>): ContactView {
+function contactView(contact: DeepReadonly<Contact>, onSelect: () => void): ContactView {
   const title = s("title");
   const track = s("line", { class: "track" });
   const root = s(
@@ -78,20 +79,52 @@ function contactView(contact: DeepReadonly<Contact>): ContactView {
       class: `contact contact-${enemyTypes[contact.kind].glyph}`,
       "data-testid": "contact",
       "data-contact-id": contact.id,
+      role: "button",
+      "aria-label": `Select ${enemyTypes[contact.kind].name} ${contact.id}`,
     },
     track,
+    // A generous invisible click target: glyphs are small at plot scale.
+    s("circle", { cx: 0, cy: 0, r: 45, class: "hit" }),
     s("path", { d: glyphPaths[enemyTypes[contact.kind].glyph], class: "glyph" }),
+    s("circle", { cx: 0, cy: 0, r: 40, class: "selected-ring" }),
     title,
   );
+  root.addEventListener("click", onSelect);
   return { root, track, title };
+}
+
+/** Line from the ship to each rail battery's assigned target. */
+function railLines(
+  snapshot: Snapshot,
+  visible: readonly DeepReadonly<Contact>[],
+): SVGLineElement[] {
+  const o = toPlot(snapshot.ship.position);
+  return snapshot.rail.batteries.flatMap((battery) => {
+    const target = visible.find((c) => c.id === battery.targetId);
+    if (!target) return [];
+    const p = toPlot(target.position);
+    return [
+      s("line", {
+        x1: o.x.toFixed(1),
+        y1: o.y.toFixed(1),
+        x2: p.x.toFixed(1),
+        y2: p.y.toFixed(1),
+        class: `rail-line rail-${battery.status}`,
+        "data-testid": "rail-line",
+        "data-battery": battery.id,
+      }),
+    ];
+  });
 }
 
 /** Centre panel: range rings, the ship at the centre, and detected contacts. */
 export const tacticalPlot: PanelDefinition = {
   id: "tactical-plot",
   area: "centre",
-  create() {
+  create(ctx) {
+    const { selection } = ctx;
     const pdLayer = s("g", { class: "pd-lines" });
+    const railLayer = s("g", { class: "rail-lines" });
     const contactLayer = s("g", { class: "contacts" });
     const labelLayer = s("g", { class: "labels" });
     const ship = shipGlyph();
@@ -100,6 +133,7 @@ export const tacticalPlot: PanelDefinition = {
       { viewBox: "-1100 -1100 2200 2200", preserveAspectRatio: "xMidYMid meet" },
       rangeRings(),
       pdLayer,
+      railLayer,
       contactLayer,
       ship,
       labelLayer,
@@ -132,7 +166,10 @@ export const tacticalPlot: PanelDefinition = {
           seen.add(contact.id);
           let view = contacts.get(contact.id);
           if (!view) {
-            view = contactView(contact);
+            const id = contact.id;
+            view = contactView(contact, () => {
+              selection.select(selection.current() === id ? null : id);
+            });
             contacts.set(contact.id, view);
             contactLayer.append(view.root);
           }
@@ -164,6 +201,12 @@ export const tacticalPlot: PanelDefinition = {
           view.root.remove();
           contacts.delete(id);
         }
+        const selected = selection.current();
+        if (selected !== null && !seen.has(selected)) selection.select(null);
+        for (const [id, view] of contacts) {
+          view.root.classList.toggle("selected", id === selection.current());
+        }
+        railLayer.replaceChildren(...railLines(snapshot, visible));
 
         const lines = snapshot.pd.mounts.flatMap((mount) => {
           const target = visible.find((c) => c.id === mount.targetId);

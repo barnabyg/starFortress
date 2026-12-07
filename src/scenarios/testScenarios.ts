@@ -20,6 +20,22 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /** A lone frigate off the starboard bow, inside the fore rail arc, for weapon assignment. */
+  "e2e-frigate": {
+    id: "e2e-frigate",
+    name: "Engagement 01",
+    waves: [
+      {
+        id: "t-frigate",
+        enemy: "frigate",
+        count: 1,
+        bearing: 30,
+        range: 25_000,
+        startTime: 0.2,
+        spread: 0,
+      },
+    ],
+  },
   /** PD has no rounds, so a salvo wrecks a weak hull in a few seconds: a scripted defeat. */
   "e2e-defeat": {
     id: "e2e-defeat",
