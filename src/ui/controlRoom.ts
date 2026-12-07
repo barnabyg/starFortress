@@ -29,6 +29,7 @@ export function mountControlRoom(root: HTMLElement, session: Session): () => voi
   root.replaceChildren(room);
   return session.onFrame((snapshot, events) => {
     room.dataset.alert = snapshot.alert;
+    room.dataset.brownout = String(snapshot.power.brownOut);
     for (const panel of mounted) panel.update(snapshot, events);
   });
 }

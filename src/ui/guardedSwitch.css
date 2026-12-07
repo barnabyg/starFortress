@@ -1,0 +1,60 @@
+/* Guarded switch: a striped flip cover over a red switch. */
+.guarded {
+  position: relative;
+  width: 96px;
+  height: 58px;
+  flex: none;
+}
+
+.guard-switch {
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--red-dim);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #3a0f0c, #1c0706);
+  color: var(--red);
+  font: 600 13px var(--mono);
+  letter-spacing: 0.2em;
+  text-shadow: 0 0 8px rgba(255, 59, 48, 0.7);
+  cursor: pointer;
+}
+
+.guard-switch:disabled {
+  cursor: default;
+  color: var(--red-dim);
+  text-shadow: none;
+}
+
+.guard-switch:not(:disabled):hover {
+  background: linear-gradient(180deg, #5a1712, #2a0a08);
+}
+
+.guard-cover {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #3a1310;
+  border-radius: 5px;
+  background: repeating-linear-gradient(-45deg, #b3261e 0 9px, #2b0b09 9px 18px);
+  box-shadow:
+    inset 0 0 10px rgba(0, 0, 0, 0.7),
+    0 2px 6px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transform-origin: top;
+  transition: transform 0.18s ease-out;
+}
+
+/* Lifted: the cover flips up to a thin strip above the switch. */
+.guarded.lifted .guard-cover {
+  transform: scaleY(0.14) translateY(-40px);
+}
+
+.guard-cover:disabled {
+  cursor: default;
+  filter: grayscale(0.7) brightness(0.6);
+}
+
+.guard-cover:focus-visible,
+.guard-switch:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
