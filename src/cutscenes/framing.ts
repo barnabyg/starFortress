@@ -44,7 +44,11 @@ const unit = (v: Vec2): Vec2 => {
 export function frameShot(plan: PresentationPlan, snapshot: Snapshot, t: number): Framing {
   const subjects = plan.entityIds.map((id): FramedSubject => {
     const contact = snapshot.contacts.find((c) => c.id === id);
-    if (contact) return { id, kind: contact.kind, position: { ...contact.position }, alive: true };
+    if (contact) {
+      // An unidentified contact (kind null) is still the plan's subject kind.
+      const kind = contact.kind ?? plan.subjectKind;
+      return { id, kind, position: { ...contact.position }, alive: true };
+    }
     // Gone from the snapshot (it is the thing that died): hold it where the event left it.
     return { id, kind: plan.subjectKind, position: { ...plan.focus }, alive: false };
   });

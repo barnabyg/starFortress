@@ -116,7 +116,7 @@ describe("cut-scene director", () => {
       type: "contactDetected",
       time: 5,
       contactId: "x",
-      kind: "hornet",
+      sizeClass: "small",
       bearing: 90,
       range: 20_000,
       position: { x: 20_000, y: 0 },

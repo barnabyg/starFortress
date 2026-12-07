@@ -15,8 +15,9 @@ export type ShotRule = (event: DomainEvent, snapshot: Snapshot) => ShotRequest |
 const capitalise = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 function liveMunitions(snapshot: Snapshot): number {
-  return snapshot.contacts.filter((c) => c.detected && enemyTypes[c.kind].category === "munition")
-    .length;
+  return snapshot.contacts.filter(
+    (c) => c.detected && c.kind !== null && enemyTypes[c.kind].category === "munition",
+  ).length;
 }
 
 /** PD kills a munition. Close to the hull it is a major event ("the near miss I survived"). */

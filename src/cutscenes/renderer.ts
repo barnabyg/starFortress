@@ -388,7 +388,8 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
       seen.add(contact.id);
       let model = neighbours.get(contact.id);
       if (!model) {
-        model = buildEnemy(contact.kind);
+        // Unidentified contacts get a stand-in hull by size class.
+        model = buildEnemy(contact.kind ?? (contact.sizeClass === "small" ? "hornet" : "frigate"));
         const glow = new Sprite(
           new SpriteMaterial({ map: engineTexture, blending: AdditiveBlending, depthWrite: false }),
         );

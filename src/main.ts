@@ -1,3 +1,4 @@
+import { attachAudio, startAudio } from "./audio/index.ts";
 import { mountCutscenes } from "./cutscenes/controller.ts";
 import { createSession } from "./game/session.ts";
 import { campaign } from "./scenarios/campaign.ts";
@@ -27,6 +28,7 @@ function play(engagement: Scenario, app: HTMLElement): void {
   const session = createSession(engagement, seed);
   mountControlRoom(app, session);
   const stopCutscenes = mountCutscenes(app, session);
+  attachAudio(session);
   const stopWatching = session.onFrame((snapshot) => {
     if (!snapshot.outcome) return;
     stopWatching();
@@ -40,5 +42,6 @@ function play(engagement: Scenario, app: HTMLElement): void {
 }
 
 mountTitleScreen(root, () => {
+  startAudio();
   play(firstEngagement, root);
 });

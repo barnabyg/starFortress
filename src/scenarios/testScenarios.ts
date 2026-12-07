@@ -20,6 +20,23 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /** Badly damaged sensors: drones show as unknowns for several seconds before identification. */
+  "e2e-sensors": {
+    id: "e2e-sensors",
+    name: "Engagement 01",
+    sensorDamage: 0.8,
+    waves: [
+      {
+        id: "t-w1",
+        enemy: "hornet",
+        count: 2,
+        bearing: 180,
+        range: 9_000,
+        startTime: 0.5,
+        spread: 2,
+      },
+    ],
+  },
   /** PD has no rounds, so a salvo wrecks a weak hull in a few seconds: a scripted defeat. */
   "e2e-defeat": {
     id: "e2e-defeat",
@@ -30,7 +47,8 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       {
         id: "t-salvo",
         enemy: "missile",
-        count: 4,
+        // Enough that the default (half-strength) starboard shield can't save the hull.
+        count: 5,
         bearing: 95,
         range: 9_000,
         startTime: 0.5,
