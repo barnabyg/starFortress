@@ -12,6 +12,8 @@ export const pdTuning = {
   maxBoost: 1.5,
   /** Rounds one cluster fires per second while engaging. */
   roundsPerSecond: 25,
+  /** Heat per round fired, HU (100 rounds/s from four clusters -> 20 HU/s). */
+  heatPerRound: 0.2,
   /** Magazine size, rounds, unless the scenario says otherwise. */
   ammoCapacity: 4_000,
 } as const;

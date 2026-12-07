@@ -53,3 +53,5 @@ export {
   type ShieldState,
 } from "./systems/shields.ts";
 export { shieldTuning } from "./tuning/shields.ts";
+export { addHeat, type HeatState, type RadiatorState } from "./systems/heat.ts";
+export { heatTuning } from "./tuning/heat.ts";
