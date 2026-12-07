@@ -9,6 +9,7 @@ import type {
 import { deriveRng } from "./rng.ts";
 import type { System, SystemContext } from "./system.ts";
 import { systems as defaultSystems } from "./systems/index.ts";
+import { playerView } from "./systems/sensors.ts";
 import { TICK_HZ, TICK_SECONDS } from "./tuning/core.ts";
 
 /** A running battle. The whole engine interface: commands in, time in, snapshot and events out. */
@@ -103,7 +104,7 @@ export function createEngagement(
       timeScale = scale;
     },
     snapshot() {
-      return deepFreeze(structuredClone(world));
+      return deepFreeze(playerView(structuredClone(world)));
     },
     drainEvents() {
       const drained = pending;
