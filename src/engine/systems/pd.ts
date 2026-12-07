@@ -4,6 +4,7 @@ import { range } from "../geometry.ts";
 import type { Contact } from "../model.ts";
 import type { System } from "../system.ts";
 import { pdTuning } from "../tuning/pd.ts";
+import { addHeat } from "./heat.ts";
 
 /** How auto PD picks targets. */
 export const pdRules = ["missilesFirst", "nearest"] as const;
@@ -102,6 +103,7 @@ export const pd: System = {
       if (state.ammo <= 0) return;
       const fired = Math.min(rounds, state.ammo);
       state.ammo = Math.max(0, state.ammo - fired);
+      addHeat(world, fired * pdTuning.heatPerRound);
       const target = targets[i % targets.length];
       if (target === undefined) return;
       mount.targetId = target;

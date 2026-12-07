@@ -2,6 +2,7 @@
 export { createEngagement, type Engagement, type EngagementOptions } from "./engine.ts";
 export type {
   Contact,
+  ContactView,
   DeepReadonly,
   DomainEvent,
   PlayerCommand,
@@ -10,8 +11,11 @@ export type {
   Snapshot,
   Vec2,
   WaveSpec,
+  WorldView,
 } from "./model.ts";
-export { enemyTypes, type EnemyType, type EnemyTypeId } from "./data/enemies.ts";
+export { enemyTypes, type EnemyType, type EnemyTypeId, type SizeClass } from "./data/enemies.ts";
+export { sizeClassOf, type SensorState } from "./systems/sensors.ts";
+export { sensorTuning } from "./tuning/sensors.ts";
 export {
   arcOf,
   bearing,
@@ -39,3 +43,5 @@ export {
   type ReactorStatus,
 } from "./systems/power.ts";
 export { powerTuning } from "./tuning/power.ts";
+export { addHeat, type HeatState, type RadiatorState } from "./systems/heat.ts";
+export { heatTuning } from "./tuning/heat.ts";

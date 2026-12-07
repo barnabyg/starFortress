@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createAnnouncer, type Announcement } from "../announcer.ts";
 import { clipPath, voiceManifest, type FragmentId } from "../manifest.ts";
-import { contact, detected, snapshot } from "../testing.ts";
+import { contact, identified, snapshot } from "../testing.ts";
 import { createVoicePlayback, type ClipPlayer, type SpeechPort } from "./playback.ts";
 
 const cruiser = contact("c1", "cruiser", 45);
 const line: Announcement = (() => {
-  const [first] = createAnnouncer().announce([detected(cruiser)], snapshot());
+  const [first] = createAnnouncer().announce([identified(cruiser)], snapshot());
   if (!first) throw new Error("no line");
   return first;
 })();

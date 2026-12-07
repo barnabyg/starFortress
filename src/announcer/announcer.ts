@@ -22,6 +22,7 @@ import {
   compartmentFragment,
   hullFragment,
   locationFragment,
+  sizeFragment,
   subjectFragment,
   type HullThreshold,
 } from "./vocabulary.ts";
@@ -103,7 +104,29 @@ const isMunition = (kind: string): boolean =>
   "munition";
 
 const rules: Rules = {
+  /** Sensors know only the size: "Unknown contact off the bow, large signature, Captain." */
   contactDetected(events, { snapshot }) {
+    const located = events.map((e) => ({ e, sector: relativeSector(snapshot, e.position) }));
+    return groupBy(located, ({ e, sector }) => `${e.sizeClass}|${sector}`).map((group) => {
+      const [first] = group;
+      if (!first) throw new Error("empty group");
+      const size = first.e.sizeClass;
+      return {
+        speaker: "tactical",
+        fragments: [
+          subjectFragment("contact", group.length),
+          first.sector,
+          sizeFragment(size),
+          "address.captain",
+        ],
+        priority: announcerTuning.urgentSizes.has(size) ? "urgent" : "routine",
+        subjectIds: group.map(({ e }) => e.contactId),
+      };
+    });
+  },
+
+  /** The type is known: "Enemy cruiser off the starboard bow, Captain." */
+  contactIdentified(events, { snapshot }) {
     const located = events.map((e) => ({ e, sector: relativeSector(snapshot, e.position) }));
     return groupBy(located, ({ e, sector }) => `${e.kind}|${sector}`).map((group) => {
       const [first] = group;

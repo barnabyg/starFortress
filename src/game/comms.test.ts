@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contact, detected, snapshot } from "../announcer/testing.ts";
+import { contact, identified, snapshot } from "../announcer/testing.ts";
 import type { VoicePlayback } from "../announcer/voice/playback.ts";
 import { createComms } from "./comms.ts";
 
@@ -37,7 +37,7 @@ describe("comms", () => {
     const comms = createComms(voice.playback);
     const cruiser = contact("c1", "cruiser", 45);
 
-    comms.update(snapshot({ contacts: [cruiser] }), [detected(cruiser)]);
+    comms.update(snapshot({ contacts: [cruiser] }), [identified(cruiser)]);
 
     expect(voice.said).toEqual(["Enemy cruiser off the starboard bow, Captain."]);
     expect(comms.transcript()).toMatchObject([
@@ -52,7 +52,7 @@ describe("comms", () => {
     const contacts = [0, 90, 180, 270].map((b) => contact(`d${String(b)}`, "hornet", b));
 
     for (const [i, c] of contacts.entries()) {
-      comms.update(snapshot({ time: 10 + i, contacts }), [detected(c, 10 + i)]);
+      comms.update(snapshot({ time: 10 + i, contacts }), [identified(c, 10 + i)]);
       await voice.finish();
       comms.update(snapshot({ time: 10 + i, contacts }), []);
     }
@@ -71,8 +71,8 @@ describe("comms", () => {
     const drone = contact("d1", "hornet", 270);
     const missile = contact("m1", "missile", 0, 5_000);
 
-    comms.update(snapshot({ contacts: [drone, missile] }), [detected(drone)]);
-    comms.update(snapshot({ contacts: [drone, missile] }), [detected(missile)]);
+    comms.update(snapshot({ contacts: [drone, missile] }), [identified(drone)]);
+    comms.update(snapshot({ contacts: [drone, missile] }), [identified(missile)]);
 
     expect(voice.stops()).toBe(1);
     expect(voice.said.at(-1)).toBe("Missile inbound off the bow, Captain.");

@@ -97,3 +97,38 @@
 .tactical-plot .wave-label.munition {
   fill: var(--red);
 }
+
+/* Sensor reach for a medium contact: shrinks with sensor power and damage. */
+.tactical-plot .sensor-ring {
+  fill: none;
+  stroke: rgba(79, 227, 255, 0.35);
+  stroke-width: 3;
+  stroke-dasharray: 2 16;
+}
+
+/* Unidentified contacts: dashed amber ring with a question mark, sized by size class. */
+.tactical-plot .contact-unknown .glyph {
+  filter: drop-shadow(0 0 5px var(--amber));
+}
+
+.tactical-plot .contact-unknown .unknown-ring {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 4;
+  stroke-dasharray: 6 5;
+}
+
+.tactical-plot .contact-unknown .unknown-mark {
+  fill: var(--amber);
+  text-anchor: middle;
+  font-family: var(--mono);
+  font-weight: bold;
+}
+
+.tactical-plot .contact-unknown .track {
+  stroke: rgba(255, 180, 60, 0.45);
+}
+
+.tactical-plot .wave-label.unknown {
+  fill: var(--amber);
+}

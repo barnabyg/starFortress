@@ -2,6 +2,8 @@
 .ticker {
   --tactical: var(--cyan);
   --damage-control: #ff9a6a;
+  /* Long lines ellipsize instead of widening the grid column. */
+  min-width: 0;
 }
 
 .ticker .line {

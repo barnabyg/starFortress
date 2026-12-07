@@ -1,0 +1,27 @@
+.volume-controls {
+  display: grid;
+  gap: 8px;
+  min-width: 320px;
+  padding: 12px 18px;
+  border: 1px solid var(--amber-dim);
+  border-radius: 4px;
+}
+
+.volume-controls legend {
+  padding: 0 6px;
+}
+
+.volume-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 48px;
+  align-items: center;
+  gap: 12px;
+}
+
+.volume-row input {
+  accent-color: var(--amber);
+}
+
+.volume-value {
+  text-align: right;
+}

@@ -15,9 +15,11 @@ export type Urgency = "calm" | "urgent";
 
 /**
  * Where a fragment sits in the phrase grammar `[subject] [bearing] [state] [address]`.
- * `location` and `compartment` are the Damage Control equivalents of a bearing.
+ * `location` and `compartment` are the Damage Control equivalents of a bearing; `size` is the
+ * state of a contact not yet identified.
  */
-export type Slot = "subject" | "bearing" | "location" | "compartment" | "state" | "address";
+export type Slot =
+  "subject" | "bearing" | "location" | "compartment" | "size" | "state" | "address";
 
 export interface FragmentEntry {
   readonly slot: Slot;
@@ -49,8 +51,14 @@ export const voiceManifest = {
   "subject.cruiser-many": fragment("subject", "enemy cruisers", TAC),
   "subject.battleship": fragment("subject", "enemy battleship", TAC),
   "subject.battleship-many": fragment("subject", "enemy battleships", TAC),
-  "subject.contact": fragment("subject", "unidentified contact", TAC),
-  "subject.contact-many": fragment("subject", "unidentified contacts", TAC),
+  "subject.contact": fragment("subject", "unknown contact", TAC),
+  "subject.contact-many": fragment("subject", "unknown contacts", TAC),
+
+  // Signature size of contacts not yet identified.
+  "size.small": fragment("size", "small signature", TAC),
+  "size.medium": fragment("size", "medium signature", TAC),
+  "size.large": fragment("size", "large signature", TAC),
+  "size.capital": fragment("size", "capital-ship signature", TAC),
 
   // Ship-relative bearings, eight sectors.
   "bearing.bow": fragment("bearing", "off the bow", BOTH),
@@ -118,6 +126,7 @@ const SEPARATOR: Readonly<Record<Slot, string>> = {
   compartment: " ",
   state: " ",
   location: ", ",
+  size: ", ",
   address: ", ",
 };
 

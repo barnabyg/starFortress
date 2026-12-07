@@ -2,7 +2,7 @@
  * Decides which announcement is spoken when. One line is spoken at a time; waiting lines are
  * ordered by priority, then age. A critical line interrupts a non-critical one. Lines whose
  * subject has left the plot, or that have expired, are dropped unspoken: officers never talk
- * about the past.
+ * about the past. A newer line about the same contacts replaces one still waiting.
  */
 import type { Snapshot } from "../engine/index.ts";
 import { PRIORITY_RANK, type Announcement } from "./announcer.ts";
@@ -41,7 +41,12 @@ export function createAnnouncementQueue(): AnnouncementQueue {
 
   return {
     offer(lines) {
-      waiting = [...waiting, ...lines].sort(before);
+      // Newer news about exactly the same contacts (e.g. identification after detection)
+      // replaces a line still waiting to be said.
+      const supersedes = (older: Announcement): boolean =>
+        older.subjectIds.length > 0 &&
+        lines.some((newer) => older.subjectIds.every((id) => newer.subjectIds.includes(id)));
+      waiting = [...waiting.filter((line) => !supersedes(line)), ...lines].sort(before);
     },
 
     update(snapshot) {

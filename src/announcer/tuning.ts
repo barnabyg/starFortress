@@ -10,4 +10,6 @@ export const announcerTuning = {
   criticalHullPercent: 25,
   /** Enemy kinds whose detection is urgent rather than routine. */
   capitalKinds: new Set<string>(["cruiser", "battleship"]),
+  /** Signature sizes whose unidentified detection is urgent rather than routine. */
+  urgentSizes: new Set<string>(["large", "capital"]),
 };

@@ -1,3 +1,5 @@
+import { routeVoice } from "./announcer/voice/output.ts";
+import { attachAudio, startAudio, volumeSettings } from "./audio/index.ts";
 import { createSession } from "./game/session.ts";
 import { campaign } from "./scenarios/campaign.ts";
 import { testScenarios } from "./scenarios/testScenarios.ts";
@@ -25,6 +27,7 @@ if (!firstEngagement) throw new Error("Campaign has no engagements");
 function play(engagement: Scenario, app: HTMLElement): void {
   const session = createSession(engagement, seed);
   mountControlRoom(app, session);
+  attachAudio(session);
   const stopWatching = session.onFrame((snapshot) => {
     if (!snapshot.outcome) return;
     stopWatching();
@@ -37,5 +40,13 @@ function play(engagement: Scenario, app: HTMLElement): void {
 }
 
 mountTitleScreen(root, () => {
+  const mixer = startAudio();
+  if (mixer) {
+    // Officers' voices go through the mixer's voice bus and follow its volume setting.
+    routeVoice({
+      connect: () => ({ context: mixer.context, destination: mixer.voiceInput }),
+      speechVolume: () => volumeSettings().get().voice,
+    });
+  }
   play(firstEngagement, root);
 });

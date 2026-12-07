@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createAnnouncer, type Announcement } from "./announcer.ts";
 import { createAnnouncementQueue } from "./queue.ts";
-import { contact, detected, snapshot } from "./testing.ts";
+import { contact, detected, identified, snapshot } from "./testing.ts";
 
 const hornet = contact("d1", "hornet", 270);
 const cruiser = contact("c1", "cruiser", 45);
@@ -9,7 +9,10 @@ const missile = contact("m1", "missile", 0, 5_000);
 
 /** One line from the announcer for a detection at `time`. */
 function lineAbout(c: typeof hornet, time = 10): Announcement {
-  const [line] = createAnnouncer().announce([detected(c, time)], snapshot({ time, contacts: [c] }));
+  const [line] = createAnnouncer().announce(
+    [identified(c, time)],
+    snapshot({ time, contacts: [c] }),
+  );
   if (!line) throw new Error("no line");
   return line;
 }
@@ -67,6 +70,19 @@ describe("announcement queue", () => {
 
     expect(queue.update(withoutDrone)).toEqual({ speak: null, interrupt: false });
     expect(queue.waiting).toHaveLength(0);
+  });
+
+  it("replaces a waiting unknown-contact line once the contact is identified", () => {
+    const queue = createAnnouncementQueue();
+    const speaking = lineAbout(cruiser);
+    queue.offer([speaking]);
+    queue.update(snapshot({ contacts: all }));
+
+    const announcer = createAnnouncer();
+    queue.offer(announcer.announce([detected(hornet)], snapshot({ contacts: all })));
+    queue.offer(announcer.announce([identified(hornet)], snapshot({ contacts: all })));
+
+    expect(queue.waiting.map((l) => l.text)).toEqual(["Enemy drone to port, Captain."]);
   });
 
   it("drops a waiting line that has gone past its expiry time", () => {

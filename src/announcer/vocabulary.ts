@@ -3,7 +3,7 @@
  * fragment IDs. Every fragment the announcer emits is chosen here; fallbacks keep unknown kinds
  * and compartments speakable, and `manifest.test.ts` checks the manifest covers them all.
  */
-import { normaliseDegrees, type Arc } from "../engine/index.ts";
+import { normaliseDegrees, type Arc, type SizeClass } from "../engine/index.ts";
 import { isFragmentId, type FragmentId } from "./manifest.ts";
 
 /** Eight 45° sectors, clockwise from dead ahead; sector edges sit half-way between points. */
@@ -32,6 +32,18 @@ export function subjectFragment(kind: string, count = 1): FragmentId {
   const id = `subject.${kind}${count > 1 ? "-many" : ""}`;
   if (isFragmentId(id)) return id;
   return count > 1 ? "subject.contact-many" : "subject.contact";
+}
+
+const SIZES: Readonly<Record<SizeClass, FragmentId>> = {
+  small: "size.small",
+  medium: "size.medium",
+  large: "size.large",
+  capital: "size.capital",
+};
+
+/** Signature size of a contact not yet identified. */
+export function sizeFragment(size: SizeClass): FragmentId {
+  return SIZES[size];
 }
 
 const LOCATIONS: Readonly<Record<Arc, FragmentId>> = {

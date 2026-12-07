@@ -1,0 +1,30 @@
+import { expect, test } from "@playwright/test";
+
+test("volume settings persist between visits", async ({ page }) => {
+  await page.goto("/?scenario=e2e-drones&seed=1");
+  const ambience = page.getByRole("slider", { name: "Ambience volume" });
+  const voice = page.getByRole("slider", { name: "Voice volume" });
+
+  await ambience.fill("20");
+  await voice.fill("0");
+  await page.reload();
+
+  await expect(ambience).toHaveValue("20");
+  await expect(voice).toHaveValue("0");
+  await expect(page.getByRole("slider", { name: "Effects volume" })).toHaveValue("70");
+});
+
+test("the battle runs with sound and controls without audio errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/?scenario=e2e-drones&seed=1");
+  await page.getByRole("button", { name: "Start campaign" }).click();
+
+  // Drones close and PD engages; then a guarded switch is used.
+  await page.getByRole("button", { name: "Lift SCRAM cover" }).click();
+  await page.getByRole("button", { name: "SCRAM", exact: true }).click();
+  await expect(page.getByTestId("reactor-status")).toHaveText("SCRAM");
+  await page.waitForTimeout(1_500);
+
+  expect(errors).toEqual([]);
+});

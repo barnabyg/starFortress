@@ -7,7 +7,9 @@ test("the transcript ticker shows the last three lines, colour-coded by officer"
   await page.getByRole("button", { name: "Start campaign" }).click();
 
   const lines = page.getByTestId("transcript").getByTestId("transcript-line");
-  await expect(lines.first()).toHaveText(/^TAC\s*Enemy drones to starboard, Captain\.$/);
+  await expect(lines.first()).toHaveText(
+    /^TAC\s*Unknown contacts to starboard, small signature, Captain\.$/,
+  );
   await expect(page.getByTestId("speaking")).toBeVisible();
 
   await expect(lines).toHaveCount(3, { timeout: 20_000 });

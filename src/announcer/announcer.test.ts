@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { DomainEvent } from "../engine/index.ts";
 import { createAnnouncer, damageControl } from "./announcer.ts";
 import { lineText } from "./manifest.ts";
-import { contact, detected, snapshot } from "./testing.ts";
+import { contact, detected, identified, snapshot } from "./testing.ts";
 
 describe("announcer", () => {
-  it("reports a cruiser detected off the starboard bow to the Captain, from Tactical", () => {
+  it("reports a cruiser identified off the starboard bow to the Captain, from Tactical", () => {
     const cruiser = contact("c1", "cruiser", 45);
     const lines = createAnnouncer().announce(
-      [detected(cruiser)],
+      [identified(cruiser)],
       snapshot({ contacts: [cruiser] }),
     );
 
@@ -20,19 +20,32 @@ describe("announcer", () => {
     });
   });
 
+  it("reports a contact sensors can't yet identify as unknown, with its signature size", () => {
+    const cruiser = contact("c1", "cruiser", 45);
+    const [line] = createAnnouncer().announce(
+      [detected(cruiser)],
+      snapshot({ contacts: [cruiser] }),
+    );
+    expect(line).toMatchObject({
+      speaker: "tactical",
+      text: "Unknown contact off the starboard bow, large signature, Captain.",
+      subjectIds: ["c1"],
+    });
+  });
+
   it("reports contacts relative to the bow, not to north", () => {
     const cruiser = contact("c1", "cruiser", 90);
     const [line] = createAnnouncer().announce(
-      [detected(cruiser)],
+      [identified(cruiser)],
       snapshot({ heading: 90, contacts: [cruiser] }),
     );
     expect(line?.text).toBe("Enemy cruiser off the bow, Captain.");
   });
 
-  it("merges contacts of one kind detected together on one bearing into one line", () => {
+  it("merges contacts of one kind identified together on one bearing into one line", () => {
     const drones = ["d1", "d2", "d3"].map((id) => contact(id, "hornet", 270));
     const lines = createAnnouncer().announce(
-      drones.map((d) => detected(d)),
+      drones.map((d) => identified(d)),
       snapshot(),
     );
     expect(lines.map((l) => l.text)).toEqual(["Enemy drones to port, Captain."]);
@@ -42,7 +55,7 @@ describe("announcer", () => {
   it("calls an inbound missile salvo as critical", () => {
     const missiles = ["m1", "m2"].map((id) => contact(id, "missile", 200));
     const [line] = createAnnouncer().announce(
-      missiles.map((m) => detected(m)),
+      missiles.map((m) => identified(m)),
       snapshot(),
     );
     expect(line).toMatchObject({

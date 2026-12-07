@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { enemyTypes, type Arc, type DomainEvent } from "../engine/index.ts";
 import { createAnnouncer, damageControl, type LineDraft } from "./announcer.ts";
 import { isFragmentId, voiceManifest, type FragmentEntry } from "./manifest.ts";
-import { contact, detected, snapshot } from "./testing.ts";
+import { contact, detected, identified, kind, snapshot } from "./testing.ts";
 
 /** Kinds the first playable will field; some arrive with later engine tickets. */
 const ROSTER = [...Object.keys(enemyTypes), "frigate", "cruiser", "battleship", "jammer"];
@@ -17,19 +17,21 @@ function everythingTheAnnouncerCanSay(): Pick<LineDraft, "speaker" | "fragments"
         const contacts = Array.from({ length: count }, (_, i) =>
           contact(`${kindName}-${String(i)}`, kindName, bearing),
         );
-        lines.push(
-          ...createAnnouncer().announce(
-            contacts.map((c) => detected(c)),
-            snapshot(),
-          ),
-        );
+        for (const event of [detected, identified]) {
+          lines.push(
+            ...createAnnouncer().announce(
+              contacts.map((c) => event(c)),
+              snapshot(),
+            ),
+          );
+        }
       }
     }
     const destroyed: DomainEvent = {
       type: "shipDestroyed",
       time: 10,
       contactId: "x",
-      kind: contact("x", kindName, 0).kind,
+      kind: kind(kindName),
       weapon: "pd",
       position: { x: 0, y: 0 },
     };
@@ -88,7 +90,7 @@ describe("voice manifest", () => {
     }
   });
 
-  it("voices first-playable kinds by name, not as unidentified contacts", () => {
+  it("voices first-playable kinds by name once identified, not as unknown contacts", () => {
     const subjects = new Set(said.map((line) => line.fragments[0]));
     for (const kindName of ["hornet", "missile", "frigate", "cruiser", "battleship"]) {
       expect(subjects, kindName).toContain(`subject.${kindName}`);
