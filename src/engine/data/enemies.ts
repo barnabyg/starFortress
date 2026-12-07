@@ -7,9 +7,14 @@ export type EnemyAttack =
   | { kind: "gun"; damage: number; interval: number; range: number }
   | { kind: "impact"; damage: number };
 
+/** Coarse size class: all the player learns about a contact before it is identified. */
+export type SizeClass = "small" | "medium" | "large" | "capital";
+
 /** Enemy types as data. Add a type by adding an entry; tune numbers here, not in rules. */
 export interface EnemyType {
   name: string;
+  /** Sensor signature class: sets detection range and identification speed. Default medium. */
+  sizeClass?: SizeClass;
   /** Short upper-case label for the tactical plot. */
   plotLabel: string;
   /** Plot glyph the UI draws for this type. */
@@ -35,6 +40,7 @@ export interface EnemyType {
 export const enemyTypes = {
   hornet: {
     name: "Hornet drone",
+    sizeClass: "small",
     plotLabel: "HORNET",
     glyph: "drone",
     category: "craft",
@@ -47,6 +53,7 @@ export const enemyTypes = {
   },
   missile: {
     name: "Missile",
+    sizeClass: "small",
     plotLabel: "SALVO",
     glyph: "missile",
     category: "munition",
