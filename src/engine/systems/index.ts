@@ -1,7 +1,8 @@
 import type { System } from "../system.ts";
 import { alert } from "./alert.ts";
 import { capitalShips } from "./capitalShips.ts";
-import { compartmentHits, damageControl } from "./damageControl.ts";
+import { compartmentHits } from "./compartmentHits.ts";
+import { damageControl } from "./damageControl.ts";
 import { enemyAttacks } from "./enemyAttacks.ts";
 import { heat, radiatorHits } from "./heat.ts";
 import { evasion, helm } from "./helm.ts";

@@ -32,6 +32,9 @@ const SUBJECT_SIZE: Partial<Record<string, number>> = {
   battleship: 600,
 };
 
+/** Rough length of an enemy kind's hull, metres (unknown kinds count as a frigate). */
+export const subjectSize = (kind: string): number => SUBJECT_SIZE[kind] ?? 120;
+
 const unit = (v: Vec2): Vec2 => {
   const length = Math.hypot(v.x, v.y);
   return length > 0 ? { x: v.x / length, y: v.y / length } : { x: 0, y: 1 };
@@ -60,7 +63,7 @@ export function frameShot(plan: PresentationPlan, snapshot: Snapshot, t: number)
   // Unit vector from our ship out towards the subject, and its right-hand perpendicular.
   const out = unit({ x: subject.x - ship.position.x, y: subject.y - ship.position.y });
   const side = { x: out.y, y: -out.x };
-  const size = SUBJECT_SIZE[plan.subjectKind] ?? 120;
+  const size = subjectSize(plan.subjectKind);
 
   if (plan.shot === "pdIntercept") {
     // Low over our hull, looking out at the kill, easing in slowly: "relief".
@@ -79,9 +82,10 @@ export function frameShot(plan: PresentationPlan, snapshot: Snapshot, t: number)
   }
 
   if (plan.shot === "capitalArrival") {
-    // Low off her bow quarter, pushing in slowly as the hull slides across the stars: "dread".
-    const back = size * (6 - 2.5 * progress);
-    const across = size * (1.6 - 1.2 * progress);
+    // Low off her bow quarter, close enough that the hull fills the frame, pushing in slowly:
+    // "dread". The renderer turns her broadside-on to us, so `side` runs along her length.
+    const back = size * (1.7 - 0.6 * progress);
+    const across = size * (0.9 - 0.25 * progress);
     return {
       subjects,
       ship,
@@ -89,13 +93,13 @@ export function frameShot(plan: PresentationPlan, snapshot: Snapshot, t: number)
       camera: {
         x: subject.x - out.x * back + side.x * across,
         y: subject.y - out.y * back + side.y * across,
-        z: -size * 0.35,
+        z: -size * 0.15,
       },
     };
   }
 
-  // Orbit cam around the dying ship: "triumph".
-  const radius = Math.max(size * 5, 60);
+  // Orbit cam around the dying ship, close enough to watch her break up: "triumph".
+  const radius = Math.max(size * 1.9, 60);
   const angle = (-35 + 70 * progress) * (Math.PI / 180);
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);

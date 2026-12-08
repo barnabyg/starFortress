@@ -13,16 +13,20 @@ export type {
   WaveSpec,
   WorldView,
 } from "./model.ts";
-export { sizeClassOf, type SensorState } from "./systems/sensors.ts";
+export type { SensorState } from "./systems/sensors.ts";
 export { sensorTuning } from "./tuning/sensors.ts";
 export {
   damageTypeOf,
   enemyTypes,
+  sizeClassOf,
+  isCapitalShip,
+  isMajorWarship,
   type DamageType,
   type EnemyType,
   type EnemyTypeId,
   type MainGun,
   type SizeClass,
+  type ThreatTier,
 } from "./data/enemies.ts";
 export {
   arcOf,
@@ -87,7 +91,9 @@ export type {
   DcTeam,
   DcTeamStatus,
   FireCause,
+  RunningState,
 } from "./systems/damageControl.ts";
+export { isSystemRunning } from "./systems/damageControl.ts";
 export { damageControlTuning } from "./tuning/damageControl.ts";
 export { type DriveStatus, type HelmState } from "./systems/helm.ts";
 export { helmTuning } from "./tuning/helm.ts";

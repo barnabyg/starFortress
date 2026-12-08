@@ -1,8 +1,13 @@
 import { queueHit } from "../combat.ts";
-import { enemyTypes, type EnemyType, type EnemyTypeId, type SizeClass } from "../data/enemies.ts";
+import {
+  enemyTypes,
+  sizeClassOf,
+  type EnemyType,
+  type EnemyTypeId,
+  type SizeClass,
+} from "../data/enemies.ts";
 import { arcOf, bearing, range, relativeBearing, type Arc } from "../geometry.ts";
 import type { System } from "../system.ts";
-import { sizeClassOf } from "./sensors.ts";
 
 /** A main gun mid-charge, as the plot and announcer see it. Times in simulation seconds. */
 export interface MainGunCharge {

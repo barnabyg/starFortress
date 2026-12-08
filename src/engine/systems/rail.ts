@@ -1,10 +1,9 @@
-import { damageContact } from "../combat.ts";
+import { damageContact, targetableContact, targetOrder } from "../combat.ts";
 import type { EnemyTypeId } from "../data/enemies.ts";
 import { normaliseDegrees, range, relativeBearing } from "../geometry.ts";
-import type { Contact, WorldState } from "../model.ts";
 import type { System } from "../system.ts";
 import { railTuning } from "../tuning/rail.ts";
-import { systemPerformance } from "./damageControl.ts";
+import { systemPerformance } from "./systemPerformance.ts";
 import { addHeat } from "./heat.ts";
 
 export const railBatteryIds = ["railFore", "railAft"] as const;
@@ -82,10 +81,6 @@ export function railHitChance(kind: EnemyTypeId, distance: number): number {
   return Math.max(0, Math.min(1, base * (railTuning.targetFactor[kind] ?? 1)));
 }
 
-function findTarget(world: WorldState, id: string | null): Contact | undefined {
-  return id === null ? undefined : world.contacts.find((c) => c.id === id && c.detected);
-}
-
 /**
  * Rail batteries: two fore, two aft, each pair fired as one battery at the contact the player
  * assigns. Turrets traverse slowly within their arc, fire a slug per turret each reload once
@@ -119,15 +114,10 @@ export const rail: System = {
   },
 
   command(command, { world }) {
-    if (command.type !== "assignWeapon" && command.type !== "clearWeaponTarget") return;
-    if (!isBattery(command.weapon)) return;
-    const battery = world.rail.batteries.find((b) => b.id === command.weapon);
-    if (!battery) return;
-    if (command.type === "clearWeaponTarget") {
-      battery.targetId = null;
-    } else if (findTarget(world, command.targetId)) {
-      battery.targetId = command.targetId;
-    }
+    const order = targetOrder(command, world, isBattery);
+    if (!order) return;
+    const battery = world.rail.batteries.find((b) => b.id === order.weapon);
+    if (battery) battery.targetId = order.targetId;
   },
 
   tick(ctx) {
@@ -137,7 +127,7 @@ export const rail: System = {
       systemPerformance(world, "rail");
     for (const battery of world.rail.batteries) {
       battery.hitChance = 0;
-      const target = findTarget(world, battery.targetId);
+      const target = targetableContact(world, battery.targetId);
       if (!target) {
         battery.targetId = null;
         battery.status = "unassigned";

@@ -119,18 +119,19 @@ const battery = (engagement: Engagement): number => engagement.snapshot().power.
 describe("battery", () => {
   it("drains on a deficit and recharges from a surplus", () => {
     const engagement = start();
-    expect(engagement.snapshot().power.demand).toBe(90);
+    // Default sliders sum to 90 PU, but the idle drive draws only its 4 PU attitude reserve.
+    expect(engagement.snapshot().power.demand).toBe(86);
     expect(battery(engagement)).toBe(200);
 
-    // Demand 90 + 15 + 24 = 129 PU against 100 PU: 29 PU/s from the battery.
+    // Demand 86 + 15 + 24 = 125 PU against 100 PU: 25 PU/s from the battery.
     engagement.submit({ type: "setBusAllocation", system: "pd", power: 30 });
     engagement.submit({ type: "setBusAllocation", system: "rail", power: 30 });
     engagement.advance(3);
-    expect(engagement.snapshot().power.demand).toBe(129);
-    expect(battery(engagement)).toBeCloseTo(200 - 29 * 3, 0);
+    expect(engagement.snapshot().power.demand).toBe(125);
+    expect(battery(engagement)).toBeCloseTo(200 - 25 * 3, 0);
     expect(engagement.snapshot().power.brownOut).toBe(false);
 
-    // Demand 129 - 30 - 30 = 69 PU: a 31 PU surplus, charging at most 25 PU/s.
+    // Demand 125 - 30 - 30 = 65 PU: a 35 PU surplus, charging at most 25 PU/s.
     engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
     engagement.submit({ type: "setBusAllocation", system: "rail", power: 0 });
     const low = battery(engagement);
@@ -167,7 +168,7 @@ describe("brown-out", () => {
   it("with the battery empty, sheds systems from the bottom of the priority list", () => {
     const engagement = start();
     engagement.submit({ type: "setBrownOutPriority", order: [...order] });
-    // Standby gives 40 PU against 90 PU demand: the battery covers about 4 s.
+    // Standby gives 40 PU against 86 PU demand: the battery covers about 4 s.
     engagement.submit({ type: "setReactorMode", mode: "standby" });
     engagement.advance(3);
     expect(engagement.drainEvents()).toEqual([]);
@@ -180,9 +181,14 @@ describe("brown-out", () => {
 
     const { bus, brownOut } = engagement.snapshot().power;
     expect(brownOut).toBe(true);
-    expect(bus.pd).toEqual({ allocation: 15, delivered: 15, powered: true });
+    expect(bus.pd).toEqual({ allocation: 15, request: null, delivered: 15, powered: true });
     expect(bus.shieldStarboard.powered).toBe(true);
-    expect(bus.shieldPort).toEqual({ allocation: 10, delivered: 0, powered: false });
+    expect(bus.shieldPort).toEqual({
+      allocation: 10,
+      request: null,
+      delivered: 0,
+      powered: false,
+    });
     expect(bus.drive.powered).toBe(false);
   });
 

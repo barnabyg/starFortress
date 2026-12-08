@@ -9,6 +9,7 @@
  */
 import {
   enemyTypes,
+  isMajorWarship,
   relativeBearing,
   type DomainEvent,
   type Snapshot,
@@ -24,6 +25,7 @@ import {
   locationFragment,
   sizeFragment,
   subjectFragment,
+  systemListFragments,
   type HullThreshold,
 } from "./vocabulary.ts";
 
@@ -62,6 +64,20 @@ export const damageControl = {
     return {
       speaker: "damageControl",
       fragments: ["dc.fire", compartmentFragment(compartmentId), "address.captain"],
+      priority: "urgent",
+    };
+  },
+  /** "Cannot vent the forward battery, the rail guns still running, Captain." */
+  ventRefused(compartmentId: string, running: readonly string[]): LineDraft {
+    return {
+      speaker: "damageControl",
+      fragments: [
+        "dc.cannot-vent",
+        compartmentFragment(compartmentId),
+        ...systemListFragments(running),
+        "state.still-running",
+        "address.captain",
+      ],
       priority: "urgent",
     };
   },
@@ -143,11 +159,7 @@ const rules: Rules = {
       return {
         speaker: "tactical",
         fragments: [subject, first.sector, "address.captain"],
-        priority: munition
-          ? "critical"
-          : announcerTuning.capitalKinds.has(kind)
-            ? "urgent"
-            : "routine",
+        priority: munition ? "critical" : isMajorWarship(kind) ? "urgent" : "routine",
         subjectIds: group.map(({ e }) => e.contactId),
       };
     });
@@ -208,6 +220,13 @@ const rules: Rules = {
   fireStarted(events) {
     return groupBy(events, (e) => e.compartment).map((group) =>
       damageControl.fire(group[0]?.compartment ?? ""),
+    );
+  },
+
+  /** "Cannot vent engineering, the drive still running, Captain." Once per compartment. */
+  ventRefused(events) {
+    return groupBy(events, (e) => e.compartment).map((group) =>
+      damageControl.ventRefused(group[0]?.compartment ?? "", group[0]?.running ?? []),
     );
   },
 };

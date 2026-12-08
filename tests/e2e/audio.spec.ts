@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { startCampaign } from "./campaign.ts";
+import { clock, untilClock } from "./waits.ts";
 
 test("volume settings persist between visits", async ({ page }) => {
   await page.goto("/?scenario=e2e-drones&seed=1");
@@ -25,7 +26,8 @@ test("the battle runs with sound and controls without audio errors", async ({ pa
   await page.getByRole("button", { name: "Lift SCRAM cover" }).click();
   await page.getByRole("button", { name: "SCRAM", exact: true }).click();
   await expect(page.getByTestId("reactor-status")).toHaveText("SCRAM");
-  await page.waitForTimeout(1_500);
+  // Let the battle run on for a while (sounds keep playing) before checking for errors.
+  await untilClock(page, (await clock(page)) + 1.5);
 
   expect(errors).toEqual([]);
 });

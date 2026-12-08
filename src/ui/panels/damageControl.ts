@@ -2,6 +2,7 @@ import {
   compartmentIds,
   compartments,
   dcTeamIds,
+  isSystemRunning,
   type CompartmentId,
   type CompartmentSystemId,
   type DcTeamId,
@@ -87,10 +88,8 @@ function statusLine(room: CompartmentView): string {
   return room.sealed ? "SEALED" : "";
 }
 
-const isShutDown = (snapshot: Snapshot, system: CompartmentSystemId): boolean =>
-  system === "reactor"
-    ? snapshot.power.reactor.status === "scrammed" || snapshot.power.reactor.status === "breached"
-    : snapshot.power.bus[system].allocation <= 0;
+/** How long a refused vent stays on the panel, simulation seconds. */
+const REFUSAL_SECONDS = 6;
 
 function formatEta(seconds: number): string {
   const whole = Math.max(0, Math.ceil(seconds));
@@ -134,6 +133,12 @@ export const damageControlPanel: PanelDefinition = {
     let armedTeam: DcTeamId | null = null;
     let dragging: DcTeamId | null = null;
     let latest: Snapshot | null = null;
+    /** The last refused vent, shown while its compartment stays selected. */
+    let refusal: {
+      compartment: CompartmentId;
+      running: readonly CompartmentSystemId[];
+      at: number;
+    } | null = null;
 
     const dispatch = (team: DcTeamId, compartment: CompartmentId): void => {
       ctx.submit({ type: "moveDcTeam", team, compartment });
@@ -297,6 +302,11 @@ export const damageControlPanel: PanelDefinition = {
 
     const selectedName = h("div", { class: "dc-selected mono", "data-testid": "dc-selected" });
     const requirement = h("div", { class: "dc-requirement mono", "data-testid": "dc-vent-req" });
+    const refused = h("div", {
+      class: "dc-refused mono",
+      role: "status",
+      "data-testid": "dc-vent-refused",
+    });
     const vent = guardedSwitch({
       label: "VENT",
       onThrow: () => {
@@ -311,6 +321,20 @@ export const damageControlPanel: PanelDefinition = {
       },
     });
     const sealState = h("span", { class: "label" });
+    const evacuate = h(
+      "button",
+      {
+        type: "button",
+        class: "btn dc-evacuate",
+        "aria-pressed": "false",
+        "data-testid": "dc-evacuate",
+      },
+      "Evacuate",
+    );
+    evacuate.addEventListener("click", () => {
+      const evacuating = latest?.damageControl.compartments[selected].evacuating ?? false;
+      ctx.submit({ type: "evacuateCompartment", compartment: selected, evacuate: !evacuating });
+    });
 
     const element = h(
       "section",
@@ -321,7 +345,7 @@ export const damageControlPanel: PanelDefinition = {
         "div",
         { class: "dc-controls" },
         teamList,
-        h("div", { class: "dc-target" }, selectedName, requirement),
+        h("div", { class: "dc-target" }, selectedName, requirement, refused, evacuate),
         h("div", { class: "dc-switch" }, vent.element, h("span", { class: "label" }, "Vent")),
         h("div", { class: "dc-switch" }, seal.element, sealState),
       ),
@@ -384,9 +408,12 @@ export const damageControlPanel: PanelDefinition = {
       const spec = compartments[selected];
       setText(
         selectedName,
-        `${spec.label.toUpperCase()} · ${String(room.crew)} crew inside${room.vented ? " · VENTED" : ""}`,
+        `${spec.label.toUpperCase()} · ${String(room.crew)} crew inside${room.evacuated > 0 ? ` · ${String(room.evacuated)} out` : ""}${room.vented ? " · VENTED" : ""}`,
       );
-      const running = spec.systems.filter((system) => !isShutDown(snapshot, system));
+      setText(evacuate, room.evacuating ? "Return crew" : "Evacuate");
+      evacuate.setAttribute("aria-pressed", String(room.evacuating));
+      evacuate.toggleAttribute("disabled", room.crewMax <= 0);
+      const running = spec.systems.filter((system) => isSystemRunning(snapshot, system));
       setText(
         requirement,
         spec.systems.length === 0
@@ -394,14 +421,30 @@ export const damageControlPanel: PanelDefinition = {
           : `Requires ${spec.systems.map((system) => systemLabels[system]).join(", ")} OFFLINE ${running.length === 0 ? "✓" : "✗"}`,
       );
       requirement.classList.toggle("ready", running.length === 0);
+      const showRefusal =
+        refusal !== null &&
+        refusal.compartment === selected &&
+        snapshot.time - refusal.at < REFUSAL_SECONDS &&
+        !room.vented;
+      setText(
+        refused,
+        showRefusal && refusal
+          ? `VENT REFUSED · ${refusal.running.map((system) => systemLabels[system]).join(", ")} RUNNING`
+          : "",
+      );
       vent.setAvailable(!room.vented);
       setText(sealState, room.vented ? "Open (repress.)" : room.sealed ? "Doors sealed" : "Seal");
     }
 
     return {
       element,
-      update(snapshot) {
+      update(snapshot, events) {
         latest = snapshot;
+        for (const event of events) {
+          if (event.type === "ventRefused") {
+            refusal = { compartment: event.compartment, running: event.running, at: event.time };
+          }
+        }
         render();
       },
     };

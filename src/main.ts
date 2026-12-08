@@ -8,10 +8,10 @@ import {
   freshCondition,
   refit,
   type CampaignProgress,
-  type ProgressStorage,
 } from "./game/campaign.ts";
 import { createDifficultySetting, tacticalPauseAllowed } from "./game/difficulty.ts";
 import { createSession } from "./game/session.ts";
+import { browserStorage } from "./settings.ts";
 import { campaign, type CampaignEngagement } from "./scenarios/campaign.ts";
 import { testScenarios } from "./scenarios/testScenarios.ts";
 import { mountBriefing, mountCampaignComplete, mountRefit } from "./ui/campaignScreens.ts";
@@ -42,13 +42,6 @@ const engagements: readonly CampaignEngagement[] = testScenario
   ? [{ ...first, scenario: testScenario }, ...rest]
   : campaign;
 
-function browserStorage(): ProgressStorage | undefined {
-  try {
-    return typeof localStorage === "undefined" ? undefined : localStorage;
-  } catch {
-    return undefined;
-  }
-}
 const store = createCampaignStore(
   browserStorage(),
   testScenario ? "starFortress.campaign.test" : undefined,

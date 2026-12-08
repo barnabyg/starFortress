@@ -105,6 +105,44 @@ describe("announcer", () => {
     expect(lines[0]).toMatchObject({ speaker: "damageControl", priority: "urgent" });
   });
 
+  it("names engine compartments by their spoken names", () => {
+    const fire = (compartment: string): DomainEvent =>
+      ({ type: "fireStarted", time: 10, compartment, cause: "hit" }) as DomainEvent;
+    const lines = createAnnouncer().announce(
+      [fire("forwardBattery"), fire("shieldGenStern"), fire("crewDeckA")],
+      snapshot(),
+    );
+    expect(lines.map((l) => l.text)).toEqual([
+      "Fire in the forward battery, Captain.",
+      "Fire in the stern shield room, Captain.",
+      "Fire in the crew decks, Captain.",
+    ]);
+  });
+
+  it("has Damage Control refuse a vent, naming the systems still running", () => {
+    const engagement = createEngagement({ id: "vent", name: "Vent", waves: [] }, 1);
+    engagement.submit({ type: "ventCompartment", compartment: "forwardBattery" });
+    engagement.advance(0.05);
+    const lines = createAnnouncer().announce(engagement.drainEvents(), engagement.snapshot());
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      speaker: "damageControl",
+      priority: "urgent",
+      text: "Cannot vent the forward battery, the rail guns still running, Captain.",
+    });
+
+    const refused: DomainEvent = {
+      type: "ventRefused",
+      time: 10,
+      compartment: "forwardBattery",
+      running: ["rail", "lance"],
+    };
+    const [both] = createAnnouncer().announce([refused], snapshot());
+    expect(both?.text).toBe(
+      "Cannot vent the forward battery, the rail guns and the lance still running, Captain.",
+    );
+  });
+
   it("has Damage Control report a hit and where it landed, at most once per few seconds", () => {
     const announcer = createAnnouncer();
     const hit = (time: number): DomainEvent => ({

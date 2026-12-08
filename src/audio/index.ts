@@ -10,7 +10,8 @@ import type { Session } from "../game/session.ts";
 import { listenForControlSounds } from "./controlSounds.ts";
 import { createAudioDirector } from "./director.ts";
 import { createMixer, type Mixer } from "./mixer.ts";
-import { createVolumeSettings, type VolumeSettings, type VolumeStorage } from "./volume.ts";
+import { browserStorage, memoryStorage } from "../settings.ts";
+import { createVolumeSettings, type VolumeSettings } from "./volume.ts";
 
 export type { Mixer } from "./mixer.ts";
 export { audioBuses, type AudioBus, type Volumes, type VolumeSettings } from "./volume.ts";
@@ -18,21 +19,9 @@ export { audioBuses, type AudioBus, type Volumes, type VolumeSettings } from "./
 let settings: VolumeSettings | undefined;
 let mixer: Mixer | null = null;
 
-/** Local storage, or a throwaway store where it is unavailable (e.g. blocked by the browser). */
-function storage(): VolumeStorage {
-  try {
-    return window.localStorage;
-  } catch {
-    const data = new Map<string, string>();
-    return {
-      getItem: (key) => data.get(key) ?? null,
-      setItem: (key, value) => data.set(key, value),
-    };
-  }
-}
-
 export function volumeSettings(): VolumeSettings {
-  settings ??= createVolumeSettings(storage());
+  // Local storage, or a throwaway store where it is unavailable (e.g. blocked by the browser).
+  settings ??= createVolumeSettings(browserStorage() ?? memoryStorage());
   return settings;
 }
 

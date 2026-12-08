@@ -12,7 +12,7 @@ const arc = (over: Partial<ShieldArc> = {}): ShieldArc => ({
   drain: 0,
   ...over,
 });
-const powered: BusLine = { allocation: 16, delivered: 16, powered: true };
+const powered: BusLine = { allocation: 16, request: null, delivered: 16, powered: true };
 
 describe("arc status line", () => {
   it("shows strength, and whether the generator is still ramping", () => {
@@ -42,7 +42,7 @@ describe("arc status line", () => {
       text: "BOW · BURNED OUT · 30s",
       tone: "down",
     });
-    const shed: BusLine = { allocation: 10, delivered: 0, powered: false };
+    const shed: BusLine = { allocation: 10, request: null, delivered: 0, powered: false };
     expect(arcStatus("stern", arc({ strength: 0.3, target: 0 }), shed, 10)).toEqual({
       text: "STERN · UNPOWERED",
       tone: "down",

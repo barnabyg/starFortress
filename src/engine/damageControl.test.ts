@@ -3,6 +3,7 @@ import {
   compartmentIds,
   compartments,
   createEngagement,
+  damageControlTuning,
   type DomainEvent,
   type Engagement,
   type Scenario,
@@ -208,6 +209,63 @@ describe("venting", () => {
     engagement.advance(1);
     expect(room(engagement, "engineering").vented).toBe(false);
     expect(room(engagement, "engineering").crew).toBe(0);
+  });
+
+  it("taking the drive off line counts as shutting it down", () => {
+    const engagement = createEngagement(engineFire(0.5), 1);
+    engagement.submit({ type: "setDriveOnline", online: false });
+    engagement.submit({ type: "ventCompartment", compartment: "engineering" });
+    engagement.advance(1);
+    expect(engagement.snapshot().power.bus.drive.allocation).toBeGreaterThan(0);
+    expect(ofType(engagement.drainEvents(), "compartmentVented")).toHaveLength(1);
+  });
+
+  it("kills only the crew still inside: evacuated crew survive", () => {
+    const engagement = createEngagement(engineFire(0.2), 1);
+    const crewInside = room(engagement, "engineering").crew;
+    engagement.submit({ type: "evacuateCompartment", compartment: "engineering", evacuate: true });
+    engagement.advance(damageControlTuning.evacuationTime / 2);
+    const halfway = room(engagement, "engineering");
+    expect(halfway.crew).toBeGreaterThan(0);
+    expect(halfway.crew).toBeLessThan(crewInside);
+    expect(halfway.crew + halfway.evacuated).toBe(crewInside);
+    expect(engagement.snapshot().crew.total).toBe(480);
+
+    engagement.submit({ type: "setDriveOnline", online: false });
+    engagement.submit({ type: "ventCompartment", compartment: "engineering" });
+    engagement.advance(0.05);
+    const [vented] = ofType(engagement.drainEvents(), "compartmentVented");
+    expect(vented?.crewKilled).toBe(halfway.crew);
+    expect(room(engagement, "engineering").evacuated).toBe(halfway.evacuated);
+    expect(engagement.snapshot().crew.total).toBe(480 - halfway.crew);
+  });
+
+  it("a fully evacuated compartment vents with no one killed, and its crew can go back", () => {
+    const engagement = createEngagement(engineFire(0.2), 1);
+    const crewInside = room(engagement, "engineering").crew;
+    engagement.submit({ type: "evacuateCompartment", compartment: "engineering", evacuate: true });
+    engagement.advance(damageControlTuning.evacuationTime + 0.5);
+    expect(room(engagement, "engineering")).toMatchObject({ crew: 0, evacuated: crewInside });
+    expect(ofType(engagement.drainEvents(), "compartmentEvacuated")).toEqual([
+      expect.objectContaining({ compartment: "engineering" }),
+    ]);
+    // Nobody inside: the drive's compartment no longer performs.
+    expect(engagement.snapshot().damageControl.performance.drive).toBeLessThan(1);
+
+    engagement.submit({ type: "setDriveOnline", online: false });
+    engagement.submit({ type: "ventCompartment", compartment: "engineering" });
+    engagement.advance(0.05);
+    expect(ofType(engagement.drainEvents(), "compartmentVented")).toEqual([
+      expect.objectContaining({ crewKilled: 0 }),
+    ]);
+
+    // Crew don't return to a vented compartment, but do once it is repressurised.
+    engagement.submit({ type: "evacuateCompartment", compartment: "engineering", evacuate: false });
+    engagement.advance(damageControlTuning.evacuationTime + 0.5);
+    expect(room(engagement, "engineering").crew).toBe(0);
+    engagement.submit({ type: "sealCompartment", compartment: "engineering", sealed: false });
+    engagement.advance(damageControlTuning.evacuationTime + 0.5);
+    expect(room(engagement, "engineering")).toMatchObject({ crew: crewInside, evacuated: 0 });
   });
 
   it("the reactor room needs a SCRAM first", () => {

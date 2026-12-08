@@ -67,7 +67,7 @@ describe("heat sink", () => {
 const overheat = (): Engagement => {
   const engagement = createEngagement({ ...quiet, reactorMode: "overdrive" }, 1);
   engagement.submit({ type: "setBusAllocation", system: "pd", power: 30 });
-  engagement.submit({ type: "setBusAllocation", system: "drive", power: 30 });
+  engagement.submit({ type: "setBusAllocation", system: "rail", power: 30 });
   engagement.advance(45);
   return engagement;
 };
@@ -83,7 +83,7 @@ describe("heat critical", () => {
 
     const { bus } = engagement.snapshot().power;
     expect(bus.pd.delivered).toBeCloseTo(15, 5);
-    expect(bus.drive.delivered).toBeCloseTo(15, 5);
+    expect(bus.rail.delivered).toBeCloseTo(15, 5);
     // Throttled to the 15 PU reference: full power-wise (a hot sink may also have started a fire).
     const snapshot = engagement.snapshot();
     expect(snapshot.pd.effectiveness).toBeCloseTo(snapshot.damageControl.performance.pd, 5);
@@ -93,7 +93,7 @@ describe("heat critical", () => {
     const engagement = overheat();
     engagement.drainEvents();
     engagement.submit({ type: "setReactorMode", mode: "nominal" });
-    engagement.submit({ type: "setBusAllocation", system: "drive", power: 0 });
+    engagement.submit({ type: "setBusAllocation", system: "rail", power: 0 });
     engagement.submit({ type: "setRadiators", extended: true });
     engagement.advance(60);
     expect(engagement.snapshot().heat.throttled).toBe(false);

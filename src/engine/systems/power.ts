@@ -1,3 +1,4 @@
+import type { WorldState } from "../model.ts";
 import type { System, SystemContext } from "../system.ts";
 import { powerTuning } from "../tuning/power.ts";
 
@@ -39,8 +40,13 @@ export interface ReactorState {
 }
 
 export interface BusLine {
-  /** PU the player allocated with the slider: this system's demand. */
+  /** PU the player allocated with the slider: the most this system may draw. */
   allocation: number;
+  /**
+   * PU the system itself asks for, or null for its whole allocation. A system that needs
+   * less than its slider (the drive at low thrust, or off line) sets this with `requestPower`.
+   */
+  request: number | null;
   /** PU actually delivered this tick; 0 when shed in a brown-out. */
   delivered: number;
   /** False while shed in a brown-out. */
@@ -61,7 +67,7 @@ export interface PowerState {
   bus: Record<BusSystemId, BusLine>;
   /** Brown-out priority, most important first; systems are shed from the end. */
   priority: BusSystemId[];
-  /** Sum of allocations, PU. */
+  /** Sum of what each line draws (its allocation, or less if it asks for less), PU. */
   demand: number;
   /** Battery charge rate this tick, PU/s: positive charging, negative draining. */
   batteryFlow: number;
@@ -130,6 +136,22 @@ const isBusSystem = (id: unknown): id is BusSystemId =>
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
 
+/** PU a bus line draws: its allocation, or less when the system asks for less. */
+export const drawOf = (line: BusLine): number =>
+  line.request === null ? line.allocation : Math.min(line.allocation, line.request);
+
+/**
+ * A consumer asks the bus for `pu` (it never gets more than its slider allows); null asks for
+ * the whole allocation. Takes effect on the next power tick.
+ */
+export function requestPower(world: WorldState, id: BusSystemId, pu: number | null): void {
+  const power = world.power;
+  const line = power.bus[id];
+  const before = drawOf(line);
+  line.request = pu === null ? null : Math.max(0, pu);
+  power.demand += drawOf(line) - before;
+}
+
 function tickReactor({ world, rng, dt, emit }: SystemContext): void {
   const reactor = world.power.reactor;
   const t = powerTuning;
@@ -175,7 +197,7 @@ function tickBus({ world, dt, emit }: SystemContext): void {
   const power = world.power;
   const { battery, bus } = power;
   const output = power.reactor.output;
-  const demand = busSystemIds.reduce((sum, id) => sum + bus[id].allocation, 0);
+  const demand = busSystemIds.reduce((sum, id) => sum + drawOf(bus[id]), 0);
   power.demand = demand;
 
   const restoreLevel = powerTuning.brownOutRestoreFraction * battery.capacity;
@@ -210,9 +232,10 @@ function tickBus({ world, dt, emit }: SystemContext): void {
     let load = demand;
     for (const id of [...power.priority].reverse()) {
       if (load <= output) break;
-      if (bus[id].allocation <= 0) continue;
+      const draw = drawOf(bus[id]);
+      if (draw <= 0) continue;
       shed.push(id);
-      load -= bus[id].allocation;
+      load -= draw;
     }
     power.batteryFlow = charge(output - load);
     if (startingBrownOut) emit({ type: "brownOutStarted", systems: [...shed] });
@@ -221,7 +244,7 @@ function tickBus({ world, dt, emit }: SystemContext): void {
   for (const id of busSystemIds) {
     const line = bus[id];
     line.powered = !shed.includes(id);
-    line.delivered = line.powered ? line.allocation : 0;
+    line.delivered = line.powered ? drawOf(line) : 0;
   }
 
   const capacitor = power.capacitor;
@@ -237,7 +260,7 @@ export const power: System = {
     const bus = {} as Record<BusSystemId, BusLine>;
     for (const id of busSystemIds) {
       const allocation = defaultAllocation[id];
-      bus[id] = { allocation, delivered: allocation, powered: true };
+      bus[id] = { allocation, request: null, delivered: allocation, powered: true };
     }
     world.power = {
       reactor: {

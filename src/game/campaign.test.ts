@@ -5,6 +5,7 @@ import {
   createCampaignStore,
   engagementScenario,
   freshCondition,
+  parseCampaignSave,
   refit,
   type ShipCondition,
 } from "./campaign.ts";
@@ -52,6 +53,14 @@ describe("ship condition between engagements", () => {
     expect(next.pd.ammo).toBe(condition.pdAmmo);
     const lost = Object.values(next.damageControl.compartments).some((c) => c.damage > 0);
     expect(lost).toBe(true);
+  });
+
+  it("counts evacuated crew as back at their posts", () => {
+    const engagement = createEngagement({ id: "evac", name: "Evac", waves: [] }, 1);
+    engagement.submit({ type: "evacuateCompartment", compartment: "bridge", evacuate: true });
+    engagement.advance(5);
+    expect(engagement.snapshot().damageControl.compartments.bridge.evacuated).toBeGreaterThan(0);
+    expect(conditionOf(engagement.snapshot()).compartments.bridge.crew).toBe(30);
   });
 
   it("lets a scenario's own ship state override the carried-over condition", () => {
@@ -134,6 +143,71 @@ describe("campaign progress", () => {
     expect(createCampaignStore(storage).load()).toBeNull();
     storage.setItem("starFortress.campaign", JSON.stringify({ version: 99, next: 1 }));
     expect(createCampaignStore(storage).load()).toBeNull();
+  });
+
+  it("loads a partial version-1 save, filling what is missing from a fresh ship", () => {
+    const storage = memoryStorage();
+    const fresh = freshCondition();
+    const someCompartments = Object.fromEntries(
+      Object.entries(fresh.compartments).filter(([id]) => id !== "bridge"),
+    );
+    storage.setItem(
+      "starFortress.campaign",
+      JSON.stringify({
+        version: 1,
+        next: 3,
+        condition: {
+          hull: 60,
+          pdAmmo: "lots",
+          railSlugs: { railFore: 7 },
+          compartments: {
+            ...someCompartments,
+            engineering: { damage: 0.4, crew: 10 },
+            reactor: "wrecked",
+          },
+          dcTeams: { A: 2, B: null },
+        },
+      }),
+    );
+
+    const loaded = createCampaignStore(storage).load();
+    expect(loaded?.next).toBe(3);
+    const condition = loaded?.condition;
+    expect(condition).toMatchObject({
+      hull: 60,
+      hullMax: fresh.hullMax,
+      pdAmmo: fresh.pdAmmo,
+      pdAmmoCapacity: fresh.pdAmmoCapacity,
+      railSlugs: { railFore: 7, railAft: fresh.railSlugs.railAft },
+      railSlugCapacity: fresh.railSlugCapacity,
+      dcTeams: { A: 2, B: fresh.dcTeams.B, C: fresh.dcTeams.C },
+      dcTeamSize: fresh.dcTeamSize,
+    });
+    expect(condition?.compartments.bridge).toEqual(fresh.compartments.bridge);
+    expect(condition?.compartments.reactor).toEqual(fresh.compartments.reactor);
+    expect(condition?.compartments.engineering).toEqual({
+      damage: 0.4,
+      crew: 10,
+      crewMax: fresh.compartments.engineering.crewMax,
+    });
+    // A loaded condition always builds a playable scenario.
+    if (condition) expect(() => engagementScenario(salvoAtUs, condition, "normal")).not.toThrow();
+  });
+
+  it("migrates older saves forward rather than discarding them", () => {
+    const fresh = freshCondition();
+    // A pretend version 2 that counts the next engagement from 1 instead of 0.
+    const migrations = {
+      1: (save: Record<string, unknown>) => ({ ...save, next: Number(save.next) + 1 }),
+    };
+    const v1 = JSON.stringify({ version: 1, next: 1, condition: { ...fresh, hull: 50 } });
+    const migrated = parseCampaignSave(v1, { version: 2, migrations });
+    expect(migrated?.next).toBe(2);
+    expect(migrated?.condition.hull).toBe(50);
+    // A save newer than this build can read starts afresh.
+    expect(
+      parseCampaignSave(JSON.stringify({ version: 3, next: 1 }), { version: 2, migrations }),
+    ).toBeNull();
   });
 
   it("can be cleared for a new campaign", () => {

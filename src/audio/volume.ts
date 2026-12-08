@@ -1,3 +1,5 @@
+import type { SettingStorage } from "../settings.ts";
+
 /** Mixer buses with their own volume setting. */
 export const audioBuses = ["voice", "effects", "ambience"] as const;
 export type AudioBus = (typeof audioBuses)[number];
@@ -8,7 +10,7 @@ export type Volumes = Record<AudioBus, number>;
 export const defaultVolumes: Readonly<Volumes> = { voice: 0.9, effects: 0.7, ambience: 0.5 };
 
 /** The part of `localStorage` used here, so tests can pass an in-memory store. */
-export type VolumeStorage = Pick<Storage, "getItem" | "setItem">;
+export type VolumeStorage = SettingStorage;
 
 const STORAGE_KEY = "starFortress.volume";
 
