@@ -7,6 +7,7 @@ import type { EnemyTypeId, Vec2 } from "../engine/index.ts";
 export interface ShotTemplateMap {
   pdIntercept: true;
   enemyDestroyed: true;
+  capitalArrival: true;
 }
 export type ShotTemplateId = keyof ShotTemplateMap;
 

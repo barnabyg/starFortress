@@ -47,6 +47,7 @@ type EventSound<K extends EventType> =
  */
 export const eventSounds: { [K in EventType]?: EventSound<K> } = {
   munitionLaunched: alarm("incoming"),
+  mainGunCharging: alarm("incoming"),
   containmentWarning: alarm("containment"),
   containmentFault: alarm("containment"),
   containmentBreached: alarm("containment"),

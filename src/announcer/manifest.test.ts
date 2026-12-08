@@ -36,6 +36,26 @@ function everythingTheAnnouncerCanSay(): Pick<LineDraft, "speaker" | "fragments"
       position: { x: 0, y: 0 },
     };
     lines.push(...createAnnouncer().announce([destroyed], snapshot()));
+    const where = { bearing: 0, range: 30_000, position: { x: 0, y: 30_000 } };
+    const capital: DomainEvent[] = [
+      {
+        type: "jumpArrived",
+        time: 10,
+        contactId: "x",
+        kind: kind(kindName),
+        sizeClass: "capital",
+        ...where,
+      },
+      {
+        type: "mainGunCharging",
+        time: 10,
+        contactId: "x",
+        kind: kind(kindName),
+        firesAt: 22,
+        ...where,
+      },
+    ];
+    lines.push(...createAnnouncer().announce(capital, snapshot()));
   }
   for (const arc of ARCS) {
     const hit: DomainEvent = {

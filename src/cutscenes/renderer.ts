@@ -57,6 +57,11 @@ export interface ShotRenderer {
 
 /** Fraction of the shot at which the subject dies (intercept detonation, hull break-up). */
 const DEATH_AT = 0.3;
+/** Running lights along a battleship's spine, lit bow to stern during its arrival. */
+const RUNNING_LIGHTS = 8;
+/** Capital arrival: the jump flash at this fraction of the shot, lights from `LIGHTS_FROM` on. */
+const JUMP_AT = 0.08;
+const LIGHTS_FROM = 0.35;
 /** Contacts this close to the subject (metres) are drawn too: "five tracks remaining". */
 const NEIGHBOUR_RANGE = 4_000;
 
@@ -181,6 +186,20 @@ function buildEnemy(kind: string): Group {
     const port = new Mesh(new BoxGeometry(0.5, length * 0.01, length * 0.04), ports);
     port.position.set(length * 0.091, 0, (i * length) / 8);
     model.add(port);
+  }
+  if (kind === "battleship") {
+    // Dorsal superstructure and a row of running lights the arrival shot switches on in turn.
+    const tower = new BoxGeometry(length * 0.08, length * 0.08, length * 0.25);
+    const superstructure = new Mesh(tower, hullMaterial());
+    superstructure.position.set(0, length * 0.09, length * 0.1);
+    model.add(superstructure, panelLines(tower));
+    const lamp = new MeshBasicMaterial({ color: 0xff3a2a });
+    for (let i = 0; i < RUNNING_LIGHTS; i++) {
+      const light = new Mesh(new BoxGeometry(3, 3, 3), lamp);
+      light.name = `running-light-${String(i)}`;
+      light.position.set(0, length * 0.065, length * (0.45 - (0.9 * i) / (RUNNING_LIGHTS - 1)));
+      model.add(light);
+    }
   }
   return model;
 }
@@ -380,6 +399,8 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
     light.position.copy(focus);
     light.name = "blast";
     scene.add(flash, ring, light);
+    // A capital arrival has a jump flash, not an explosion.
+    if (next.shot === "capitalArrival") return;
     bursts = [
       buildBurst(focus, 260, 90 * scale, 0xffc36a, rng),
       buildBurst(focus, 90, 30 * scale, 0xff6a2a, rng),
@@ -420,6 +441,42 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
     }
   };
 
+  /** Capital arrival: a jump flash, the hull revealed, then running lights bow to stern. */
+  const renderArrival = (progress: number, at: Vec2 | undefined): void => {
+    if (!plan) return;
+    const age = (progress - JUMP_AT) * plan.duration;
+    if (subject && at && ownHull) {
+      subject.position.copy(toScene(at));
+      // Broadside-on to us, as if she came out of the jump already turning to engage.
+      subject.lookAt(ownHull.position);
+      subject.rotateY(Math.PI / 2.4);
+      subject.visible = age >= 0;
+      for (let i = 0; i < RUNNING_LIGHTS; i++) {
+        const lamp = subject.getObjectByName(`running-light-${String(i)}`);
+        if (lamp) {
+          lamp.visible = progress >= LIGHTS_FROM + ((1 - LIGHTS_FROM) * 0.8 * i) / RUNNING_LIGHTS;
+        }
+      }
+    }
+    if (flash) {
+      if (at) flash.position.copy(toScene(at));
+      flash.visible = age >= 0;
+      flash.scale.setScalar(4_000 * Math.exp(-Math.max(0, age) * 2.5));
+    }
+    if (ring) {
+      // The grav wake: a faint ripple spreading from the jump point.
+      if (at) ring.position.copy(toScene(at));
+      ring.visible = age >= 0;
+      ring.scale.setScalar(200 + Math.max(0, age) * 900);
+      (ring.material as MeshBasicMaterial).opacity = Math.max(0, 0.5 - Math.max(0, age) * 0.25);
+    }
+    const light = scene.getObjectByName("blast");
+    if (light instanceof PointLight) {
+      light.intensity = age >= 0 ? 2e6 * Math.exp(-age * 3) : 0;
+      if (at) light.position.copy(toScene(at));
+    }
+  };
+
   return {
     play(next) {
       plan = next;
@@ -451,6 +508,12 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
       }
 
       const main = framing.subjects[0];
+      if (plan.shot === "capitalArrival") {
+        renderArrival(progress, main?.position);
+        syncNeighbours(snapshot, framing.target, plan.entityIds);
+        composer.render();
+        return;
+      }
       const dead = progress >= DEATH_AT;
       const age = (progress - DEATH_AT) * plan.duration;
       const inward = new Vector3()

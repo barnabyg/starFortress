@@ -40,12 +40,16 @@ export function createDirector(options: DirectorOptions): Director {
     if (cinematics === "reduced" && request.priority < directorTuning.reducedMinPriority) {
       return false;
     }
+    if (request.priority >= directorTuning.cooldownExemptPriority) return true;
     return request.time - lastFullScreen >= directorTuning.fullScreenCooldown;
   };
 
   const plan = (request: ShotRequest, display: PresentationPlan["display"]): PresentationPlan => {
     const { shot, priority, entityIds, subjectKind, focus, time, caption, subtitle } = request;
-    const duration = display === "fullScreen" ? shotDuration.fullScreen : shotDuration.feed;
+    const duration =
+      display === "fullScreen"
+        ? (shotDuration.fullScreenByShot[shot] ?? shotDuration.fullScreen)
+        : shotDuration.feed;
     return {
       shot,
       display,

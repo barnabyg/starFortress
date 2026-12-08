@@ -1,0 +1,36 @@
+.main-gun-overlay .main-gun-line {
+  stroke: var(--red);
+  stroke-width: 4;
+  stroke-dasharray: 10 14;
+  opacity: 0.45;
+}
+
+.main-gun-overlay .main-gun-fill {
+  stroke: var(--red);
+  stroke-width: 12;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 10px rgba(255, 59, 48, 0.9));
+}
+
+.main-gun-overlay .main-gun-ring {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 6;
+  animation: main-gun-pulse 0.8s ease-in-out infinite alternate;
+}
+
+.main-gun-overlay .main-gun-label {
+  fill: var(--red);
+  font-family: var(--mono);
+  font-size: 46px;
+  font-weight: 700;
+}
+
+@keyframes main-gun-pulse {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}

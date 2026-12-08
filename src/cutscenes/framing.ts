@@ -78,6 +78,22 @@ export function frameShot(plan: PresentationPlan, snapshot: Snapshot, t: number)
     };
   }
 
+  if (plan.shot === "capitalArrival") {
+    // Low off her bow quarter, pushing in slowly as the hull slides across the stars: "dread".
+    const back = size * (6 - 2.5 * progress);
+    const across = size * (1.6 - 1.2 * progress);
+    return {
+      subjects,
+      ship,
+      target,
+      camera: {
+        x: subject.x - out.x * back + side.x * across,
+        y: subject.y - out.y * back + side.y * across,
+        z: -size * 0.35,
+      },
+    };
+  }
+
   // Orbit cam around the dying ship: "triumph".
   const radius = Math.max(size * 5, 60);
   const angle = (-35 + 70 * progress) * (Math.PI / 180);
