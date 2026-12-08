@@ -200,4 +200,20 @@ export const synths: Record<SoundId, Synth> = {
     burst(ctx, out, { start: t, peak: 0.6, decay: 1.3, filter: "lowpass", freq: 320 });
     tone(ctx, out, { wave: "sine", from: 48, to: 30, start: t, peak: 0.4, attack: 0.03, decay: 1 });
   },
+
+  /** Camera feed going live: a crackle of static, then a short monitor blip. */
+  feedStatic(ctx, out) {
+    const t = ctx.currentTime;
+    for (let i = 0; i < 4; i++) {
+      burst(ctx, out, {
+        start: t + i * 0.045,
+        peak: 0.3,
+        decay: 0.05,
+        filter: "bandpass",
+        freq: 2600 + i * 700,
+        q: 0.9,
+      });
+    }
+    tone(ctx, out, { wave: "square", from: 1250, start: t + 0.2, peak: 0.06, decay: 0.09 });
+  },
 };

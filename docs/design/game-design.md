@@ -175,7 +175,8 @@ See `docs/mockups/control-room.png`. Layout at 16:9:
 - **Left: power & heat.** Reactor dial, battery and capacitor bars, a bus-bar panel of vertical sliders (one per system) with a live *demand vs supply* meter, brown-out priority list, heat sink gauge, radiator toggle.
 - **Right: weapons & shields.** One card per weapon group: status, ammo, target, auto-mode selector, fire/hold. Shield arc quadrant control.
 - **Bottom: ship schematic.** Compartment map coloured by state (fire, breach, gas, damage), crew counts, DC team tokens you drag between compartments; guarded switches for vent/flood.
-- **Bottom-right: camera feed.** A small monitor for picture-in-picture cut-scenes (§8.3).
+- **Bottom-right: helm.** Heading dial, thrust and drive switch, with the cinematics setting beneath.
+- **Camera feed.** A picture-in-picture inset in the tactical plot's bottom-right corner for minor cut-scenes (§8.3). It appears only while a scene plays, with a red LIVE light, a border flash and a burst of static, so the player notices it without looking away from the plot.
 
 Aesthetic: physical military hardware, not a flat web dashboard. Dark gunmetal panels, backlit legends, amber and cyan phosphor displays, guarded toggle switches with flip covers, slight CRT bloom. The room's lighting changes with alert condition (red alert washes the frame red; brown-outs flicker the backlights).
 
@@ -200,7 +201,7 @@ Rendered in real time in 3D (Three.js) from the live simulation state: the camer
 A cut-scene must never cost the player control time. Rules:
 
 - **Major events** (capital arrival, our major hit, capital kill): full-screen, 3–6 s, simulation slowed to ~10 % while playing. Skippable with any key.
-- **Minor events** (routine kills, intercepts): shown in the **camera feed** monitor in the control room at full speed; the player can glance or ignore.
+- **Minor events** (routine kills, intercepts): shown in the **camera feed** inset on the tactical plot at full speed; the player can glance or ignore.
 - **Queue and priority:** at most one full-screen scene per ~20 s; lower-priority events downgrade to the camera feed or are dropped.
 - Player setting: *cinematics full / reduced / feed only*.
 

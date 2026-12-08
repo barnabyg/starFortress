@@ -3,7 +3,7 @@ import type { Comms } from "../game/comms.ts";
 import type { ContactSelection } from "./selection.ts";
 
 /** Where a panel sits in the control-room grid (see docs/mockups/control-room.png). */
-export type PanelArea = "alert" | "left" | "centre" | "right" | "bottom" | "feed";
+export type PanelArea = "alert" | "left" | "centre" | "right" | "bottom" | "helm";
 
 export interface PanelContext {
   readonly scenario: Scenario;

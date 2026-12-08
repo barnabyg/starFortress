@@ -1,5 +1,5 @@
 import { routeVoice } from "./announcer/voice/output.ts";
-import { attachAudio, startAudio, volumeSettings } from "./audio/index.ts";
+import { attachAudio, getMixer, startAudio, volumeSettings } from "./audio/index.ts";
 import { mountCutscenes } from "./cutscenes/controller.ts";
 import {
   conditionOf,
@@ -108,7 +108,12 @@ function play(progress: CampaignProgress): void {
   const scenario = engagementScenario(engagement.scenario, progress.condition, level);
   const session = createSession(scenario, (seed + progress.next) >>> 0);
   mountControlRoom(app, session);
-  const stopCutscenes = mountCutscenes(app, session, undefined, { holdFullScreen });
+  const stopCutscenes = mountCutscenes(app, session, undefined, {
+    holdFullScreen,
+    onFeedLive: () => {
+      getMixer()?.playEffect("feedStatic");
+    },
+  });
   const stopPause = tacticalPauseAllowed(level) ? mountTacticalPause(app, session) : undefined;
   attachAudio(session);
   const stopWatching = session.onFrame((snapshot) => {

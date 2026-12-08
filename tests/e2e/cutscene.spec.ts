@@ -46,8 +46,14 @@ test("on 'feed only' the intercept plays in the camera feed and the setting is r
     "true",
   );
 
-  await expect(page.getByTestId("feed-caption")).toContainText("INTERCEPT RANGE", {
+  // The feed is an inset on the tactical plot, shown only while a scene plays.
+  const feed = page.getByTestId("tactical-plot").getByTestId("camera-feed-screen");
+  await expect(feed).toBeHidden();
+  await expect(feed.getByTestId("feed-caption")).toContainText("INTERCEPT RANGE", {
     timeout: 10_000,
   });
+  await expect(feed).toBeVisible();
+  await expect(feed).toContainText("LIVE");
   await expect(page.getByRole("dialog", { name: "Cut-scene" })).toBeHidden();
+  await expect(feed).toBeHidden({ timeout: 10_000 });
 });

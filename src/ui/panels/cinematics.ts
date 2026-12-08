@@ -5,15 +5,16 @@ import {
 } from "../../cutscenes/settings.ts";
 import { h } from "../dom.ts";
 import type { PanelDefinition } from "../panel.ts";
-import "./cameraFeed.css";
+import "./cinematics.css";
 
 /**
- * Bottom-right: the camera-feed monitor for minor cut-scenes (drawn into the screen by
- * `cutscenes/controller.ts`) and the cinematics setting (full / reduced / feed only).
+ * Bottom-right strip under the helm: the cinematics setting (full / reduced / feed only).
+ * The camera feed itself is a picture-in-picture inset on the tactical plot, owned by
+ * `cutscenes/controller.ts`.
  */
-export const cameraFeedPanel: PanelDefinition = {
-  id: "camera-feed",
-  area: "feed",
+export const cinematicsPanel: PanelDefinition = {
+  id: "cinematics",
+  area: "helm",
   create() {
     const buttons = cinematicsOptions.map((option) => {
       const button = h(
@@ -33,18 +34,7 @@ export const cameraFeedPanel: PanelDefinition = {
     });
     const element = h(
       "section",
-      { class: "panel camera-feed", "aria-label": "Camera feed", "data-panel": "camera-feed" },
-      h(
-        "div",
-        { class: "title" },
-        h("span", {}, "Camera feed"),
-        h("span", { class: "label" }, "Ext cam"),
-      ),
-      h(
-        "div",
-        { class: "screen feed-screen", "data-testid": "camera-feed-screen" },
-        h("div", { class: "feed-idle label" }, "Standby"),
-      ),
+      { class: "panel cinematics", "aria-label": "Cinematics", "data-panel": "cinematics" },
       h(
         "div",
         { class: "cine", role: "group", "aria-label": "Cinematics" },

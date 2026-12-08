@@ -78,7 +78,92 @@
   opacity: 0.6;
 }
 
-/* Camera-feed monitor content, drawn into the feed panel's screen. */
+/*
+ * Camera feed: a 16:9 picture-in-picture inset in the tactical plot's bottom-right corner,
+ * shown only while a scene plays. Clicks pass through to the plot underneath.
+ */
+.feed-pip {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
+  width: clamp(220px, 36%, 400px);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  pointer-events: none;
+  background: #020507;
+  border: 2px solid var(--amber);
+  border-radius: 4px;
+  box-shadow:
+    0 0 14px rgba(255, 180, 60, 0.35),
+    0 6px 20px rgba(0, 0, 0, 0.8);
+  animation: feed-pip-in 0.2s ease-out;
+}
+
+.feed-pip[hidden] {
+  display: none;
+}
+
+/* Border flash when the feed goes live from idle. */
+.feed-pip[data-flash] {
+  animation:
+    feed-pip-in 0.2s ease-out,
+    feed-pip-flash 0.9s ease-out;
+}
+
+@keyframes feed-pip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes feed-pip-flash {
+  0%,
+  44% {
+    border-color: #fff;
+    box-shadow:
+      0 0 28px rgba(255, 200, 90, 0.9),
+      0 6px 20px rgba(0, 0, 0, 0.8);
+  }
+  22%,
+  66% {
+    border-color: var(--amber);
+    box-shadow:
+      0 0 14px rgba(255, 180, 60, 0.35),
+      0 6px 20px rgba(0, 0, 0, 0.8);
+  }
+}
+
+/* LIVE tally light, top right of the inset. */
+.feed-live {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--red);
+  text-shadow: 0 0 6px rgba(255, 59, 48, 0.6);
+}
+
+.feed-tally {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 8px var(--red);
+  animation: feed-tally-blink 1s steps(1, end) infinite;
+}
+
+@keyframes feed-tally-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
 .feed-canvas {
   position: absolute;
   inset: 0;
@@ -98,7 +183,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cutscene {
+  .cutscene,
+  .feed-pip,
+  .feed-pip[data-flash],
+  .feed-tally {
     animation: none;
   }
 }

@@ -9,7 +9,7 @@
   grid-template-areas:
     "alert alert alert"
     "left centre right"
-    "left bottom feed";
+    "left bottom helm";
   gap: 12px;
   background: radial-gradient(ellipse at 50% 40%, #121a22 0%, var(--bg) 70%);
 }
@@ -103,6 +103,6 @@
 .area-bottom {
   grid-area: bottom;
 }
-.area-feed {
-  grid-area: feed;
+.area-helm {
+  grid-area: helm;
 }
