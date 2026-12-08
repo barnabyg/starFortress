@@ -13,6 +13,9 @@
 - **Bus** — the ship's power distribution network; split into port and starboard trunks.
 - **Brown-out** — demand exceeding reactor output plus battery; systems drop in the player's priority order.
 - **Compartment** — a section of the ship on the damage-control schematic; the unit of fire, breach, crew and venting.
+- **Seal** — shut a compartment's pressure doors, so fire cannot spread into or out of it and DC teams cannot pass through it.
+- **Vent** — open a compartment to space: puts its fire out and kills the crew still inside. Refused while any of its systems runs. A vented compartment is sealed; opening its doors again repressurises it.
+- **Guarded switch** — a control for a drastic action (SCRAM, coolant dump, vent, seal) under a striped cover that must be lifted before the switch can be thrown. The damage-control switches act on the selected compartment, and their covers close when the selection changes.
 - **DC team** — a damage-control team of crew that moves between compartments to fight fires and repair systems.
 - **Spinal lance** — the main gun, fixed along the bow; aimed by rotating the ship.
 - **PD (point defence)** — short-range weapons that kill missiles, drones and fighters.

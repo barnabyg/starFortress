@@ -81,15 +81,29 @@ function stateOf(room: CompartmentView): string {
   return "ok";
 }
 
+/** Fire or damage; the pressure doors have their own marker (`doorsOf`). */
 function statusLine(room: CompartmentView): string {
-  if (room.vented) return "VENTED";
   if (room.fire > 0) return `FIRE ${pct(room.fire)}`;
   if (room.damage > 0) return `DAMAGED ${pct(room.damage)}`;
-  return room.sealed ? "SEALED" : "";
+  return "";
 }
 
-/** How long a refused vent stays on the panel, simulation seconds. */
-const REFUSAL_SECONDS = 6;
+type Doors = "vented" | "sealed" | "open";
+
+/** A vented compartment is sealed too; opening its doors repressurises it. */
+function doorsOf(room: CompartmentView): Doors {
+  if (room.vented) return "vented";
+  return room.sealed ? "sealed" : "open";
+}
+
+const doorMarkers: Record<Doors, string> = { vented: "VENTED", sealed: "SEALED", open: "" };
+
+/** What throwing the seal switch will do to the compartment's doors. */
+const sealFaces: Record<Doors, string> = {
+  vented: "REPRESSURISE",
+  sealed: "OPEN DOORS",
+  open: "SEAL DOORS",
+};
 
 function formatEta(seconds: number): string {
   const whole = Math.max(0, Math.ceil(seconds));
@@ -133,12 +147,11 @@ export const damageControlPanel: PanelDefinition = {
     let armedTeam: DcTeamId | null = null;
     let dragging: DcTeamId | null = null;
     let latest: Snapshot | null = null;
-    /** The last refused vent, shown while its compartment stays selected. */
-    let refusal: {
-      compartment: CompartmentId;
-      running: readonly CompartmentSystemId[];
-      at: number;
-    } | null = null;
+    /**
+     * Compartments whose vent was refused: the reason shows by the VENT switch whenever one is
+     * selected, until its systems are all down (or it is vented).
+     */
+    const refused = new Set<CompartmentId>();
 
     const dispatch = (team: DcTeamId, compartment: CompartmentId): void => {
       ctx.submit({ type: "moveDcTeam", team, compartment });
@@ -174,13 +187,14 @@ export const damageControlPanel: PanelDefinition = {
 
     const rooms = new Map<
       CompartmentId,
-      { group: SVGGElement; status: SVGTextElement; crew: SVGTextElement }
+      { group: SVGGElement; status: SVGTextElement; doors: SVGTextElement; crew: SVGTextElement }
     >();
     for (const id of compartmentIds) {
       const rect = layout[id];
       const cx = rect.x + rect.w / 2;
-      const status = s("text", { x: cx, y: rect.y + rect.h - 18, class: "dc-status" });
-      const crew = s("text", { x: rect.x + 5, y: rect.y + rect.h - 5, class: "dc-crew" });
+      const status = s("text", { x: cx, y: rect.y + rect.h - 21, class: "dc-status" });
+      const doors = s("text", { x: cx, y: rect.y + rect.h - 11, class: "dc-doors" });
+      const crew = s("text", { x: rect.x + 5, y: rect.y + rect.h - 3, class: "dc-crew" });
       const group = s(
         "g",
         {
@@ -198,11 +212,17 @@ export const damageControlPanel: PanelDefinition = {
           shortNames[id] ?? compartments[id].label.toUpperCase(),
         ),
         status,
+        doors,
         crew,
       );
       const choose = (): void => {
         if (armedTeam) dispatch(armedTeam, id);
-        else selected = id;
+        else if (id !== selected) {
+          selected = id;
+          // A cover lifted for the last compartment must not carry over to this one.
+          vent.reset();
+          seal.reset();
+        }
         render();
       };
       group.addEventListener("click", choose);
@@ -212,7 +232,7 @@ export const damageControlPanel: PanelDefinition = {
         choose();
       });
       svg.append(group);
-      rooms.set(id, { group, status, crew });
+      rooms.set(id, { group, status, doors, crew });
     }
 
     const routes = s("g", { class: "dc-routes" });
@@ -302,11 +322,13 @@ export const damageControlPanel: PanelDefinition = {
 
     const selectedName = h("div", { class: "dc-selected mono", "data-testid": "dc-selected" });
     const requirement = h("div", { class: "dc-requirement mono", "data-testid": "dc-vent-req" });
-    const refused = h("div", {
+    const refusal = h("div", {
       class: "dc-refused mono",
       role: "status",
       "data-testid": "dc-vent-refused",
     });
+    const ventPlate = h("span", { class: "label dc-plate", "data-testid": "dc-vent-plate" });
+    const sealPlate = h("span", { class: "label dc-plate", "data-testid": "dc-seal-plate" });
     const vent = guardedSwitch({
       label: "VENT",
       onThrow: () => {
@@ -320,7 +342,6 @@ export const damageControlPanel: PanelDefinition = {
         ctx.submit({ type: "sealCompartment", compartment: selected, sealed: !sealed });
       },
     });
-    const sealState = h("span", { class: "label" });
     const evacuate = h(
       "button",
       {
@@ -345,9 +366,9 @@ export const damageControlPanel: PanelDefinition = {
         "div",
         { class: "dc-controls" },
         teamList,
-        h("div", { class: "dc-target" }, selectedName, requirement, refused, evacuate),
-        h("div", { class: "dc-switch" }, vent.element, h("span", { class: "label" }, "Vent")),
-        h("div", { class: "dc-switch" }, seal.element, sealState),
+        h("div", { class: "dc-target" }, selectedName, requirement, evacuate),
+        h("div", { class: "dc-switch dc-vent" }, vent.element, ventPlate, refusal),
+        h("div", { class: "dc-switch dc-seal" }, seal.element, sealPlate),
       ),
     );
 
@@ -365,11 +386,14 @@ export const damageControlPanel: PanelDefinition = {
         const room = dc.compartments[id];
         const view = rooms.get(id);
         if (!view) continue;
+        const doors = doorsOf(room);
         view.group.dataset.state = stateOf(room);
+        view.group.dataset.doors = doors;
         view.group.classList.toggle("sealed", room.sealed);
         view.group.classList.toggle("selected", id === selected);
         view.group.classList.toggle("target", armedTeam !== null);
         setText(view.status, statusLine(room));
+        setText(view.doors, doorMarkers[doors]);
         setText(view.crew, room.crewMax > 0 ? `CREW ${String(room.crew)}` : "");
       }
 
@@ -421,19 +445,29 @@ export const damageControlPanel: PanelDefinition = {
           : `Requires ${spec.systems.map((system) => systemLabels[system]).join(", ")} OFFLINE ${running.length === 0 ? "✓" : "✗"}`,
       );
       requirement.classList.toggle("ready", running.length === 0);
-      const showRefusal =
-        refusal !== null &&
-        refusal.compartment === selected &&
-        snapshot.time - refusal.at < REFUSAL_SECONDS &&
-        !room.vented;
+
+      // A refusal holds while its cause does: any of the compartment's systems still running.
+      for (const id of refused) {
+        const stillRunning = compartments[id].systems.some((system) =>
+          isSystemRunning(snapshot, system),
+        );
+        if (dc.compartments[id].vented || !stillRunning) refused.delete(id);
+      }
       setText(
-        refused,
-        showRefusal && refusal
-          ? `VENT REFUSED · ${refusal.running.map((system) => systemLabels[system]).join(", ")} RUNNING`
+        refusal,
+        refused.has(selected)
+          ? `Take ${running.map((system) => systemLabels[system]).join(", ")} offline first`
           : "",
       );
+
+      const name = spec.label.toUpperCase();
+      const doors = doorsOf(room);
+      setText(ventPlate, `VENT · ${name}`);
       vent.setAvailable(!room.vented);
-      setText(sealState, room.vented ? "Open (repress.)" : room.sealed ? "Doors sealed" : "Seal");
+      vent.setEngaged(room.vented);
+      vent.setFace(room.vented ? "VENTED" : "VENT");
+      setText(sealPlate, `${sealFaces[doors]} · ${name}`);
+      seal.setFace(sealFaces[doors]);
     }
 
     return {
@@ -441,9 +475,7 @@ export const damageControlPanel: PanelDefinition = {
       update(snapshot, events) {
         latest = snapshot;
         for (const event of events) {
-          if (event.type === "ventRefused") {
-            refusal = { compartment: event.compartment, running: event.running, at: event.time };
-          }
+          if (event.type === "ventRefused") refused.add(event.compartment);
         }
         render();
       },
