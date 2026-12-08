@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 import { animationFrames } from "./waits.ts";
 
 test("winning an engagement leads through the refit to the next briefing, and progress survives a reload", async ({

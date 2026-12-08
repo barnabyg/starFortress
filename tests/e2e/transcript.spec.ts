@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 import { startCampaign } from "./campaign.ts";
 
 test("the transcript ticker shows the last three lines, colour-coded by officer", async ({

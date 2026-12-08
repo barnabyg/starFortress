@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 import { startCampaign } from "./campaign.ts";
 
 test("a battleship's jump plays the capital-arrival scene, then her main-gun charge shows on the plot", async ({

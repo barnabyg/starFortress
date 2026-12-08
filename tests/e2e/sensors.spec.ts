@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 import { startCampaign } from "./campaign.ts";
 
 test("weakly sensed contacts show as unknowns, then take their type glyph once identified", async ({

@@ -35,8 +35,17 @@ const RATTLE_PEAK = 0.4;
 /** PD rattle modulation rate, Hz. */
 const RATTLE_RATE = 22;
 
-export function createMixer(context: AudioContext, volumes: Readonly<Volumes>): Mixer {
+/**
+ * `muted` silences the master output while the graph still runs, so automated runs exercise
+ * every sound without playing it through the speakers.
+ */
+export function createMixer(
+  context: AudioContext,
+  volumes: Readonly<Volumes>,
+  options: { muted?: boolean } = {},
+): Mixer {
   const master = context.createGain();
+  if (options.muted) master.gain.value = 0;
   master.connect(context.destination);
 
   const buses = {} as Record<AudioBus, GainNode>;

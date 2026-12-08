@@ -32,15 +32,16 @@ export function getMixer(): Mixer | null {
 
 /**
  * Create (or resume) the audio graph. Call from a click or key handler. Safe to call again;
- * returns null where Web Audio is unavailable, and the game runs silently.
+ * returns null where Web Audio is unavailable, and the game runs silently. `muted` keeps the
+ * graph running with its output silenced (automated runs).
  */
-export function startAudio(): Mixer | null {
+export function startAudio(options: { muted?: boolean } = {}): Mixer | null {
   if (mixer) {
     void mixer.context.resume();
     return mixer;
   }
   if (typeof AudioContext === "undefined") return null;
-  const created = createMixer(new AudioContext(), volumeSettings().get());
+  const created = createMixer(new AudioContext(), volumeSettings().get(), options);
   volumeSettings().onChange((volumes) => {
     created.setVolumes(volumes);
   });
