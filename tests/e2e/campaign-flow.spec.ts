@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { animationFrames } from "./waits.ts";
 
 test("winning an engagement leads through the refit to the next briefing, and progress survives a reload", async ({
   page,
@@ -43,10 +44,10 @@ test("tactical pause is offered on Easy only and stops the engagement clock", as
   await expect(clock).not.toHaveText(/^00:00\.0/);
   await page.keyboard.press("p");
   await expect(page.getByRole("status").filter({ hasText: "Tactical pause" })).toBeVisible();
-  // Let any frame already in flight land, then the clock must hold still.
-  await page.waitForTimeout(300);
+  // Let any frame already in flight land, then the clock must hold still across many frames.
+  await animationFrames(page, 3);
   const paused = (await clock.textContent()) ?? "";
-  await page.waitForTimeout(1_000);
+  await animationFrames(page, 30);
   await expect(clock).toHaveText(paused);
 
   await page.getByRole("button", { name: "Resume" }).click();

@@ -1,13 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { startCampaign } from "./campaign.ts";
-
-/** Engagement clock "mm:ss.t" in seconds. */
-async function clock(page: Page): Promise<number> {
-  const text = (await page.getByTestId("engagement-clock").textContent()) ?? "";
-  const match = /(\d+):(\d+(?:\.\d+)?)/.exec(text);
-  if (!match) throw new Error(`Unreadable clock "${text}"`);
-  return Number(match[1]) * 60 + Number(match[2]);
-}
+import { clock, untilClock } from "./waits.ts";
 
 test("a close PD intercept plays full-screen in slow motion, and a key press skips it", async ({
   page,
@@ -21,10 +14,11 @@ test("a close PD intercept plays full-screen in slow motion, and a key press ski
   await expect(scene.getByTestId("cutscene-caption")).toContainText("INTERCEPT RANGE");
   await expect(scene.getByTestId("cutscene-subtitle")).toContainText("Splash one");
 
-  // The battle crawls at ~10 % while the scene plays.
+  // The battle crawls at ~10 % while the scene plays: a tenth of a game second takes about a
+  // real second (at full speed it would take a tenth).
   const before = await clock(page);
   const realStart = Date.now();
-  await page.waitForTimeout(500);
+  await untilClock(page, before + 0.1);
   const gameElapsed = (await clock(page)) - before;
   const realElapsed = (Date.now() - realStart) / 1000;
   await expect(scene).toBeVisible();
@@ -33,10 +27,9 @@ test("a close PD intercept plays full-screen in slow motion, and a key press ski
   await page.keyboard.press("Space");
   await expect(scene).toBeHidden();
 
-  // Back to full speed.
+  // Back to full speed: a game second passes well inside the 10 s it would take in slow motion.
   const after = await clock(page);
-  await page.waitForTimeout(1_000);
-  expect((await clock(page)) - after).toBeGreaterThan(0.6);
+  await untilClock(page, after + 1, 5_000);
 });
 
 test("on 'feed only' the intercept plays in the camera feed and the setting is remembered", async ({
