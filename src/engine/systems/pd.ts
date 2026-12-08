@@ -4,7 +4,7 @@ import { range } from "../geometry.ts";
 import type { Contact } from "../model.ts";
 import type { System } from "../system.ts";
 import { pdTuning } from "../tuning/pd.ts";
-import { systemPerformance } from "./damageControl.ts";
+import { systemPerformance } from "./systemPerformance.ts";
 import { addHeat } from "./heat.ts";
 
 /** How auto PD picks targets. */

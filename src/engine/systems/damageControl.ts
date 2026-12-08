@@ -8,10 +8,13 @@ import {
   type DcTeamId,
 } from "../data/compartments.ts";
 import type { WorldState } from "../model.ts";
-import type { Rng } from "../rng.ts";
 import type { System, SystemContext } from "../system.ts";
 import { damageControlTuning as t } from "../tuning/damageControl.ts";
+import { clamp, heatRisk, ignite, pick } from "./ignition.ts";
 import { busSystemIds, type BusSystemId } from "./power.ts";
+import { airFactor, applyPerformance, staffing } from "./systemPerformance.ts";
+
+export { systemPerformance } from "./systemPerformance.ts";
 
 export interface CompartmentState {
   id: CompartmentId;
@@ -65,7 +68,7 @@ export interface CrewState {
 export interface DamageControlState {
   compartments: Record<CompartmentId, CompartmentState>;
   teams: DcTeam[];
-  /** Per bus system, 0 to 1: see `systemPerformance`. */
+  /** Per bus system, 0 to 1: see `systemPerformance` (`systemPerformance.ts`). */
   performance: Record<BusSystemId, number>;
   /** Simulation time of the next batched fire-casualty report. */
   nextCasualtyReport: number;
@@ -124,27 +127,8 @@ declare module "../model.ts" {
   }
 }
 
-declare module "../combat.ts" {
-  interface Hit {
-    /** The compartment struck; set by hit resolution once shields have had their say. */
-    compartment?: CompartmentId;
-  }
-}
-
-const clamp = (value: number, min: number, max: number): number =>
-  Math.min(max, Math.max(min, value));
-
 const isCompartment = (id: unknown): id is CompartmentId =>
   (compartmentIds as readonly unknown[]).includes(id);
-
-const pick = <T>(rng: Rng, items: readonly T[]): T | undefined =>
-  items[Math.floor(rng.next() * items.length)];
-
-/** How far the heat sink is into the fire-risk band, 0 to 1. */
-function heatRisk(world: WorldState): number {
-  const fraction = world.heat.level / world.heat.capacity;
-  return clamp((fraction - t.heatFireThreshold) / (1 - t.heatFireThreshold), 0, 1);
-}
 
 /** The parts of the world (or a snapshot of it) that say whether a system is running. */
 export interface RunningState {
@@ -167,17 +151,6 @@ export function isSystemRunning(world: RunningState, system: CompartmentSystemId
   }
   if (system === "drive" && world.helm && !world.helm.driveOnline) return false;
   return world.power.bus[system].allocation > 0;
-}
-
-function ignite(
-  { world, emit }: Pick<SystemContext, "world" | "emit">,
-  id: CompartmentId,
-  cause: FireCause,
-): void {
-  const compartment = world.damageControl.compartments[id];
-  if (compartment.vented || compartment.fire > 0) return;
-  compartment.fire = t.fireStartIntensity;
-  emit({ type: "fireStarted", compartment: id, cause });
 }
 
 /** Compartments a team walking from `from` passes through to reach `to`; null if no way. */
@@ -204,17 +177,6 @@ function teamRate(world: WorldState, team: DcTeam): number {
   const power = clamp(world.power.bus.damageControl.delivered / t.dcFullPower, 0, 1.5);
   const powerFactor = t.dcUnpoweredRate + (1 - t.dcUnpoweredRate) * power;
   return (team.members / team.size) * powerFactor * airFactor(world);
-}
-
-function airFactor(world: WorldState): number {
-  return t.airlessPerformance + (1 - t.airlessPerformance) * world.crew.atmosphere;
-}
-
-function staffing(compartment: CompartmentState): number {
-  if (compartment.crewMax <= 0) return 1;
-  return (
-    t.unmannedPerformance + (1 - t.unmannedPerformance) * (compartment.crew / compartment.crewMax)
-  );
 }
 
 function loseTeam(ctx: Pick<SystemContext, "emit">, team: DcTeam, where: CompartmentId): void {
@@ -418,50 +380,6 @@ function updateRepairs({ world, dt, emit }: SystemContext): void {
   }
 }
 
-const roomsFor = Object.fromEntries(
-  busSystemIds.map((bus) => [
-    bus,
-    compartmentIds.filter((id) => compartments[id].systems.includes(bus)),
-  ]),
-) as Record<BusSystemId, CompartmentId[]>;
-
-/** Crew totals and effectiveness, then how well each system's compartments let it perform. */
-function applyPerformance(world: WorldState): void {
-  const state = world.damageControl.compartments;
-  const crew = world.crew;
-  crew.total =
-    compartmentIds.reduce((sum, id) => sum + state[id].crew + state[id].evacuated, 0) +
-    world.damageControl.teams.reduce((sum, team) => sum + team.members, 0);
-  crew.effectiveness = (crew.total / crew.max) * crew.atmosphere;
-
-  const air = airFactor(world);
-  for (const id of compartmentIds) {
-    const compartment = state[id];
-    compartment.performance = compartment.vented
-      ? 0
-      : (1 - compartment.damage) * staffing(compartment) * air;
-  }
-
-  const performance = world.damageControl.performance;
-  for (const bus of busSystemIds) {
-    const rooms = roomsFor[bus];
-    performance[bus] =
-      rooms.length === 0
-        ? 1
-        : rooms.reduce((sum, id) => sum + state[id].performance, 0) / rooms.length;
-  }
-  // The sensors system takes its degradation as `damage` (it multiplies by 1 - damage).
-  world.sensors.damage = 1 - performance.sensors;
-}
-
-/**
- * How well a system performs, 0 to 1, given damage, crew and air in its compartments.
- * Consumers multiply their power-based effectiveness by this (power is `bus[id].delivered`).
- */
-export function systemPerformance(world: WorldState, system: BusSystemId): number {
-  return world.damageControl.performance[system];
-}
-
 /**
  * Compartments, fire, crew, DC teams and life support. Ticks after `heat` and before the
  * systems it degrades: they read `systemPerformance` (sensors get it as `sensors.damage`).
@@ -562,41 +480,5 @@ export const damageControl: System = {
     updateFires(ctx);
     updateRepairs(ctx);
     applyPerformance(ctx.world);
-  },
-};
-
-/**
- * Hit-resolution stage: each hit that got past the shields strikes a compartment exposed on
- * its arc, damaging the systems there, killing crew and perhaps starting a fire (likelier
- * when the heat sink is hot). Ticks after `shields` and before `hull`.
- */
-export const compartmentHits: System = {
-  id: "compartmentHits",
-
-  tick(ctx) {
-    const { world, rng, emit } = ctx;
-    const state = world.damageControl.compartments;
-    const risk = heatRisk(world);
-    for (const hit of world.pendingHits) {
-      if (hit.damage <= 0) continue;
-      const id = pick(
-        rng,
-        compartmentIds.filter((candidate) => compartments[candidate].exposure.includes(hit.arc)),
-      );
-      if (!id) continue;
-      hit.compartment = id;
-      const compartment = state[id];
-      compartment.damage = Math.min(1, compartment.damage + hit.damage * t.damagePerHit);
-      const killed = Math.min(
-        compartment.crew,
-        Math.floor(hit.damage * t.crewKilledPerDamage + rng.next()),
-      );
-      if (killed > 0) {
-        compartment.crew -= killed;
-        emit({ type: "crewCasualties", compartment: id, count: killed, cause: "hit", team: null });
-      }
-      const fireChance = hit.damage * t.fireChancePerDamage * (1 + t.heatFireMultiplier * risk);
-      if (rng.next() < fireChance) ignite(ctx, id, "hit");
-    }
   },
 };

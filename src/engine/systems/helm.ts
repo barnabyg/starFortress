@@ -3,7 +3,7 @@ import { normaliseDegrees } from "../geometry.ts";
 import type { WorldState } from "../model.ts";
 import type { System } from "../system.ts";
 import { helmTuning } from "../tuning/helm.ts";
-import { systemPerformance } from "./damageControl.ts";
+import { systemPerformance } from "./systemPerformance.ts";
 import { addHeat } from "./heat.ts";
 import { requestPower } from "./power.ts";
 

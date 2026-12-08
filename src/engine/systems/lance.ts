@@ -2,7 +2,7 @@ import { damageContact } from "../combat.ts";
 import { normaliseDegrees, range, relativeBearing } from "../geometry.ts";
 import type { System } from "../system.ts";
 import { lanceTuning } from "../tuning/lance.ts";
-import { systemPerformance } from "./damageControl.ts";
+import { systemPerformance } from "./systemPerformance.ts";
 import { addHeat } from "./heat.ts";
 
 /**

@@ -3,7 +3,7 @@ import type { Arc } from "../geometry.ts";
 import type { System, SystemContext } from "../system.ts";
 import { powerTuning } from "../tuning/power.ts";
 import { shieldTuning } from "../tuning/shields.ts";
-import { systemPerformance } from "./damageControl.ts";
+import { systemPerformance } from "./systemPerformance.ts";
 import type { BusSystemId } from "./power.ts";
 
 /** The four arcs, clockwise from the bow; also the order of the 1–4 shortcuts. */
