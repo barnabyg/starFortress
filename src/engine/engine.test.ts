@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createEngagement, enemyTypes, range, type Engagement, type Scenario } from "./index.ts";
+import type { System } from "./system.ts";
+import { threats } from "./systems/threats.ts";
 
 const droneWave: Scenario = {
   id: "test-drones",
@@ -128,5 +130,41 @@ describe("determinism and time", () => {
     expect(Object.isFrozen(snapshot.contacts[0]?.position)).toBe(true);
     engagement.advance(5);
     expect(snapshot.time).toBe(6);
+  });
+});
+
+describe("player view", () => {
+  const oneDrone: Scenario = {
+    id: "view",
+    name: "View",
+    waves: [{ id: "w", enemy: "hornet", count: 1, bearing: 0, range: 5_000, startTime: 0 }],
+  };
+
+  it("without systems that hide anything, every contact is identified with its size class", () => {
+    const engagement = createEngagement(oneDrone, 1, { systems: [threats] });
+    engagement.advance(0.1);
+    expect(engagement.snapshot().contacts[0]).toMatchObject({
+      kind: "hornet",
+      identified: true,
+      sizeClass: "small",
+    });
+  });
+
+  it("systems shape the snapshot through their view hook, on a copy of the world", () => {
+    const veil: System = {
+      id: "veil",
+      tick: () => undefined,
+      view: (view) => {
+        for (const contact of view.contacts) {
+          contact.kind = null;
+          contact.identified = false;
+        }
+      },
+    };
+    const engagement = createEngagement(oneDrone, 1, { systems: [threats, veil] });
+    engagement.advance(0.1);
+    expect(engagement.snapshot().contacts[0]).toMatchObject({ kind: null, identified: false });
+    engagement.advance(0.1);
+    expect(engagement.snapshot().contacts[0]?.kind).toBeNull();
   });
 });

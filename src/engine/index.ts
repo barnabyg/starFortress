@@ -13,11 +13,12 @@ export type {
   WaveSpec,
   WorldView,
 } from "./model.ts";
-export { sizeClassOf, type SensorState } from "./systems/sensors.ts";
+export type { SensorState } from "./systems/sensors.ts";
 export { sensorTuning } from "./tuning/sensors.ts";
 export {
   damageTypeOf,
   enemyTypes,
+  sizeClassOf,
   isCapitalShip,
   isMajorWarship,
   type DamageType,

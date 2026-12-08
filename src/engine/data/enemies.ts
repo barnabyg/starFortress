@@ -199,6 +199,12 @@ export function isMajorWarship(kind: string): boolean {
   return tier === "medium" || isCapitalShip(kind);
 }
 
+/** An enemy type's signature size class (medium unless the type says otherwise). */
+export const sizeClassOf = (kind: EnemyTypeId): SizeClass => {
+  const type: EnemyType = enemyTypes[kind];
+  return type.sizeClass ?? "medium";
+};
+
 /** The damage type of an enemy type's attack, applying the per-kind default. */
 export function damageTypeOf(kind: EnemyTypeId): DamageType {
   const attack: EnemyAttack = enemyTypes[kind].attack;

@@ -1,6 +1,6 @@
-import { enemyTypes, type EnemyType, type EnemyTypeId, type SizeClass } from "../data/enemies.ts";
+import { sizeClassOf, type EnemyTypeId, type SizeClass } from "../data/enemies.ts";
 import { bearing, range } from "../geometry.ts";
-import type { ContactView, WorldState, WorldView } from "../model.ts";
+import type { WorldView } from "../model.ts";
 import type { System } from "../system.ts";
 import { sensorTuning } from "../tuning/sensors.ts";
 
@@ -46,11 +46,6 @@ declare module "../model.ts" {
     };
   }
 }
-
-export const sizeClassOf = (kind: EnemyTypeId): SizeClass => {
-  const type: EnemyType = enemyTypes[kind];
-  return type.sizeClass ?? "medium";
-};
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
@@ -121,22 +116,12 @@ export const sensors: System = {
     // Forget contacts that are gone.
     state.identification = live;
   },
-};
 
-/**
- * The player's view of a world clone: unidentified contacts lose their `kind` and show only a
- * size class. Without the sensors system (custom test systems) everything counts as identified.
- */
-export function playerView(world: WorldState): WorldView {
-  const state = world.sensors as SensorState | undefined;
-  const contacts = world.contacts.map((contact): ContactView => {
-    const identified = !state || (state.identification[contact.id] ?? 0) >= 1;
-    return {
-      ...contact,
-      kind: identified ? contact.kind : null,
-      identified,
-      sizeClass: sizeClassOf(contact.kind),
-    };
-  });
-  return { ...world, contacts };
-}
+  /** The player sees only what sensors have identified: other contacts lose their `kind`. */
+  view(view: WorldView) {
+    for (const contact of view.contacts) {
+      contact.identified = (view.sensors.identification[contact.id] ?? 0) >= 1;
+      if (!contact.identified) contact.kind = null;
+    }
+  },
+};

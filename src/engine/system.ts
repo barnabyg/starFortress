@@ -1,4 +1,4 @@
-import type { DomainEventInput, PlayerCommand, Scenario, WorldState } from "./model.ts";
+import type { DomainEventInput, PlayerCommand, Scenario, WorldState, WorldView } from "./model.ts";
 import type { Rng } from "./rng.ts";
 
 export interface SystemContext {
@@ -22,4 +22,9 @@ export interface System {
   /** Called at the start of a tick for every queued player command; ignore unknown types. */
   command?(command: PlayerCommand, ctx: SystemContext): void;
   tick(ctx: SystemContext): void;
+  /**
+   * Shape what the player sees: adjust `view`, a private copy of the world made for one
+   * snapshot (e.g. sensors hide unidentified contacts' kinds). Runs in registry order.
+   */
+  view?(view: WorldView): void;
 }

@@ -1,15 +1,17 @@
 import type {
+  ContactView,
   DomainEvent,
   DomainEventInput,
   PlayerCommand,
   Scenario,
   Snapshot,
   WorldState,
+  WorldView,
 } from "./model.ts";
 import { deriveRng } from "./rng.ts";
 import type { System, SystemContext } from "./system.ts";
 import { systems as defaultSystems } from "./systems/index.ts";
-import { playerView } from "./systems/sensors.ts";
+import { sizeClassOf } from "./data/enemies.ts";
 import { TICK_HZ, TICK_SECONDS } from "./tuning/core.ts";
 
 /** A running battle. The whole engine interface: commands in, time in, snapshot and events out. */
@@ -104,7 +106,9 @@ export function createEngagement(
       timeScale = scale;
     },
     snapshot() {
-      return deepFreeze(playerView(structuredClone(world)));
+      const view = groundTruthView(structuredClone(world));
+      for (const system of systems) system.view?.(view);
+      return deepFreeze(view);
     },
     drainEvents() {
       const drained = pending;
@@ -112,6 +116,19 @@ export function createEngagement(
       return drained;
     },
   };
+}
+
+/**
+ * A world copy as a player view before any system has had its say: every contact identified,
+ * with its size class.
+ */
+function groundTruthView(world: WorldState): WorldView {
+  const contacts = world.contacts.map((contact): ContactView => ({
+    ...contact,
+    identified: true,
+    sizeClass: sizeClassOf(contact.kind),
+  }));
+  return { ...world, contacts };
 }
 
 function deepFreeze<T>(value: T): T {
