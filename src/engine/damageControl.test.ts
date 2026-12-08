@@ -210,6 +210,15 @@ describe("venting", () => {
     expect(room(engagement, "engineering").crew).toBe(0);
   });
 
+  it("taking the drive off line counts as shutting it down", () => {
+    const engagement = createEngagement(engineFire(0.5), 1);
+    engagement.submit({ type: "setDriveOnline", online: false });
+    engagement.submit({ type: "ventCompartment", compartment: "engineering" });
+    engagement.advance(1);
+    expect(engagement.snapshot().power.bus.drive.allocation).toBeGreaterThan(0);
+    expect(ofType(engagement.drainEvents(), "compartmentVented")).toHaveLength(1);
+  });
+
   it("the reactor room needs a SCRAM first", () => {
     const engagement = createEngagement(quiet, 1);
     engagement.submit({ type: "ventCompartment", compartment: "reactor" });

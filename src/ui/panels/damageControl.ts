@@ -2,6 +2,7 @@ import {
   compartmentIds,
   compartments,
   dcTeamIds,
+  isSystemRunning,
   type CompartmentId,
   type CompartmentSystemId,
   type DcTeamId,
@@ -86,11 +87,6 @@ function statusLine(room: CompartmentView): string {
   if (room.damage > 0) return `DAMAGED ${pct(room.damage)}`;
   return room.sealed ? "SEALED" : "";
 }
-
-const isShutDown = (snapshot: Snapshot, system: CompartmentSystemId): boolean =>
-  system === "reactor"
-    ? snapshot.power.reactor.status === "scrammed" || snapshot.power.reactor.status === "breached"
-    : snapshot.power.bus[system].allocation <= 0;
 
 function formatEta(seconds: number): string {
   const whole = Math.max(0, Math.ceil(seconds));
@@ -386,7 +382,7 @@ export const damageControlPanel: PanelDefinition = {
         selectedName,
         `${spec.label.toUpperCase()} · ${String(room.crew)} crew inside${room.vented ? " · VENTED" : ""}`,
       );
-      const running = spec.systems.filter((system) => !isShutDown(snapshot, system));
+      const running = spec.systems.filter((system) => isSystemRunning(snapshot, system));
       setText(
         requirement,
         spec.systems.length === 0

@@ -133,11 +133,26 @@ function heatRisk(world: WorldState): number {
   return clamp((fraction - t.heatFireThreshold) / (1 - t.heatFireThreshold), 0, 1);
 }
 
-function isRunning(world: WorldState, system: CompartmentSystemId): boolean {
+/** The parts of the world (or a snapshot of it) that say whether a system is running. */
+export interface RunningState {
+  readonly power: {
+    readonly reactor: { readonly status: string };
+    readonly bus: Readonly<Record<BusSystemId, { readonly allocation: number }>>;
+  };
+  readonly helm?: { readonly driveOnline: boolean };
+}
+
+/**
+ * Whether a system still runs, so its compartment cannot be vented: the reactor until it is
+ * scrammed (or breached); the drive while it is on line with power allocated; any other
+ * system while its slider is above zero.
+ */
+export function isSystemRunning(world: RunningState, system: CompartmentSystemId): boolean {
   if (system === "reactor") {
     const status = world.power.reactor.status;
     return status === "online" || status === "restarting";
   }
+  if (system === "drive" && world.helm && !world.helm.driveOnline) return false;
   return world.power.bus[system].allocation > 0;
 }
 
@@ -201,7 +216,7 @@ function vent(ctx: SystemContext, id: CompartmentId): void {
   const { world, emit } = ctx;
   const compartment = world.damageControl.compartments[id];
   if (compartment.vented) return;
-  const running = compartments[id].systems.filter((system) => isRunning(world, system));
+  const running = compartments[id].systems.filter((system) => isSystemRunning(world, system));
   if (running.length > 0) {
     emit({ type: "ventRefused", compartment: id, running });
     return;

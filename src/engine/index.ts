@@ -87,7 +87,9 @@ export type {
   DcTeam,
   DcTeamStatus,
   FireCause,
+  RunningState,
 } from "./systems/damageControl.ts";
+export { isSystemRunning } from "./systems/damageControl.ts";
 export { damageControlTuning } from "./tuning/damageControl.ts";
 export { type DriveStatus, type HelmState } from "./systems/helm.ts";
 export { helmTuning } from "./tuning/helm.ts";
