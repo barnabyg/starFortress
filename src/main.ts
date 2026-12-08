@@ -20,6 +20,8 @@ if (!root) throw new Error("#app missing");
 const params = new URLSearchParams(location.search);
 const testScenario = testScenarios[params.get("scenario") ?? ""];
 const seed = Number(params.get("seed") ?? Date.now()) >>> 0;
+/** Test-only hook: `?holdCutscenes=1` keeps full-screen scenes up until skipped, so slow CI can't let them end mid-check. */
+const holdFullScreen = params.get("holdCutscenes") === "1";
 
 const firstEngagement = testScenario ?? campaign[0];
 if (!firstEngagement) throw new Error("Campaign has no engagements");
@@ -28,7 +30,7 @@ if (!firstEngagement) throw new Error("Campaign has no engagements");
 function play(engagement: Scenario, app: HTMLElement): void {
   const session = createSession(engagement, seed);
   mountControlRoom(app, session);
-  const stopCutscenes = mountCutscenes(app, session);
+  const stopCutscenes = mountCutscenes(app, session, undefined, { holdFullScreen });
   attachAudio(session);
   const stopWatching = session.onFrame((snapshot) => {
     if (!snapshot.outcome) return;

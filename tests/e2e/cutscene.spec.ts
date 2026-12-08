@@ -11,7 +11,8 @@ async function clock(page: Page): Promise<number> {
 test("a close PD intercept plays full-screen in slow motion, and a key press skips it", async ({
   page,
 }) => {
-  await page.goto("/?scenario=e2e-close-intercept&seed=1");
+  // holdCutscenes keeps the scene up until skipped, so a slow runner can't end it mid-check.
+  await page.goto("/?scenario=e2e-close-intercept&seed=1&holdCutscenes=1");
   await page.getByRole("button", { name: "Start campaign" }).click();
 
   const scene = page.getByRole("dialog", { name: "Cut-scene" });
@@ -19,8 +20,7 @@ test("a close PD intercept plays full-screen in slow motion, and a key press ski
   await expect(scene.getByTestId("cutscene-caption")).toContainText("INTERCEPT RANGE");
   await expect(scene.getByTestId("cutscene-subtitle")).toContainText("Splash one");
 
-  // The battle crawls at ~10 % while the scene plays. Sample over a short window and
-  // confirm the scene was still up at the end, so a slow runner can't let it finish mid-sample.
+  // The battle crawls at ~10 % while the scene plays.
   const before = await clock(page);
   const realStart = Date.now();
   await page.waitForTimeout(500);

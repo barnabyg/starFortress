@@ -37,6 +37,7 @@ export function mountCutscenes(
   root: HTMLElement,
   session: Session,
   setting: CinematicsSetting = cinematicsSetting,
+  options: { holdFullScreen?: boolean } = {},
 ): () => void {
   const director = createDirector({ cinematics: () => setting.get() });
   let factory: RendererFactory | undefined;
@@ -144,6 +145,7 @@ export function mountCutscenes(
     const now = performance.now();
     const stageElapsed = draw(stage, snapshot, now);
     if (
+      !options.holdFullScreen &&
       stage.playing &&
       stageElapsed !== undefined &&
       stageElapsed >= stage.playing.plan.duration
