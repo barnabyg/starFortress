@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { startCampaign } from "./campaign.ts";
 
 test("starting the campaign shows a running engagement with contacts on the plot", async ({
   page,
@@ -6,7 +7,7 @@ test("starting the campaign shows a running engagement with contacts on the plot
   await page.goto("/?scenario=e2e-drones&seed=1");
   await expect(page.getByRole("heading", { name: "Star Fortress" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Start campaign" }).click();
+  await startCampaign(page);
 
   const clock = page.getByTestId("engagement-clock");
   await expect(clock).toBeVisible();
@@ -26,7 +27,7 @@ test("starting the campaign shows a running engagement with contacts on the plot
 
 test("drone contacts close on the ship", async ({ page }) => {
   await page.goto("/?scenario=e2e-drones&seed=1");
-  await page.getByRole("button", { name: "Start campaign" }).click();
+  await startCampaign(page);
 
   // While contacts are being identified the wave can show as two labels; every one closes.
   const label = page.getByTestId("wave-label").first();

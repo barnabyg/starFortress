@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { startCampaign } from "./campaign.ts";
 
 /** Engagement clock "mm:ss.t" in seconds. */
 async function clock(page: Page): Promise<number> {
@@ -13,7 +14,7 @@ test("a close PD intercept plays full-screen in slow motion, and a key press ski
 }) => {
   // holdCutscenes keeps the scene up until skipped, so a slow runner can't end it mid-check.
   await page.goto("/?scenario=e2e-close-intercept&seed=1&holdCutscenes=1");
-  await page.getByRole("button", { name: "Start campaign" }).click();
+  await startCampaign(page);
 
   const scene = page.getByRole("dialog", { name: "Cut-scene" });
   await expect(scene).toBeVisible({ timeout: 10_000 });
@@ -42,11 +43,11 @@ test("on 'feed only' the intercept plays in the camera feed and the setting is r
   page,
 }) => {
   await page.goto("/?scenario=e2e-close-intercept&seed=1");
-  await page.getByRole("button", { name: "Start campaign" }).click();
+  await startCampaign(page);
   await page.getByRole("button", { name: "Cinematics Feed only" }).click();
 
   await page.reload();
-  await page.getByRole("button", { name: "Start campaign" }).click();
+  await startCampaign(page);
   await expect(page.getByRole("button", { name: "Cinematics Feed only" })).toHaveAttribute(
     "aria-pressed",
     "true",

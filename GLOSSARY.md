@@ -3,6 +3,7 @@
 - **Engagement** — one battle, from first contact until victory, withdrawal (FTL jump) or loss.
 - **Wave** — a group of threats the threat director releases together; waves within an engagement may overlap.
 - **Threat budget** — the points the threat director may spend on enemies in an engagement.
+- **Refit** — the step between engagements that partly repairs damage, restocks ammunition and replaces crew; the rest carries over.
 - **Contact** — anything on the tactical plot; may be unidentified, misidentified, or a jamming phantom.
 - **Arc** — one of the four shield quadrants: bow, stern, port, starboard.
 - **Bus** — the ship's power distribution network; split into port and starboard trunks.

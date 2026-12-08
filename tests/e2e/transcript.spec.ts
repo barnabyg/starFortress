@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { startCampaign } from "./campaign.ts";
 
 test("the transcript ticker shows the last three lines, colour-coded by officer", async ({
   page,
 }) => {
   await page.goto("/?scenario=e2e-comms&seed=1");
-  await page.getByRole("button", { name: "Start campaign" }).click();
+  await startCampaign(page);
 
   const lines = page.getByTestId("transcript").getByTestId("transcript-line");
   await expect(lines.first()).toHaveText(

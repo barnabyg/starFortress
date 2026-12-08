@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { startCampaign } from "./campaign.ts";
 
 test("volume settings persist between visits", async ({ page }) => {
   await page.goto("/?scenario=e2e-drones&seed=1");
@@ -18,7 +19,7 @@ test("the battle runs with sound and controls without audio errors", async ({ pa
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/?scenario=e2e-drones&seed=1");
-  await page.getByRole("button", { name: "Start campaign" }).click();
+  await startCampaign(page);
 
   // Drones close and PD engages; then a guarded switch is used.
   await page.getByRole("button", { name: "Lift SCRAM cover" }).click();

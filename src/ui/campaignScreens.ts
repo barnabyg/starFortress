@@ -1,0 +1,139 @@
+import type { RefitReport, ShipCondition } from "../game/campaign.ts";
+import { difficultyLabels } from "../game/difficulty.ts";
+import type { Difficulty } from "../game/tuning.ts";
+import type { Briefing } from "../scenarios/campaign.ts";
+import { h } from "./dom.ts";
+import "./campaignScreens.css";
+
+/** A full-page campaign screen with a title, body and one action button. */
+function screen(
+  root: HTMLElement,
+  kind: string,
+  title: string,
+  body: readonly Node[],
+  action: { label: string; onClick: () => void },
+): void {
+  const button = h("button", { type: "button", class: "campaign-action" }, action.label);
+  button.addEventListener("click", action.onClick, { once: true });
+  root.replaceChildren(
+    h(
+      "main",
+      { class: "campaign-screen", "data-screen": kind, "aria-labelledby": "campaign-title" },
+      h(
+        "div",
+        { class: "campaign-card" },
+        h("h1", { id: "campaign-title", class: "campaign-title glow-c" }, title),
+        ...body,
+        button,
+      ),
+    ),
+  );
+  button.focus();
+}
+
+const pct = (value: number, max: number): string =>
+  `${String(Math.round((100 * value) / Math.max(max, 1)))}%`;
+
+/** Readiness lines (hull, crew, ammunition) for briefing and refit. */
+export function readinessLines(
+  condition: ShipCondition,
+): { id: string; label: string; value: string }[] {
+  const crew = Object.values(condition.compartments).reduce((sum, c) => sum + c.crew, 0);
+  const crewMax = Object.values(condition.compartments).reduce((sum, c) => sum + c.crewMax, 0);
+  const slugs = Object.values(condition.railSlugs);
+  return [
+    { id: "hull", label: "Hull", value: pct(condition.hull, condition.hullMax) },
+    { id: "crew", label: "Crew stations", value: `${String(crew)} / ${String(crewMax)}` },
+    { id: "pd", label: "PD rounds", value: pct(condition.pdAmmo, condition.pdAmmoCapacity) },
+    {
+      id: "slugs",
+      label: "Rail slugs",
+      value: pct(
+        slugs.reduce((a, b) => a + b, 0),
+        condition.railSlugCapacity * slugs.length,
+      ),
+    },
+  ];
+}
+
+const readiness = (condition: ShipCondition): HTMLElement =>
+  h(
+    "dl",
+    { class: "campaign-stats mono" },
+    ...readinessLines(condition).flatMap(({ id, label, value }) => [
+      h("dt", { class: "label" }, label),
+      h("dd", { "data-testid": `ready-${id}` }, value),
+    ]),
+  );
+
+/** The briefing before an engagement. */
+export function mountBriefing(
+  root: HTMLElement,
+  options: {
+    name: string;
+    number: number;
+    total: number;
+    briefing: Briefing;
+    condition: ShipCondition;
+    difficulty: Difficulty;
+    onBegin: () => void;
+  },
+): void {
+  screen(
+    root,
+    "briefing",
+    options.name,
+    [
+      h(
+        "p",
+        { class: "label" },
+        `Briefing · ${String(options.number)} of ${String(options.total)} · ${difficultyLabels[options.difficulty]}`,
+      ),
+      h("p", { class: "campaign-summary" }, options.briefing.summary),
+      h("ul", { class: "campaign-notes" }, ...options.briefing.notes.map((n) => h("li", {}, n))),
+      readiness(options.condition),
+    ],
+    { label: "Begin engagement", onClick: options.onBegin },
+  );
+}
+
+/** The refit step after a won engagement: what was made good, and the ship's readiness now. */
+export function mountRefit(
+  root: HTMLElement,
+  options: { report: RefitReport; condition: ShipCondition; next: string; onProceed: () => void },
+): void {
+  const { report } = options;
+  const done = [
+    `Hull repaired +${String(Math.round(report.hullRepaired))}`,
+    `${String(report.compartmentsRepaired)} compartments patched`,
+    `${String(report.crewReplaced)} replacement crew aboard`,
+    `${String(report.pdRoundsLoaded)} PD rounds loaded`,
+    `${String(report.slugsLoaded)} rail slugs loaded`,
+  ];
+  screen(
+    root,
+    "refit",
+    "Refit",
+    [
+      h("p", { class: "label" }, "Between engagements · partial repair and restock"),
+      h(
+        "ul",
+        { class: "campaign-notes", "data-testid": "refit-report" },
+        ...done.map((d) => h("li", {}, d)),
+      ),
+      readiness(options.condition),
+    ],
+    { label: `Proceed to ${options.next}`, onClick: options.onProceed },
+  );
+}
+
+/** Every engagement won. */
+export function mountCampaignComplete(root: HTMLElement, onNewCampaign: () => void): void {
+  screen(
+    root,
+    "complete",
+    "Campaign complete",
+    [h("p", { class: "campaign-summary" }, "The fortress holds. Every engagement won.")],
+    { label: "Back to title", onClick: onNewCampaign },
+  );
+}

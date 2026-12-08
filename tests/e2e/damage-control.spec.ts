@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { startCampaign } from "./campaign.ts";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/?scenario=e2e-fire&seed=1");
-  await page.getByRole("button", { name: "Start campaign" }).click();
+  await startCampaign(page);
   await expect(page.getByTestId("control-room")).toBeVisible();
 });
 

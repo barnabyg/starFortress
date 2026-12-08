@@ -3,17 +3,27 @@ import { h } from "./dom.ts";
 import { summariseOutcome } from "./endSummary.ts";
 import "./endScreen.css";
 
+export interface EndAction {
+  label: string;
+  onClick: () => void;
+}
+
 /**
- * Victory or defeat overlay over the frozen control room, with the engagement's stats and a
- * retry button. Returns a function that removes it.
+ * Victory or defeat overlay over the frozen control room, with the engagement's stats and the
+ * given actions (retry after a defeat, continue to the refit after a victory). The first action
+ * gets focus. Returns a function that removes it.
  */
 export function mountEndScreen(
   root: HTMLElement,
   outcome: DeepReadonly<Outcome>,
-  onRetry: () => void,
+  actions: readonly EndAction[],
 ): () => void {
   const summary = summariseOutcome(outcome);
-  const retry = h("button", { type: "button", class: "retry" }, "Retry");
+  const buttons = actions.map(({ label, onClick }) => {
+    const button = h("button", { type: "button", class: "retry" }, label);
+    button.addEventListener("click", onClick, { once: true });
+    return button;
+  });
   const overlay = h(
     "div",
     {
@@ -36,12 +46,11 @@ export function mountEndScreen(
           h("dd", { "data-testid": `stat-${id}` }, value),
         ]),
       ),
-      retry,
+      ...buttons,
     ),
   );
-  retry.addEventListener("click", onRetry, { once: true });
   root.append(overlay);
-  retry.focus();
+  buttons[0]?.focus();
   return () => {
     overlay.remove();
   };

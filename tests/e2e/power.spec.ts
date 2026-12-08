@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { startCampaign } from "./campaign.ts";
 
 const startEngagement = async (page: Page): Promise<void> => {
   await page.goto("/?scenario=e2e-drones&seed=1");
-  await page.getByRole("button", { name: "Start campaign" }).click();
+  await startCampaign(page);
   await expect(page.getByTestId("control-room")).toBeVisible();
 };
 
