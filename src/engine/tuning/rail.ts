@@ -25,6 +25,11 @@ export const railTuning = {
   /** Hit chance against a frigate-sized target at point-blank and at `maxRange`. */
   hitChanceNear: 0.9,
   hitChanceFar: 0.2,
+  /**
+   * Hit chance multiplier when an auto battery fires at its own pick (not a player's
+   * assignment): auto saves clicks, careful manual aiming hits harder.
+   */
+  autoHitFactor: 0.75,
   /** Hit chance multiplier by target type (size and agility); unlisted types use 1. */
   targetFactor: { hornet: 0.35, missile: 0.1 } as Partial<Record<EnemyTypeId, number>>,
   /** Heat added to the sink per slug fired, HU. */

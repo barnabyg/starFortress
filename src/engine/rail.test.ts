@@ -8,7 +8,14 @@ import {
   type WaveSpec,
 } from "./index.ts";
 
-const scenario = (...waves: WaveSpec[]): Scenario => ({ id: "rail", name: "Rail", waves });
+/** Manual batteries (fire only where assigned); `auto` for the auto-targeting tests. */
+const scenario = (...waves: WaveSpec[]): Scenario => ({
+  id: "rail",
+  name: "Rail",
+  railMode: "manual",
+  waves,
+});
+const auto = (...waves: WaveSpec[]): Scenario => ({ ...scenario(...waves), railMode: "auto" });
 
 const frigates = (id: string, bearing: number, range = 25_000, count = 1): WaveSpec => ({
   id,
@@ -193,5 +200,134 @@ describe("frigates", () => {
       return salvoTimes(engagement.drainEvents(), "north-1").length;
     };
     expect(run(true)).toBeLessThan(run(false));
+  });
+});
+
+describe("rail batteries on auto", () => {
+  const target = (engagement: Engagement, id: "railFore" | "railAft") =>
+    battery(engagement.snapshot(), id).targetId;
+
+  it("are not the default: a new engagement starts on manual", () => {
+    const engagement = createEngagement({ id: "d", name: "Default", waves: [] }, 1);
+    for (const b of engagement.snapshot().rail.batteries) expect(b.mode).toBe("manual");
+  });
+
+  it("hit their own picks less often than a target the player assigned", () => {
+    const engagement = started(auto(frigates("north", 0)));
+    engagement.advance(0.1);
+    const own = battery(engagement.snapshot(), "railFore");
+    expect(own.targetId).toBe("north-1");
+    const ownChance = own.hitChance;
+    engagement.submit({ type: "assignWeapon", weapon: "railFore", targetId: "north-1" });
+    engagement.advance(0.1);
+    const assigned = battery(engagement.snapshot(), "railFore").hitChance;
+    expect(ownChance).toBeGreaterThan(0);
+    expect(ownChance).toBeCloseTo(assigned * 0.75, 2);
+  });
+
+  it("acquire and destroy a frigate with no player command", () => {
+    const engagement = started(auto(frigates("north", 0)));
+    expect(target(engagement, "railFore")).toBe("north-1");
+    engagement.advance(90);
+    expect(ofType(engagement.drainEvents(), "shipDestroyed")).toEqual([
+      expect.objectContaining({ contactId: "north-1", weapon: "rail" }),
+    ]);
+  });
+
+  it("pick a new target when theirs is destroyed", () => {
+    const engagement = started(auto(frigates("near", 0, 20_000), frigates("far", 10, 30_000)));
+    expect(target(engagement, "railFore")).toBe("near-1");
+    engagement.advance(180);
+    const events = engagement.drainEvents();
+    expect(ofType(events, "shipDestroyed").map((e) => e.contactId)).toEqual(["near-1", "far-1"]);
+    const fired = ofType(events, "railFired").filter((e) => e.battery === "railFore");
+    expect(fired.map((e) => e.targetId)).toContain("far-1");
+  });
+
+  it("only take targets inside their arc and range", () => {
+    const engagement = started(auto(frigates("astern", 180), frigates("distant", 0, 58_000)));
+    holdFire(engagement);
+    engagement.advance(0.1);
+    expect(target(engagement, "railAft")).toBe("astern-1");
+    // The only contact ahead is beyond rail range, and the astern one is outside the fore arc.
+    expect(target(engagement, "railFore")).toBeNull();
+    expect(battery(engagement.snapshot(), "railFore").status).toBe("unassigned");
+  });
+
+  it("drop a target that leaves their arc as the ship turns", () => {
+    const engagement = started(auto(frigates("abeam", 90)));
+    holdFire(engagement);
+    engagement.advance(0.1);
+    expect(target(engagement, "railFore")).toBe("abeam-1");
+    engagement.submit({ type: "setHeading", heading: 220 });
+    engagement.advance(40);
+    expect(target(engagement, "railFore")).toBeNull();
+    expect(target(engagement, "railAft")).toBe("abeam-1");
+  });
+
+  it.each([
+    ["nearest", "drone-1"],
+    ["mostDangerous", "frigate-1"],
+  ] as const)("by the %s rule pick %s", (rule, expected) => {
+    const drone: WaveSpec = { ...frigates("drone", 10, 10_000), enemy: "hornet" };
+    const engagement = createEngagement(auto(drone, frigates("frigate", 350, 30_000)), 1);
+    holdFire(engagement);
+    engagement.submit({ type: "setRailRule", rule });
+    engagement.advance(0.2);
+    expect(engagement.snapshot().rail.rule).toBe(rule);
+    expect(target(engagement, "railFore")).toBe(expected);
+  });
+
+  it("rank the most dangerous by threat tier: a cruiser before a nearer frigate", () => {
+    const cruiser: WaveSpec = { ...frigates("cruiser", 350, 40_000), enemy: "cruiser" };
+    const engagement = createEngagement(auto(frigates("frigate", 10, 20_000), cruiser), 1);
+    holdFire(engagement);
+    engagement.submit({ type: "setRailRule", rule: "mostDangerous" });
+    engagement.advance(0.2);
+    expect(target(engagement, "railFore")).toBe("cruiser-1");
+  });
+
+  it("spread over different targets, doubling up when there is only one", () => {
+    const spread = started(auto(frigates("near", 90, 20_000), frigates("far", 100, 22_000)));
+    expect(target(spread, "railFore")).toBe("near-1");
+    expect(target(spread, "railAft")).toBe("far-1");
+
+    const single = started(auto(frigates("abeam", 90)));
+    expect(target(single, "railFore")).toBe("abeam-1");
+    expect(target(single, "railAft")).toBe("abeam-1");
+  });
+
+  it("keep a player's assignment until that target is gone, then pick their own again", () => {
+    const engagement = started(auto(frigates("near", 0, 20_000), frigates("far", 10, 30_000)));
+    expect(target(engagement, "railFore")).toBe("near-1");
+    engagement.drainEvents();
+    engagement.submit({ type: "assignWeapon", weapon: "railFore", targetId: "far-1" });
+    engagement.advance(1);
+    expect(target(engagement, "railFore")).toBe("far-1");
+    engagement.advance(180);
+    const events = engagement.drainEvents();
+    expect(ofType(events, "shipDestroyed").map((e) => e.contactId)).toEqual(["far-1", "near-1"]);
+    const targets = ofType(events, "railFired")
+      .filter((e) => e.battery === "railFore")
+      .map((e) => e.targetId);
+    expect(targets.indexOf("near-1")).toBeGreaterThan(targets.lastIndexOf("far-1"));
+  });
+
+  it("switch to manual and stop picking targets", () => {
+    const engagement = started(auto(frigates("north", 0)));
+    engagement.submit({ type: "setRailMode", battery: "railFore", mode: "manual" });
+    engagement.submit({ type: "clearWeaponTarget", weapon: "railFore" });
+    engagement.advance(5);
+    expect(battery(engagement.snapshot(), "railFore").mode).toBe("manual");
+    expect(target(engagement, "railFore")).toBeNull();
+  });
+
+  it("leave munitions to PD", () => {
+    const missiles: WaveSpec = { ...frigates("salvo", 0, 20_000, 4), enemy: "missile" };
+    const engagement = started(auto(missiles));
+    engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
+    engagement.advance(3);
+    expect(target(engagement, "railFore")).toBeNull();
+    expect(ofType(engagement.drainEvents(), "railFired")).toEqual([]);
   });
 });

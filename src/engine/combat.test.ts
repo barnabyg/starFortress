@@ -7,7 +7,13 @@ import {
   type WaveSpec,
 } from "./index.ts";
 
-const scenario = (...waves: WaveSpec[]): Scenario => ({ id: "combat", name: "Combat", waves });
+// Rails on manual: these tests are about enemies and PD, not rail auto-fire.
+const scenario = (...waves: WaveSpec[]): Scenario => ({
+  id: "combat",
+  name: "Combat",
+  railMode: "manual",
+  waves,
+});
 
 const salvo = (count: number, range = 20_000, startTime = 0): WaveSpec => ({
   id: "salvo",

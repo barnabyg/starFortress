@@ -83,6 +83,8 @@ All numbers are first-pass tuning values, expressed in abstract **power units (P
 
 Weapons are assigned to contacts by the player; each weapon also has an **auto mode** with a configurable rule (nearest, most dangerous, protect arc). Automation is a tool, not a solution: auto PD will happily spend all its ammunition on drones while a torpedo gets through.
 
+Rail batteries start each engagement on **manual**; switching a battery to **auto** spares the player assigning every target by hand, at a price: an auto battery firing at its own pick hits less often (×0.75) than one firing at a target the player assigned. Each battery can be switched between **manual** and **auto**; the rule (**nearest**, or **most dangerous**: highest threat tier as far as sensors have identified it, else by size class, then nearest) is shared. An auto battery picks a craft inside its arc and range when it has none or its own pick dies, leaves the arc or goes out of range, and prefers a target no other battery is on. Rails leave munitions to PD. A player's assignment overrides auto until that target is gone; **Assign all** points every battery that can bear at the selected contact.
+
 ### 5.5 Drive
 
 - **Main drive:** thrust gives evasion (reduces enemy hit chance) and range control. Costs power and heat.
@@ -177,6 +179,7 @@ See `docs/mockups/control-room.png`. Layout at 16:9:
 - **Bottom: ship schematic.** Compartment map coloured by state (fire, breach, gas, damage), crew counts, DC team tokens you drag between compartments; guarded switches for vent/flood.
 - **Bottom-right: helm.** Heading dial, thrust and drive switch, with the cinematics setting beneath.
 - **Camera feed.** A picture-in-picture inset in the tactical plot's bottom-right corner for minor cut-scenes (§8.3). It appears only while a scene plays, with a red LIVE light, a border flash and a burst of static, so the player notices it without looking away from the plot.
+- **In-game menu.** Esc or the small Menu button at the alert bar's top-right opens it: Resume, Restart engagement (from the condition the ship entered it in) and Abandon to title (saved progress kept), the last two after a confirmation. The simulation pauses while it is open on every difficulty; this is a menu, not the tactical pause. During a full-screen cut-scene Esc only skips the scene.
 
 Aesthetic: physical military hardware, not a flat web dashboard. Dark gunmetal panels, backlit legends, amber and cyan phosphor displays, guarded toggle switches with flip covers, slight CRT bloom. The room's lighting changes with alert condition (red alert washes the frame red; brown-outs flicker the backlights).
 

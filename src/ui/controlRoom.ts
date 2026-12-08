@@ -9,7 +9,10 @@ import "./controlRoom.css";
 
 const AREAS: readonly PanelArea[] = ["alert", "left", "centre", "right", "bottom", "helm"];
 
-/** Lays out every registered panel and feeds them the session's frames. */
+/**
+ * Lays out every registered panel and feeds them the session's frames. Returns a function that
+ * stops the feed and silences the officers' voices.
+ */
 export function mountControlRoom(root: HTMLElement, session: Session): () => void {
   const room = h("main", { class: "room", "data-testid": "control-room" });
   const areas = new Map(
@@ -33,11 +36,15 @@ export function mountControlRoom(root: HTMLElement, session: Session): () => voi
   });
 
   root.replaceChildren(room);
-  return session.onFrame((snapshot, events) => {
+  const unsubscribe = session.onFrame((snapshot, events) => {
     comms.update(snapshot, events);
     if (snapshot.outcome) comms.stop();
     room.dataset.alert = snapshot.alert;
     room.dataset.brownout = String(snapshot.power.brownOut);
     for (const panel of mounted) panel.update(snapshot, events);
   });
+  return () => {
+    unsubscribe();
+    comms.stop();
+  };
 }

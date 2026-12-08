@@ -10,7 +10,10 @@ export async function clock(page: Page): Promise<number> {
 
 /** Wait until the engagement clock reaches `seconds` (simulation time). */
 export async function untilClock(page: Page, seconds: number, timeout = 10_000): Promise<void> {
-  await expect.poll(() => clock(page), { timeout }).toBeGreaterThanOrEqual(seconds);
+  // The clock is blank until a freshly mounted control room draws its first frame.
+  await expect
+    .poll(() => clock(page).catch(() => Number.NEGATIVE_INFINITY), { timeout })
+    .toBeGreaterThanOrEqual(seconds);
 }
 
 /** Wait for the page to render `count` more animation frames (the game loop runs per frame). */

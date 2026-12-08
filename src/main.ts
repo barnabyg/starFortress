@@ -1,5 +1,6 @@
 import { routeVoice } from "./announcer/voice/output.ts";
 import { attachAudio, getMixer, startAudio, volumeSettings } from "./audio/index.ts";
+import { audioTuning } from "./audio/tuning.ts";
 import { mountCutscenes } from "./cutscenes/controller.ts";
 import {
   conditionOf,
@@ -17,6 +18,7 @@ import { testScenarios } from "./scenarios/testScenarios.ts";
 import { mountBriefing, mountCampaignComplete, mountRefit } from "./ui/campaignScreens.ts";
 import { mountControlRoom } from "./ui/controlRoom.ts";
 import { mountEndScreen } from "./ui/endScreen.ts";
+import { mountGameMenu } from "./ui/gameMenu.ts";
 import { mountTacticalPause } from "./ui/tacticalPause.ts";
 import { mountTitleScreen } from "./ui/titleScreen.ts";
 import "./ui/base.css";
@@ -67,6 +69,16 @@ function startSound(): void {
   }
 }
 
+/** Fade out the engagement's ambience (reactor hum, ventilation, PD rattle). */
+function silenceAmbience(): void {
+  getMixer()?.setAmbience({
+    humPitch: audioTuning.hum.basePitch,
+    humLevel: 0,
+    ventilation: 0,
+    pdFiring: false,
+  });
+}
+
 function title(): void {
   const saved = store.load();
   const resumable = saved && engagements[saved.next] ? saved : null;
@@ -114,7 +126,7 @@ function play(progress: CampaignProgress): void {
   const level = difficulty.get();
   const scenario = engagementScenario(engagement.scenario, progress.condition, level);
   const session = createSession(scenario, (seed + progress.next) >>> 0);
-  mountControlRoom(app, session);
+  const stopRoom = mountControlRoom(app, session);
   const stopCutscenes = mountCutscenes(app, session, undefined, {
     holdFullScreen,
     onFeedLive: () => {
@@ -122,14 +134,24 @@ function play(progress: CampaignProgress): void {
     },
   });
   const stopPause = tacticalPauseAllowed(level) ? mountTacticalPause(app, session) : undefined;
-  attachAudio(session);
+  const detachAudio = attachAudio(session);
+  const stopMenu = mountGameMenu(app, session, {
+    // Restart replays the engagement from the condition the ship entered it in, like Retry.
+    onRestart: () => {
+      teardown();
+      play(progress);
+    },
+    // Saved progress is kept, so the title screen offers Continue campaign.
+    onAbandon: () => {
+      teardown();
+      silenceAmbience();
+      title();
+    },
+  });
   const stopWatching = session.onFrame((snapshot) => {
     const outcome = snapshot.outcome;
     if (!outcome) return;
-    stopWatching();
-    session.stop();
-    stopCutscenes();
-    stopPause?.();
+    teardown();
     if (outcome.result === "lost") {
       // Retry replays the engagement from the condition the ship entered it in.
       mountEndScreen(app, outcome, [
@@ -166,6 +188,16 @@ function play(progress: CampaignProgress): void {
       },
     ]);
   });
+  /** Stop the engagement and everything it drives; the control room stays on screen, frozen. */
+  function teardown(): void {
+    stopWatching();
+    session.stop();
+    stopMenu();
+    stopCutscenes();
+    stopPause?.();
+    detachAudio();
+    stopRoom();
+  }
   session.start();
 }
 

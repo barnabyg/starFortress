@@ -161,6 +161,7 @@ describe("radiators under fire", () => {
         id: "fire",
         name: "Fire",
         radiatorsExtended: extended,
+        railMode: "manual",
         startingHull: 1_000,
         waves: [{ id: "w", enemy: "hornet", count: 4, bearing: 90, range: 3_000, startTime: 0 }],
       },

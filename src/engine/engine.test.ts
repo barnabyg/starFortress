@@ -6,6 +6,8 @@ import { threats } from "./systems/threats.ts";
 const droneWave: Scenario = {
   id: "test-drones",
   name: "Test drones",
+  // Rails on manual so they do not shoot the drones these tests watch.
+  railMode: "manual",
   waves: [{ id: "w1", enemy: "hornet", count: 3, bearing: 90, range: 30_000, startTime: 5 }],
 };
 

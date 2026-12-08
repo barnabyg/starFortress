@@ -58,6 +58,25 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
     ],
   },
   /**
+   * Two frigates close abeam to starboard, where both rail batteries bear: auto rails split
+   * them and kill both with no player input; or Assign all puts both on one.
+   */
+  "e2e-frigates": {
+    id: "e2e-frigates",
+    name: "Engagement 01",
+    waves: [
+      {
+        id: "t-frigates",
+        enemy: "frigate",
+        count: 2,
+        bearing: 90,
+        range: 12_000,
+        startTime: 0.2,
+        spread: 10,
+      },
+    ],
+  },
+  /**
    * A cruiser off the starboard bow beaming the starboard arc, capacitors full: rotate onto
    * it and kill it with the lance.
    */
@@ -98,8 +117,9 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
     id: "e2e-sensors",
     name: "Engagement 01",
     sensorDamage: 0.8,
-    // PD off so neither drone is shot down before both are identified.
+    // PD off and rails on manual so neither drone is shot down before both are identified.
     pdAmmo: 0,
+    railMode: "manual",
     waves: [
       {
         id: "t-w1",
