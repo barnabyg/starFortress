@@ -76,6 +76,10 @@ declare module "../model.ts" {
   interface Scenario {
     /** Fires burning when the engagement starts: compartment -> intensity (0 to 1). */
     startingFires?: Partial<Record<CompartmentId, number>>;
+    /** Carried-over compartment damage (0 to 1) and surviving crew. */
+    startingCompartments?: Partial<Record<CompartmentId, { damage?: number; crew?: number }>>;
+    /** Carried-over DC team strength: members left per team (0 = team lost). */
+    startingDcTeams?: Partial<Record<DcTeamId, number>>;
   }
   interface DomainEventMap {
     fireStarted: { compartment: CompartmentId; cause: FireCause };
@@ -418,12 +422,14 @@ export const damageControl: System = {
   init(world, scenario) {
     const state = {} as Record<CompartmentId, CompartmentState>;
     for (const id of compartmentIds) {
-      const crew = compartments[id].crew;
+      const crewMax = compartments[id].crew;
+      const carried = scenario.startingCompartments?.[id];
+      const sensorDamage = id === "sensors" ? (scenario.sensorDamage ?? 0) : 0;
       state[id] = {
         id,
-        crew,
-        crewMax: crew,
-        damage: id === "sensors" ? clamp(scenario.sensorDamage ?? 0, 0, 1) : 0,
+        crew: Math.round(clamp(carried?.crew ?? crewMax, 0, crewMax)),
+        crewMax,
+        damage: clamp(Math.max(carried?.damage ?? 0, sensorDamage), 0, 1),
         fire: clamp(scenario.startingFires?.[id] ?? 0, 0, 1),
         vented: false,
         sealed: false,
@@ -432,15 +438,20 @@ export const damageControl: System = {
         casualtyDebt: 0,
       };
     }
-    const teams = dcTeamIds.map((id): DcTeam => ({
-      id,
-      members: t.teamSize,
-      size: t.teamSize,
-      location: dcTeamStations[id],
-      destination: null,
-      arrivesAt: null,
-      status: "idle",
-    }));
+    const teams = dcTeamIds.map((id): DcTeam => {
+      const members = Math.round(
+        clamp(scenario.startingDcTeams?.[id] ?? t.teamSize, 0, t.teamSize),
+      );
+      return {
+        id,
+        members,
+        size: t.teamSize,
+        location: dcTeamStations[id],
+        destination: null,
+        arrivesAt: null,
+        status: members > 0 ? "idle" : "lost",
+      };
+    });
     world.damageControl = {
       compartments: state,
       teams,
@@ -453,7 +464,10 @@ export const damageControl: System = {
     const max =
       compartmentIds.reduce((sum, id) => sum + compartments[id].crew, 0) +
       teams.length * t.teamSize;
-    world.crew = { total: max, max, atmosphere: 1, effectiveness: 1 };
+    const total =
+      compartmentIds.reduce((sum, id) => sum + state[id].crew, 0) +
+      teams.reduce((sum, team) => sum + team.members, 0);
+    world.crew = { total, max, atmosphere: 1, effectiveness: total / max };
   },
 
   command(command, ctx) {

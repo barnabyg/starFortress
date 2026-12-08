@@ -15,6 +15,8 @@ declare module "../model.ts" {
   interface Scenario {
     /** Hull integrity at the start; defaults to `combatTuning.startingHull`. */
     startingHull?: number;
+    /** Hull maximum, for carried-over damage; defaults to `startingHull` (or the tuning value). */
+    hullMax?: number;
   }
   interface DomainEventMap {
     /** An enemy hit landed. `damage` is the hull integrity it took after every resolution stage. */
@@ -28,8 +30,9 @@ export const hull: System = {
 
   init(world, scenario) {
     initCombat(world);
-    const max = scenario.startingHull ?? combatTuning.startingHull;
-    world.hull = { integrity: max, max };
+    const integrity = scenario.startingHull ?? combatTuning.startingHull;
+    const max = Math.max(scenario.hullMax ?? integrity, integrity);
+    world.hull = { integrity, max };
   },
 
   tick({ world, emit }) {

@@ -47,8 +47,11 @@ declare module "../model.ts" {
     rail: RailState;
   }
   interface Scenario {
-    /** Slugs per battery at the start; defaults to `railTuning.slugsPerBattery`. */
-    railSlugs?: number;
+    /**
+     * Slugs at the start: one number for every battery, or per battery (carried-over ammunition);
+     * defaults to `railTuning.slugsPerBattery`.
+     */
+    railSlugs?: number | Partial<Record<RailBatteryId, number>>;
   }
   interface DomainEventMap {
     /** A battery fired a volley: `slugs` fired, `hits` that struck. */
@@ -92,10 +95,12 @@ export const rail: System = {
   id: "rail",
 
   init(world, scenario) {
-    const slugs = scenario.railSlugs ?? railTuning.slugsPerBattery;
+    const start = scenario.railSlugs;
     world.rail = {
       batteries: railBatteryIds.map((id) => {
         const spec = railTuning.batteries[id];
+        const slugs =
+          (typeof start === "number" ? start : start?.[id]) ?? railTuning.slugsPerBattery;
         return {
           id,
           label: spec.label,
