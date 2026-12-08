@@ -146,3 +146,35 @@ test("Esc during a full-screen cut-scene only skips the scene", async ({ page })
   await expect(scene).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Paused" })).toHaveCount(0);
 });
+
+test("the menu suspends sound while open and resumes it on close", async ({ page }) => {
+  // Record every AudioContext the page creates, so the test can read their state.
+  await page.addInitScript(() => {
+    const Original = window.AudioContext;
+    const contexts: AudioContext[] = [];
+    (window as unknown as { __audioContexts: AudioContext[] }).__audioContexts = contexts;
+    window.AudioContext = class extends Original {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        contexts.push(this);
+      }
+    };
+  });
+  const states = (): Promise<string[]> =>
+    page.evaluate(() =>
+      (window as unknown as { __audioContexts: AudioContext[] }).__audioContexts.map(
+        (context) => context.state,
+      ),
+    );
+  await page.goto("/?scenario=e2e-drones&seed=1");
+  await startCampaign(page);
+  await expect.poll(states).toEqual(["running"]);
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Paused" })).toBeVisible();
+  await expect.poll(states).toEqual(["suspended"]);
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Paused" })).toBeHidden();
+  await expect.poll(states).toEqual(["running"]);
+});

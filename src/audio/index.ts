@@ -5,6 +5,7 @@
  * - `attachAudio(session)` per engagement: plays ambience and event sounds from its frames.
  * - `getMixer()?.voiceInput` is where voice playback connects; it goes through the voice bus.
  * - `volumeSettings()` reads and changes the persisted per-bus volumes.
+ * - `setAudioSuspended(true)` silences everything while the in-game menu is open.
  */
 import type { Session } from "../game/session.ts";
 import { listenForControlSounds } from "./controlSounds.ts";
@@ -51,6 +52,20 @@ export function startAudio(options: { muted?: boolean } = {}): Mixer | null {
   void created.context.resume();
   mixer = created;
   return mixer;
+}
+
+/**
+ * Silence all sound, or bring it back. Suspending freezes the audio graph, so ambience and a
+ * voice clip mid-line carry on from where they stopped on resume. Speech-synthesis lines can't
+ * be frozen reliably, so the current one is cut.
+ */
+export function setAudioSuspended(suspended: boolean): void {
+  if (suspended) {
+    if ("speechSynthesis" in globalThis) globalThis.speechSynthesis.cancel();
+    void mixer?.context.suspend();
+  } else {
+    void mixer?.context.resume();
+  }
 }
 
 /** Play ambience and event sounds for one engagement. Returns a detach. */
