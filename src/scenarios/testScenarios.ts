@@ -55,4 +55,12 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /** Engineering already burning and no enemies: damage-control flows. */
+  "e2e-fire": {
+    id: "e2e-fire",
+    name: "Engagement 01",
+    radiatorsExtended: true,
+    startingFires: { engineering: 0.5 },
+    waves: [],
+  },
 };
