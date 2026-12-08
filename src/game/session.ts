@@ -13,7 +13,11 @@ export type FrameListener = (snapshot: Snapshot, events: readonly DomainEvent[])
 export interface Session {
   readonly scenario: Scenario;
   submit(command: PlayerCommand): void;
+  /** Simulation speed set by presentation (cut-scene slow motion); a pause overrides it. */
   setTimeScale(scale: number): void;
+  /** Tactical pause: stops simulated time whatever the time scale, until unpaused. */
+  setPaused(paused: boolean): void;
+  readonly paused: boolean;
   /** Subscribe a presentation consumer (UI, announcer, cut-scene director, audio). */
   onFrame(listener: FrameListener): () => void;
   start(): void;
@@ -33,6 +37,13 @@ export function createSession(scenario: Scenario, seed: number): Session {
   let frame = 0;
   let running = false;
   let last: number | undefined;
+  let timeScale = 1;
+  let paused = false;
+  // The pause is kept apart from the time scale so a cut-scene ending (which restores scale 1)
+  // never unpauses the game.
+  const applyScale = (): void => {
+    engagement.setTimeScale(paused ? 0 : timeScale);
+  };
 
   const publish = (): void => {
     const snapshot = engagement.snapshot();
@@ -55,7 +66,15 @@ export function createSession(scenario: Scenario, seed: number): Session {
       engagement.submit(command);
     },
     setTimeScale: (scale) => {
-      engagement.setTimeScale(scale);
+      timeScale = scale;
+      applyScale();
+    },
+    setPaused: (value) => {
+      paused = value;
+      applyScale();
+    },
+    get paused() {
+      return paused;
     },
     onFrame(listener) {
       listeners.add(listener);
