@@ -3,7 +3,7 @@
  * fragment IDs. Every fragment the announcer emits is chosen here; fallbacks keep unknown kinds
  * and compartments speakable, and `manifest.test.ts` checks the manifest covers them all.
  */
-import { normaliseDegrees, type Arc, type SizeClass } from "../engine/index.ts";
+import { normaliseDegrees, type Arc, type CompartmentId, type SizeClass } from "../engine/index.ts";
 import { isFragmentId, type FragmentId } from "./manifest.ts";
 
 /** Eight 45° sectors, clockwise from dead ahead; sector edges sit half-way between points. */
@@ -58,10 +58,47 @@ export function locationFragment(arc: Arc): FragmentId {
   return LOCATIONS[arc];
 }
 
-/** Compartment by its damage-control ID (e.g. `engineering`, `pd-1`). */
+/** Spoken names for the engine's compartment IDs (`data/compartments.ts`). */
+const COMPARTMENTS: Readonly<Record<CompartmentId, FragmentId>> = {
+  bridge: "compartment.bridge",
+  sensors: "compartment.sensors",
+  forwardBattery: "compartment.forward-battery",
+  pdForward: "compartment.pd-1",
+  shieldGenBow: "compartment.shield-bow",
+  shieldGenStarboard: "compartment.shield-starboard",
+  shieldGenPort: "compartment.shield-port",
+  hangar: "compartment.hangar",
+  crewDeckA: "compartment.crew-decks",
+  crewDeckB: "compartment.crew-decks",
+  lifeSupport: "compartment.life-support",
+  reactor: "compartment.reactor",
+  engineering: "compartment.engineering",
+  aftBattery: "compartment.aft-battery",
+  pdAft: "compartment.pd-2",
+  shieldGenStern: "compartment.shield-stern",
+};
+
+/**
+ * Compartment by its engine ID (e.g. `forwardBattery`) or its fragment name (e.g. `pd-1`).
+ * Unknown IDs are "an unmarked compartment".
+ */
 export function compartmentFragment(compartmentId: string): FragmentId {
+  if (Object.hasOwn(COMPARTMENTS, compartmentId)) {
+    return COMPARTMENTS[compartmentId as CompartmentId];
+  }
   const id = `compartment.${compartmentId}`;
   return isFragmentId(id) ? id : "compartment.unknown";
+}
+
+/** "the rail guns", "the rail guns and the lance", "a, b and c". */
+export function systemListFragments(systems: readonly string[]): FragmentId[] {
+  const names = systems.map((system): FragmentId => {
+    const id = `system.${system}`;
+    return isFragmentId(id) ? id : "system.unknown";
+  });
+  const last = names.pop();
+  if (last === undefined) return [];
+  return names.length === 0 ? [last] : [...names, "conjunction.and", last];
 }
 
 /** Hull-integrity thresholds Damage Control reports, highest first, in percent. */

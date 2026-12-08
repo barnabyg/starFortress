@@ -24,6 +24,7 @@ import {
   locationFragment,
   sizeFragment,
   subjectFragment,
+  systemListFragments,
   type HullThreshold,
 } from "./vocabulary.ts";
 
@@ -62,6 +63,20 @@ export const damageControl = {
     return {
       speaker: "damageControl",
       fragments: ["dc.fire", compartmentFragment(compartmentId), "address.captain"],
+      priority: "urgent",
+    };
+  },
+  /** "Cannot vent the forward battery, the rail guns still running, Captain." */
+  ventRefused(compartmentId: string, running: readonly string[]): LineDraft {
+    return {
+      speaker: "damageControl",
+      fragments: [
+        "dc.cannot-vent",
+        compartmentFragment(compartmentId),
+        ...systemListFragments(running),
+        "state.still-running",
+        "address.captain",
+      ],
       priority: "urgent",
     };
   },
@@ -208,6 +223,13 @@ const rules: Rules = {
   fireStarted(events) {
     return groupBy(events, (e) => e.compartment).map((group) =>
       damageControl.fire(group[0]?.compartment ?? ""),
+    );
+  },
+
+  /** "Cannot vent engineering, the drive still running, Captain." Once per compartment. */
+  ventRefused(events) {
+    return groupBy(events, (e) => e.compartment).map((group) =>
+      damageControl.ventRefused(group[0]?.compartment ?? "", group[0]?.running ?? []),
     );
   },
 };

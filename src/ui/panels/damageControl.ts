@@ -88,6 +88,9 @@ function statusLine(room: CompartmentView): string {
   return room.sealed ? "SEALED" : "";
 }
 
+/** How long a refused vent stays on the panel, simulation seconds. */
+const REFUSAL_SECONDS = 6;
+
 function formatEta(seconds: number): string {
   const whole = Math.max(0, Math.ceil(seconds));
   return `${String(Math.floor(whole / 60))}:${String(whole % 60).padStart(2, "0")}`;
@@ -130,6 +133,12 @@ export const damageControlPanel: PanelDefinition = {
     let armedTeam: DcTeamId | null = null;
     let dragging: DcTeamId | null = null;
     let latest: Snapshot | null = null;
+    /** The last refused vent, shown while its compartment stays selected. */
+    let refusal: {
+      compartment: CompartmentId;
+      running: readonly CompartmentSystemId[];
+      at: number;
+    } | null = null;
 
     const dispatch = (team: DcTeamId, compartment: CompartmentId): void => {
       ctx.submit({ type: "moveDcTeam", team, compartment });
@@ -293,6 +302,11 @@ export const damageControlPanel: PanelDefinition = {
 
     const selectedName = h("div", { class: "dc-selected mono", "data-testid": "dc-selected" });
     const requirement = h("div", { class: "dc-requirement mono", "data-testid": "dc-vent-req" });
+    const refused = h("div", {
+      class: "dc-refused mono",
+      role: "status",
+      "data-testid": "dc-vent-refused",
+    });
     const vent = guardedSwitch({
       label: "VENT",
       onThrow: () => {
@@ -317,7 +331,7 @@ export const damageControlPanel: PanelDefinition = {
         "div",
         { class: "dc-controls" },
         teamList,
-        h("div", { class: "dc-target" }, selectedName, requirement),
+        h("div", { class: "dc-target" }, selectedName, requirement, refused),
         h("div", { class: "dc-switch" }, vent.element, h("span", { class: "label" }, "Vent")),
         h("div", { class: "dc-switch" }, seal.element, sealState),
       ),
@@ -390,14 +404,30 @@ export const damageControlPanel: PanelDefinition = {
           : `Requires ${spec.systems.map((system) => systemLabels[system]).join(", ")} OFFLINE ${running.length === 0 ? "✓" : "✗"}`,
       );
       requirement.classList.toggle("ready", running.length === 0);
+      const showRefusal =
+        refusal !== null &&
+        refusal.compartment === selected &&
+        snapshot.time - refusal.at < REFUSAL_SECONDS &&
+        !room.vented;
+      setText(
+        refused,
+        showRefusal && refusal
+          ? `VENT REFUSED · ${refusal.running.map((system) => systemLabels[system]).join(", ")} RUNNING`
+          : "",
+      );
       vent.setAvailable(!room.vented);
       setText(sealState, room.vented ? "Open (repress.)" : room.sealed ? "Doors sealed" : "Seal");
     }
 
     return {
       element,
-      update(snapshot) {
+      update(snapshot, events) {
         latest = snapshot;
+        for (const event of events) {
+          if (event.type === "ventRefused") {
+            refusal = { compartment: event.compartment, running: event.running, at: event.time };
+          }
+        }
         render();
       },
     };

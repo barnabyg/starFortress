@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { enemyTypes, type Arc, type DomainEvent } from "../engine/index.ts";
+import {
+  busSystemIds,
+  compartmentIds,
+  compartments as compartmentSpecs,
+  enemyTypes,
+  type Arc,
+  type DomainEvent,
+} from "../engine/index.ts";
 import { createAnnouncer, damageControl, type LineDraft } from "./announcer.ts";
 import { isFragmentId, voiceManifest, type FragmentEntry } from "./manifest.ts";
 import { contact, detected, identified, kind, snapshot } from "./testing.ts";
@@ -81,6 +88,11 @@ function everythingTheAnnouncerCanSay(): Pick<LineDraft, "speaker" | "fragments"
   for (const compartment of [...compartments, "not-a-compartment"]) {
     lines.push(damageControl.fire(compartment));
   }
+  for (const compartment of compartmentIds) {
+    lines.push(damageControl.fire(compartment));
+    lines.push(damageControl.ventRefused(compartment, compartmentSpecs[compartment].systems));
+  }
+  lines.push(damageControl.ventRefused("engineering", [...busSystemIds, "reactor", "unknown"]));
   return lines;
 }
 

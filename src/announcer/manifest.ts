@@ -16,10 +16,19 @@ export type Urgency = "calm" | "urgent";
 /**
  * Where a fragment sits in the phrase grammar `[subject] [bearing] [state] [address]`.
  * `location` and `compartment` are the Damage Control equivalents of a bearing; `size` is the
- * state of a contact not yet identified.
+ * state of a contact not yet identified. `system` names ship systems in a list, joined by a
+ * `conjunction` before the last one.
  */
 export type Slot =
-  "subject" | "bearing" | "location" | "compartment" | "size" | "state" | "address";
+  | "subject"
+  | "bearing"
+  | "location"
+  | "compartment"
+  | "system"
+  | "conjunction"
+  | "size"
+  | "state"
+  | "address";
 
 export interface FragmentEntry {
   readonly slot: Slot;
@@ -79,6 +88,24 @@ export const voiceManifest = {
   "dc.hit": fragment("subject", "we're hit", DC),
   "dc.hull": fragment("subject", "hull integrity at", DC),
   "dc.fire": fragment("subject", "fire in", DC),
+  "dc.cannot-vent": fragment("subject", "cannot vent", DC),
+
+  // Ship systems, by bus line (and the reactor): what stops a compartment being vented.
+  "system.shieldBow": fragment("system", "the bow shields", DC),
+  "system.shieldStarboard": fragment("system", "the starboard shields", DC),
+  "system.shieldPort": fragment("system", "the port shields", DC),
+  "system.shieldStern": fragment("system", "the stern shields", DC),
+  "system.pd": fragment("system", "point defence", DC),
+  "system.rail": fragment("system", "the rail guns", DC),
+  "system.lance": fragment("system", "the lance", DC),
+  "system.drive": fragment("system", "the drive", DC),
+  "system.sensors": fragment("system", "sensors", DC),
+  "system.lifeSupport": fragment("system", "life support", DC),
+  "system.damageControl": fragment("system", "damage-control gear", DC),
+  "system.reactor": fragment("system", "the reactor", DC),
+  "system.unknown": fragment("system", "a system", DC),
+  "conjunction.and": fragment("conjunction", "and", DC),
+  "state.still-running": fragment("state", "still running", DC),
 
   // Where a hit landed, by shield arc.
   "location.bow": fragment("location", "bow", DC),
@@ -126,6 +153,8 @@ const SEPARATOR: Readonly<Record<Slot, string>> = {
   subject: " ",
   bearing: " ",
   compartment: " ",
+  system: ", ",
+  conjunction: " ",
   state: " ",
   location: ", ",
   size: ", ",
@@ -137,7 +166,12 @@ export function lineText(fragments: readonly FragmentId[]): string {
   const text = fragments
     .map((id, index) => {
       const entry: FragmentEntry = voiceManifest[id];
-      return index === 0 ? entry.text : `${SEPARATOR[entry.slot]}${entry.text}`;
+      if (index === 0) return entry.text;
+      const previous = fragments[index - 1];
+      // "the rail guns and the lance": just a space after a conjunction.
+      const afterConjunction =
+        previous !== undefined && voiceManifest[previous].slot === "conjunction";
+      return `${afterConjunction ? " " : SEPARATOR[entry.slot]}${entry.text}`;
     })
     .join("");
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;

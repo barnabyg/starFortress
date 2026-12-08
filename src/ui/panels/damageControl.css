@@ -196,6 +196,11 @@
   color: #a04038;
 }
 
+.dc-panel .dc-refused {
+  min-height: 1.2em;
+  color: #e0503a;
+}
+
 .dc-panel .dc-requirement.ready {
   color: var(--green);
 }
