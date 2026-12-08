@@ -1,0 +1,104 @@
+/* Full-screen cut-scene: 2.39:1 letterbox with caption above and subtitle below. */
+.cutscene {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-rows: minmax(48px, 1fr) auto minmax(96px, 1fr);
+  background: #000;
+  cursor: pointer;
+  animation: cutscene-in 0.25s ease-out;
+}
+
+.cutscene[hidden] {
+  display: none;
+}
+
+@keyframes cutscene-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.cutscene-bar {
+  display: flex;
+  flex-direction: column;
+  padding: 0 3.2vw;
+}
+
+.cutscene-top {
+  justify-content: flex-end;
+  padding-bottom: 12px;
+}
+
+.cutscene-bottom {
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 14px;
+  gap: 6px;
+}
+
+.cutscene-caption {
+  font-size: 13px;
+  color: #6f7680;
+  letter-spacing: 0.08em;
+}
+
+.cutscene-stage {
+  width: 100vw;
+  max-height: calc(100vh - 144px);
+  aspect-ratio: 2.39;
+  margin: 0 auto;
+  background: radial-gradient(ellipse at 50% 50%, #07090d 0%, #000 70%);
+}
+
+.cutscene-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cutscene-speaker {
+  color: var(--cyan);
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  text-shadow: 0 0 8px rgba(79, 227, 255, 0.6);
+}
+
+.cutscene-subtitle {
+  color: #f2f2f2;
+  font-size: clamp(16px, 2vw, 30px);
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.cutscene-skip {
+  margin-top: auto;
+  padding-bottom: 12px;
+  opacity: 0.6;
+}
+
+/* Camera-feed monitor content, drawn into the feed panel's screen. */
+.feed-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.feed-caption {
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  font-size: 10px;
+  color: var(--amber);
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 6px rgba(255, 180, 60, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cutscene {
+    animation: none;
+  }
+}
