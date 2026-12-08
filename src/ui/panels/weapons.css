@@ -1,4 +1,6 @@
-.weapons {
+/* `.panel.weapons`, not `.weapons`: base.css's `.panel { overflow: hidden }` loads later and
+   would win a same-specificity tie, clipping the PD card. */
+.panel.weapons {
   display: flex;
   flex-direction: column;
   gap: 6px;
