@@ -178,13 +178,97 @@ export interface CampaignStore {
   clear(): void;
 }
 
+/** The save format this build writes. Bump it and add a migration when the format changes. */
 const SAVE_VERSION = 1;
 export const CAMPAIGN_STORAGE_KEY = "starFortress.campaign";
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
+type SaveData = Record<string, unknown>;
 
-function parse(text: string | null): CampaignProgress | null {
+/**
+ * Save migrations: `migrations[n]` turns a version-n save into version n + 1. A save is
+ * migrated step by step up to the current version, then validated, so old campaigns keep
+ * loading. Version 1 is the only version so far: there are none yet.
+ */
+export const saveMigrations: Readonly<Record<number, (save: SaveData) => SaveData>> = {};
+
+const isRecord = (value: unknown): value is SaveData =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const finite = (value: unknown, fallback: number): number =>
+  typeof value === "number" && Number.isFinite(value) ? value : fallback;
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(max, Math.max(min, value));
+
+/**
+ * A current-version condition from saved data: every key the engine needs is present and in
+ * range; anything missing or malformed is taken from a fresh ship.
+ */
+function validCondition(saved: unknown): ShipCondition {
+  const fresh = freshCondition();
+  const data = isRecord(saved) ? saved : {};
+  const hullMax = Math.max(1, finite(data.hullMax, fresh.hullMax));
+  const pdAmmoCapacity = Math.max(0, finite(data.pdAmmoCapacity, fresh.pdAmmoCapacity));
+  const railSlugCapacity = Math.max(0, finite(data.railSlugCapacity, fresh.railSlugCapacity));
+  const dcTeamSize = Math.max(1, finite(data.dcTeamSize, fresh.dcTeamSize));
+
+  const savedSlugs = isRecord(data.railSlugs) ? data.railSlugs : {};
+  const railSlugs = {} as ShipCondition["railSlugs"];
+  for (const id of railBatteryIds) {
+    railSlugs[id] = clamp(finite(savedSlugs[id], fresh.railSlugs[id]), 0, railSlugCapacity);
+  }
+
+  const savedRooms = isRecord(data.compartments) ? data.compartments : {};
+  const compartments = {} as ShipCondition["compartments"];
+  for (const id of compartmentIds) {
+    const base = fresh.compartments[id];
+    const room = savedRooms[id];
+    if (!isRecord(room)) {
+      compartments[id] = { ...base };
+      continue;
+    }
+    // crewMax is ship data, not progress: the current ship's complement wins.
+    compartments[id] = {
+      damage: clamp(finite(room.damage, base.damage), 0, 1),
+      crew: clamp(Math.round(finite(room.crew, base.crew)), 0, base.crewMax),
+      crewMax: base.crewMax,
+    };
+  }
+
+  const savedTeams = isRecord(data.dcTeams) ? data.dcTeams : {};
+  const dcTeams = {} as ShipCondition["dcTeams"];
+  for (const id of dcTeamIds) {
+    dcTeams[id] = clamp(Math.round(finite(savedTeams[id], fresh.dcTeams[id])), 0, dcTeamSize);
+  }
+
+  return {
+    hull: clamp(finite(data.hull, fresh.hull), 0, hullMax),
+    hullMax,
+    pdAmmo: clamp(finite(data.pdAmmo, fresh.pdAmmo), 0, pdAmmoCapacity),
+    pdAmmoCapacity,
+    railSlugs,
+    railSlugCapacity,
+    compartments,
+    dcTeams,
+    dcTeamSize,
+  };
+}
+
+export interface SaveFormat {
+  /** The version this build reads and writes. */
+  version: number;
+  migrations: Readonly<Record<number, (save: SaveData) => SaveData>>;
+}
+
+/**
+ * Reads a saved campaign: older versions are migrated forward, then the data is validated and
+ * completed. Null for no save, unreadable JSON, a version this build can't migrate (e.g. one
+ * from a newer build), or no valid `next`.
+ */
+export function parseCampaignSave(
+  text: string | null,
+  format: SaveFormat = { version: SAVE_VERSION, migrations: saveMigrations },
+): CampaignProgress | null {
   if (text === null) return null;
   let data: unknown;
   try {
@@ -192,18 +276,26 @@ function parse(text: string | null): CampaignProgress | null {
   } catch {
     return null;
   }
-  if (!isRecord(data) || data.version !== SAVE_VERSION) return null;
-  const { next, condition } = data;
+  if (!isRecord(data)) return null;
+  let version = data.version;
+  if (typeof version !== "number" || !Number.isInteger(version) || version < 1) return null;
+  if (version > format.version) return null;
+  let save: SaveData = data;
+  while (version < format.version) {
+    const migrate = format.migrations[version];
+    if (!migrate) return null;
+    save = migrate(save);
+    version += 1;
+  }
+  const { next } = save;
   if (typeof next !== "number" || !Number.isInteger(next) || next < 0) return null;
-  if (!isRecord(condition) || typeof condition.hull !== "number") return null;
-  if (!isRecord(condition.compartments) || !isRecord(condition.railSlugs)) return null;
-  if (!isRecord(condition.dcTeams)) return null;
-  return { next, condition: condition as unknown as ShipCondition };
+  return { next, condition: validCondition(save.condition) };
 }
 
 /**
  * Campaign progress in local storage (format version 1: `{ version, next, condition }`).
- * Saves that are missing, corrupt or from another version load as null (start afresh).
+ * Older versions are migrated and partial saves completed (`parseCampaignSave`); saves that
+ * are missing, corrupt or from a newer build load as null (start afresh).
  */
 export function createCampaignStore(
   storage: ProgressStorage | undefined,
@@ -212,7 +304,7 @@ export function createCampaignStore(
   return {
     load() {
       try {
-        return parse(storage?.getItem(key) ?? null);
+        return parseCampaignSave(storage?.getItem(key) ?? null);
       } catch {
         return null;
       }
