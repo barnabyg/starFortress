@@ -71,5 +71,32 @@ const enemyDestroyed: ShotRule = (event) => {
   };
 };
 
-/** Every shot template's trigger. Add one line per new template (e.g. capital arrival). */
-export const shotRules: readonly ShotRule[] = [pdIntercept, enemyDestroyed];
+/** Three-digit compass bearing, spoken digit by digit: 300 -> "three-zero-zero". */
+const DIGITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "niner"];
+const bearingLabel = (degrees: number): string =>
+  String(Math.round(degrees) % 360).padStart(3, "0");
+const bearingWords = (degrees: number): string =>
+  Array.from({ length: 3 }, (_, i) => DIGITS[Number(bearingLabel(degrees).charAt(i))]).join("-");
+
+/** A capital ship drops out of FTL: always major, and wins over the full-screen limit. */
+const capitalArrival: ShotRule = (event) => {
+  if (event.type !== "jumpArrived") return undefined;
+  const name = enemyTypes[event.kind].name.toLowerCase();
+  return {
+    shot: "capitalArrival",
+    major: true,
+    priority: shotPriority.capitalArrival,
+    entityIds: [event.contactId],
+    subjectKind: event.kind,
+    focus: { ...event.position },
+    time: event.time,
+    caption: `EXT CAM 2 · GRAV WAKE · BRG ${bearingLabel(event.bearing)} · ${(event.range / 1000).toFixed(1)} km · ${clockLabel(event.time)}`,
+    subtitle: {
+      speaker: "Tactical",
+      text: `Grav wake, bearing ${bearingWords(event.bearing)}… Captain, that's a ${name}.`,
+    },
+  };
+};
+
+/** Every shot template's trigger. Add one line per new template. */
+export const shotRules: readonly ShotRule[] = [pdIntercept, enemyDestroyed, capitalArrival];
