@@ -9,6 +9,7 @@ const arc = (over: Partial<ShieldArc> = {}): ShieldArc => ({
   burnedOutUntil: null,
   generatorStress: 0,
   charge: 0.8,
+  drain: 0,
   ...over,
 });
 const powered: BusLine = { allocation: 16, delivered: 16, powered: true };
@@ -21,6 +22,14 @@ describe("arc status line", () => {
     });
     expect(arcStatus("port", arc({ strength: 0.2, target: 0.8 }), powered, 10)).toEqual({
       text: "PORT · 20% ▲",
+      tone: "weak",
+    });
+  });
+
+  it("calls out an enemy beam draining the arc", () => {
+    const drained = arc({ strength: 0.1, target: 0, drain: 12 });
+    expect(arcStatus("starboard", drained, powered, 10)).toEqual({
+      text: "STBD · 10% ▼ · BEAM",
       tone: "weak",
     });
   });

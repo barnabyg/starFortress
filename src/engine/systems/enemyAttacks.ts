@@ -1,6 +1,6 @@
 import { queueHit } from "../combat.ts";
 import { enemyTypes } from "../data/enemies.ts";
-import { polar, range } from "../geometry.ts";
+import { arcOf, polar, range, relativeBearing } from "../geometry.ts";
 import type { Contact } from "../model.ts";
 import type { System } from "../system.ts";
 import { combatTuning } from "../tuning/combat.ts";
@@ -19,7 +19,7 @@ const LAUNCH_SCATTER = 150;
 
 /**
  * Enemy fire. Gun attackers shoot on a cycle while in range; salvo launchers put new munitions
- * in flight on a cycle; impact munitions hit when they reach the hull and are used up. Hits are queued for `hull` (and any stage in between).
+ * in flight on a cycle; beams drain the shield arc facing them and hit it on a cycle; impact munitions hit when they reach the hull and are used up. Hits are queued for `hull` (and any stage in between).
  * Ticks after our weapons, so PD gets its last chance at a missile before it strikes.
  */
 export const enemyAttacks: System = {
@@ -29,6 +29,8 @@ export const enemyAttacks: System = {
     const ship = world.ship.position;
     const spent = new Set<string>();
     const launched: Contact[] = [];
+    // Beams soak shield power afresh each tick; `shields` reads the total this same tick.
+    for (const arc of Object.values(world.shields.arcs)) arc.drain = 0;
     for (const contact of world.contacts) {
       const attack = enemyTypes[contact.kind].attack;
       const distance = range(contact.position, ship);
@@ -47,11 +49,15 @@ export const enemyAttacks: System = {
         delete contact.nextShotAt;
         continue;
       }
+      if (attack.kind === "beam") {
+        const relative = relativeBearing(ship, world.ship.heading, contact.position);
+        world.shields.arcs[arcOf(relative)].drain += attack.drain;
+      }
       // Stagger the first shot so a swarm doesn't fire in lockstep.
       contact.nextShotAt ??= world.time + rng.range(0, attack.interval);
       if (world.time + 1e-9 < contact.nextShotAt) continue;
       contact.nextShotAt += attack.interval;
-      if (attack.kind === "gun") {
+      if (attack.kind === "gun" || attack.kind === "beam") {
         queueHit(world, contact, attack.damage);
         continue;
       }

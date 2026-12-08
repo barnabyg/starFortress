@@ -57,6 +57,26 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /**
+   * A cruiser off the starboard bow beaming the starboard arc, capacitors full: rotate onto
+   * it and kill it with the lance.
+   */
+  "e2e-cruiser": {
+    id: "e2e-cruiser",
+    name: "Engagement 01",
+    lanceCapacitorCharge: 240,
+    waves: [
+      {
+        id: "t-cruiser",
+        enemy: "cruiser",
+        count: 1,
+        bearing: 60,
+        range: 18_000,
+        startTime: 0.2,
+        spread: 0,
+      },
+    ],
+  },
   /** Badly damaged sensors: drones show as unknowns for several seconds before identification. */
   "e2e-sensors": {
     id: "e2e-sensors",

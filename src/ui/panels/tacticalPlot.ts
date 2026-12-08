@@ -18,6 +18,7 @@ import {
 } from "../contactLabels.ts";
 import type { PanelDefinition } from "../panel.ts";
 import { h, s, setText } from "../dom.ts";
+import { helmOverlay } from "../plot/helmOverlay.ts";
 import { shieldBands } from "../plot/shieldBands.ts";
 import "./tacticalPlot.css";
 
@@ -35,6 +36,7 @@ const glyphPaths: Record<Exclude<PlotGlyph, "unknown">, string> = {
   drone: "M0,-16 L16,0 L0,16 L-16,0 Z",
   missile: "M0,-14 L9,10 L0,5 L-9,10 Z",
   frigate: "M-26,-10 L14,-10 L26,0 L14,10 L-26,10 L-18,0 Z",
+  cruiser: "M-30,-12 L28,-12 L36,0 L28,12 L-30,12 L-22,0 Z M-40,-22 L40,-22",
 };
 
 /** Radius of the unknown-contact marker by size class, SVG units. */
@@ -160,6 +162,7 @@ export const tacticalPlot: PanelDefinition = {
     const labelLayer = s("g", { class: "labels" });
     const ship = shipGlyph();
     const bands = shieldBands();
+    const helm = helmOverlay(K);
     const svg = s(
       "svg",
       { viewBox: "-1100 -1100 2200 2200", preserveAspectRatio: "xMidYMid meet" },
@@ -167,6 +170,7 @@ export const tacticalPlot: PanelDefinition = {
       sensorRing,
       pdLayer,
       railLayer,
+      helm.element,
       contactLayer,
       bands.element,
       ship,
@@ -203,6 +207,7 @@ export const tacticalPlot: PanelDefinition = {
         sensorRing.setAttribute("r", (Math.min(sensorRange, PLOT_RANGE * 1.05) * K).toFixed(1));
         setText(sensorLabel, `${Math.round(sensorRange / 1000)} km`);
         bands.update(snapshot.ship.heading, snapshot.shields.arcs);
+        helm.update(snapshot);
 
         const visible = snapshot.contacts.filter((c) => c.detected);
         const seen = new Set<string>();

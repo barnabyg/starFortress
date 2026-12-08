@@ -3,7 +3,9 @@ import { alert } from "./alert.ts";
 import { compartmentHits, damageControl } from "./damageControl.ts";
 import { enemyAttacks } from "./enemyAttacks.ts";
 import { heat, radiatorHits } from "./heat.ts";
+import { evasion, helm } from "./helm.ts";
 import { hull } from "./hull.ts";
+import { lance } from "./lance.ts";
 import { outcome } from "./outcome.ts";
 import { pd } from "./pd.ts";
 import { power } from "./power.ts";
@@ -23,11 +25,14 @@ export const systems: readonly System[] = [
   power,
   heat,
   damageControl,
+  helm,
   threats,
   sensors,
   pd,
   rail,
+  lance,
   enemyAttacks,
+  evasion,
   shields,
   radiatorHits,
   compartmentHits,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DomainEvent } from "../engine/index.ts";
+import { createEngagement, type DomainEvent } from "../engine/index.ts";
 import { createAnnouncer, damageControl } from "./announcer.ts";
 import { lineText } from "./manifest.ts";
 import { contact, detected, identified, snapshot } from "./testing.ts";
@@ -18,6 +18,26 @@ describe("announcer", () => {
       fragments: ["subject.cruiser", "bearing.starboard-bow", "address.captain"],
       text: "Enemy cruiser off the starboard bow, Captain.",
     });
+  });
+
+  it("calls a real cruiser's detection and identification from Tactical", () => {
+    const engagement = createEngagement(
+      {
+        id: "cruiser",
+        name: "Cruiser",
+        waves: [{ id: "k", enemy: "cruiser", count: 1, bearing: 45, range: 40_000, startTime: 0 }],
+      },
+      1,
+    );
+    const announcer = createAnnouncer();
+    const texts: string[] = [];
+    for (let frame = 0; frame < 300; frame++) {
+      engagement.advance(0.1);
+      const lines = announcer.announce(engagement.drainEvents(), engagement.snapshot());
+      texts.push(...lines.filter((l) => l.speaker === "tactical").map((l) => l.text));
+    }
+    expect(texts).toContain("Unknown contact off the starboard bow, large signature, Captain.");
+    expect(texts).toContain("Enemy cruiser off the starboard bow, Captain.");
   });
 
   it("reports a contact sensors can't yet identify as unknown, with its signature size", () => {

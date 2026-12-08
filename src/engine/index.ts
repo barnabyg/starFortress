@@ -88,3 +88,7 @@ export type {
   FireCause,
 } from "./systems/damageControl.ts";
 export { damageControlTuning } from "./tuning/damageControl.ts";
+export { type DriveStatus, type HelmState } from "./systems/helm.ts";
+export { helmTuning } from "./tuning/helm.ts";
+export { type LanceState, type LanceStatus } from "./systems/lance.ts";
+export { lanceTuning } from "./tuning/lance.ts";
