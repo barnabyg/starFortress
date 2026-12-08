@@ -58,3 +58,18 @@
   outline: 2px solid var(--amber);
   outline-offset: 2px;
 }
+
+/* Engaged (e.g. VENTED): the cover stays flipped open and the face is lit. */
+.guarded.engaged .guard-cover {
+  transform: scaleY(0.14) translateY(-40px);
+  filter: grayscale(0.7) brightness(0.6);
+}
+
+.guarded.engaged .guard-switch,
+.guarded.engaged .guard-switch:disabled {
+  border-color: var(--amber);
+  background: linear-gradient(180deg, #ffc45a, #d98a12);
+  color: #1c1004;
+  text-shadow: none;
+  box-shadow: 0 0 12px rgba(255, 180, 60, 0.65);
+}

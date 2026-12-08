@@ -48,7 +48,23 @@
 
 .dc-room .dc-crew {
   text-anchor: start;
+  font-size: 10px;
   fill: #3c6a74;
+}
+
+/* Pressure-door marker, shown alongside fire and damage. */
+.dc-room .dc-doors {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.dc-room[data-doors="sealed"] .dc-doors {
+  fill: var(--amber);
+}
+
+.dc-room[data-doors="vented"] .dc-doors {
+  fill: #8fd0ff;
 }
 
 .dc-room[data-state="damaged"] rect {
@@ -76,7 +92,6 @@
 .dc-room[data-state="fire"] .dc-status {
   fill: var(--orange);
 }
-
 .dc-room[data-state="vented"] rect {
   fill: #020304;
   stroke: var(--dim);
@@ -206,6 +221,9 @@
 
 .dc-panel .dc-refused {
   min-height: 1.2em;
+  max-width: 120px;
+  font-size: 10px;
+  text-align: center;
   color: #e0503a;
 }
 
@@ -222,4 +240,22 @@
 
 .dc-panel .dc-switch .label {
   font-size: 9px;
+}
+
+/* The plate names the compartment the switch acts on. */
+.dc-panel .dc-plate {
+  max-width: 120px;
+  text-align: center;
+  color: var(--text);
+  letter-spacing: 0.1em;
+}
+
+/* Room for faces like REPRESSURISE. */
+.dc-panel .dc-switch .guarded {
+  width: 120px;
+}
+
+.dc-panel .dc-switch .guard-switch {
+  font-size: 11px;
+  letter-spacing: 0.08em;
 }
