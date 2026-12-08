@@ -19,10 +19,15 @@ test("a close PD intercept plays full-screen in slow motion, and a key press ski
   await expect(scene.getByTestId("cutscene-caption")).toContainText("INTERCEPT RANGE");
   await expect(scene.getByTestId("cutscene-subtitle")).toContainText("Splash one");
 
-  // The battle crawls at ~10 % while the scene plays.
+  // The battle crawls at ~10 % while the scene plays. Sample over a short window and
+  // confirm the scene was still up at the end, so a slow runner can't let it finish mid-sample.
   const before = await clock(page);
-  await page.waitForTimeout(1_000);
-  expect((await clock(page)) - before).toBeLessThan(0.5);
+  const realStart = Date.now();
+  await page.waitForTimeout(500);
+  const gameElapsed = (await clock(page)) - before;
+  const realElapsed = (Date.now() - realStart) / 1000;
+  await expect(scene).toBeVisible();
+  expect(gameElapsed / realElapsed).toBeLessThan(0.5);
 
   await page.keyboard.press("Space");
   await expect(scene).toBeHidden();
