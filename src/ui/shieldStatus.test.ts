@@ -26,6 +26,14 @@ describe("arc status line", () => {
     });
   });
 
+  it("calls out an enemy beam draining the arc", () => {
+    const drained = arc({ strength: 0.1, target: 0, drain: 12 });
+    expect(arcStatus("starboard", drained, powered, 10)).toEqual({
+      text: "STBD · 10% ▼ · BEAM",
+      tone: "weak",
+    });
+  });
+
   it("calls out overload, burn-out and loss of power", () => {
     expect(arcStatus("bow", arc({ strength: 1.5, overloadUntil: 12.2 }), powered, 10).text).toBe(
       "BOW · OVERLOAD · 3s",

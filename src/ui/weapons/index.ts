@@ -1,4 +1,5 @@
 import type { WeaponCardDefinition } from "./card.ts";
+import { lanceCard } from "./lanceCard.ts";
 import { pdCard } from "./pdCard.ts";
 import { railCard } from "./railCard.ts";
 
@@ -7,6 +8,7 @@ import { railCard } from "./railCard.ts";
  * per weapon ticket.
  */
 export const weaponCards: readonly WeaponCardDefinition[] = [
+  lanceCard,
   railCard("railFore"),
   railCard("railAft"),
   pdCard,

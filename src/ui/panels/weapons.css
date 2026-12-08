@@ -69,3 +69,28 @@
   opacity: 0.4;
   cursor: default;
 }
+
+.weapons .wcard.lance {
+  border-left-color: #b48cff;
+}
+
+.weapons .wcard.lance .nm {
+  color: #c9a8ff;
+}
+
+.weapons .wcard .rate {
+  display: flex;
+  flex: 2;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+
+.weapons .wcard .rate input {
+  flex: 1;
+  min-width: 0;
+  accent-color: #b48cff;
+}

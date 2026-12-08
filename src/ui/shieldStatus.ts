@@ -35,8 +35,9 @@ export function arcStatus(
   if (line.delivered <= 0) return { text: `${short} · UNPOWERED`, tone: "down" };
   const trend =
     arc.strength < arc.target - 1e-6 ? " ▲" : arc.strength > arc.target + 1e-6 ? " ▼" : "";
+  const beam = arc.drain > 0 ? " · BEAM" : "";
   return {
-    text: `${short} · ${arcPercent(arc)}${trend}`,
+    text: `${short} · ${arcPercent(arc)}${trend}${beam}`,
     tone: arc.strength < WEAK_STRENGTH ? "weak" : "strong",
   };
 }
