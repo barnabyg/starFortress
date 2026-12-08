@@ -69,3 +69,5 @@ export {
 export { shieldTuning } from "./tuning/shields.ts";
 export { addHeat, type HeatState, type RadiatorState } from "./systems/heat.ts";
 export { heatTuning } from "./tuning/heat.ts";
+export { type DriveStatus, type HelmState } from "./systems/helm.ts";
+export { helmTuning } from "./tuning/helm.ts";
