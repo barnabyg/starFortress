@@ -321,6 +321,20 @@ export const damageControlPanel: PanelDefinition = {
       },
     });
     const sealState = h("span", { class: "label" });
+    const evacuate = h(
+      "button",
+      {
+        type: "button",
+        class: "btn dc-evacuate",
+        "aria-pressed": "false",
+        "data-testid": "dc-evacuate",
+      },
+      "Evacuate",
+    );
+    evacuate.addEventListener("click", () => {
+      const evacuating = latest?.damageControl.compartments[selected].evacuating ?? false;
+      ctx.submit({ type: "evacuateCompartment", compartment: selected, evacuate: !evacuating });
+    });
 
     const element = h(
       "section",
@@ -331,7 +345,7 @@ export const damageControlPanel: PanelDefinition = {
         "div",
         { class: "dc-controls" },
         teamList,
-        h("div", { class: "dc-target" }, selectedName, requirement, refused),
+        h("div", { class: "dc-target" }, selectedName, requirement, refused, evacuate),
         h("div", { class: "dc-switch" }, vent.element, h("span", { class: "label" }, "Vent")),
         h("div", { class: "dc-switch" }, seal.element, sealState),
       ),
@@ -394,8 +408,11 @@ export const damageControlPanel: PanelDefinition = {
       const spec = compartments[selected];
       setText(
         selectedName,
-        `${spec.label.toUpperCase()} · ${String(room.crew)} crew inside${room.vented ? " · VENTED" : ""}`,
+        `${spec.label.toUpperCase()} · ${String(room.crew)} crew inside${room.evacuated > 0 ? ` · ${String(room.evacuated)} out` : ""}${room.vented ? " · VENTED" : ""}`,
       );
+      setText(evacuate, room.evacuating ? "Return crew" : "Evacuate");
+      evacuate.setAttribute("aria-pressed", String(room.evacuating));
+      evacuate.toggleAttribute("disabled", room.crewMax <= 0);
       const running = spec.systems.filter((system) => isSystemRunning(snapshot, system));
       setText(
         requirement,

@@ -196,6 +196,14 @@
   color: #a04038;
 }
 
+.dc-panel .dc-evacuate {
+  margin-top: 4px;
+}
+
+.dc-panel .dc-evacuate[aria-pressed="true"] {
+  color: var(--amber);
+}
+
 .dc-panel .dc-refused {
   min-height: 1.2em;
   color: #e0503a;

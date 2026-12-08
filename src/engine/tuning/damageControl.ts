@@ -16,6 +16,10 @@ export const damageControlTuning = {
   /** Per-second chance of a spontaneous fire somewhere aboard with a full heat sink. */
   heatFireRate: 0.02,
 
+  // --- evacuation ---
+  /** Seconds to walk a compartment's full complement out (or back in). */
+  evacuationTime: 10,
+
   // --- fire ---
   /** Intensity a new fire starts at (0 to 1). */
   fireStartIntensity: 0.15,

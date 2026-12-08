@@ -54,6 +54,14 @@ describe("ship condition between engagements", () => {
     expect(lost).toBe(true);
   });
 
+  it("counts evacuated crew as back at their posts", () => {
+    const engagement = createEngagement({ id: "evac", name: "Evac", waves: [] }, 1);
+    engagement.submit({ type: "evacuateCompartment", compartment: "bridge", evacuate: true });
+    engagement.advance(5);
+    expect(engagement.snapshot().damageControl.compartments.bridge.evacuated).toBeGreaterThan(0);
+    expect(conditionOf(engagement.snapshot()).compartments.bridge.crew).toBe(30);
+  });
+
   it("lets a scenario's own ship state override the carried-over condition", () => {
     const scenario: Scenario = { ...salvoAtUs, startingHull: 20, pdAmmo: 0 };
     const snapshot = createEngagement(

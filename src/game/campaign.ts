@@ -38,7 +38,8 @@ export function conditionOf(snapshot: Snapshot): ShipCondition {
   const compartments = {} as ShipCondition["compartments"];
   for (const id of compartmentIds) {
     const c = snapshot.damageControl.compartments[id];
-    compartments[id] = { damage: c.damage, crew: c.crew, crewMax: c.crewMax };
+    // Evacuated crew return to their posts between engagements.
+    compartments[id] = { damage: c.damage, crew: c.crew + c.evacuated, crewMax: c.crewMax };
   }
   const dcTeams = {} as ShipCondition["dcTeams"];
   let dcTeamSize = 0;

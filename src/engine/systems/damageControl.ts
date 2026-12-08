@@ -27,6 +27,12 @@ export interface CompartmentState {
   sealed: boolean;
   /** How well this compartment's systems run, 0 to 1 (damage, crew, air). */
   performance: number;
+  /** Crew of this compartment sheltering outside it: safe from its fire and venting. */
+  evacuated: number;
+  /** Crew are being moved out (true) or, if any are outside, back in (false). */
+  evacuating: boolean;
+  /** Fractional crew movement still accumulating. */
+  evacuationDebt: number;
   /** Fire deaths not yet reported, and the fractional death toll still accumulating. */
   unreportedCasualties: number;
   casualtyDebt: number;
@@ -93,6 +99,8 @@ declare module "../model.ts" {
       team: DcTeamId | null;
     };
     compartmentVented: { compartment: CompartmentId; crewKilled: number };
+    /** The last of a compartment's crew left it. */
+    compartmentEvacuated: { compartment: CompartmentId };
     /** Venting refused: these systems in the compartment are still running. */
     ventRefused: { compartment: CompartmentId; running: CompartmentSystemId[] };
     compartmentSealed: { compartment: CompartmentId; sealed: boolean };
@@ -106,6 +114,11 @@ declare module "../model.ts" {
     moveDcTeam: { team: DcTeamId; compartment: CompartmentId };
     /** Open a compartment to vacuum. Refused until every system in it is shut down. */
     ventCompartment: { compartment: CompartmentId };
+    /**
+     * Move a compartment's crew out (over `evacuationTime` seconds), or let them back in.
+     * Crew outside survive venting and fire there; the compartment runs unmanned meanwhile.
+     */
+    evacuateCompartment: { compartment: CompartmentId; evacuate: boolean };
     /** Shut or open the pressure doors. Opening a vented compartment repressurises it. */
     sealCompartment: { compartment: CompartmentId; sealed: boolean };
   }
@@ -290,6 +303,28 @@ function updateTeams({ world, emit }: SystemContext): void {
   }
 }
 
+/** Crew walk out of evacuating compartments, and back into ones no longer evacuating. */
+function updateEvacuation({ world, dt, emit }: SystemContext): void {
+  for (const id of compartmentIds) {
+    const compartment = world.damageControl.compartments[id];
+    const leaving = compartment.evacuating;
+    const waiting = leaving ? compartment.crew : compartment.vented ? 0 : compartment.evacuated;
+    if (waiting <= 0) {
+      compartment.evacuationDebt = 0;
+      continue;
+    }
+    compartment.evacuationDebt += (compartment.crewMax / t.evacuationTime) * dt;
+    const moved = Math.min(waiting, Math.floor(compartment.evacuationDebt + 1e-9));
+    compartment.evacuationDebt -= moved;
+    const sign = leaving ? 1 : -1;
+    compartment.crew -= sign * moved;
+    compartment.evacuated += sign * moved;
+    if (leaving && moved > 0 && compartment.crew === 0) {
+      emit({ type: "compartmentEvacuated", compartment: id });
+    }
+  }
+}
+
 function updateAtmosphere({ world, dt }: SystemContext): void {
   const plant = world.damageControl.compartments.lifeSupport;
   const plantFactor = plant.vented ? 0 : (1 - plant.damage) * staffing(plant);
@@ -395,7 +430,7 @@ function applyPerformance(world: WorldState): void {
   const state = world.damageControl.compartments;
   const crew = world.crew;
   crew.total =
-    compartmentIds.reduce((sum, id) => sum + state[id].crew, 0) +
+    compartmentIds.reduce((sum, id) => sum + state[id].crew + state[id].evacuated, 0) +
     world.damageControl.teams.reduce((sum, team) => sum + team.members, 0);
   crew.effectiveness = (crew.total / crew.max) * crew.atmosphere;
 
@@ -449,6 +484,9 @@ export const damageControl: System = {
         vented: false,
         sealed: false,
         performance: 1,
+        evacuated: 0,
+        evacuating: false,
+        evacuationDebt: 0,
         unreportedCasualties: 0,
         casualtyDebt: 0,
       };
@@ -491,6 +529,11 @@ export const damageControl: System = {
       case "moveDcTeam":
         if (isCompartment(command.compartment)) moveTeam(ctx, command.team, command.compartment);
         break;
+      case "evacuateCompartment":
+        if (isCompartment(command.compartment)) {
+          state[command.compartment].evacuating = command.evacuate;
+        }
+        break;
       case "ventCompartment":
         if (isCompartment(command.compartment)) vent(ctx, command.compartment);
         break;
@@ -514,6 +557,7 @@ export const damageControl: System = {
 
   tick(ctx) {
     updateTeams(ctx);
+    updateEvacuation(ctx);
     updateAtmosphere(ctx);
     updateFires(ctx);
     updateRepairs(ctx);
