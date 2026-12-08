@@ -29,6 +29,7 @@ describe("helm", () => {
     const hornets: Scenario = {
       id: "hornets",
       name: "Hornets",
+      startingHull: 10_000,
       waves: [
         { id: "h", enemy: "hornet", count: 6, bearing: 0, range: 1_600, startTime: 0, spread: 5 },
       ],
@@ -36,6 +37,7 @@ describe("helm", () => {
     const run = (thrust: number) => {
       const engagement = createEngagement(hornets, 7);
       engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
+      engagement.submit({ type: "setBusAllocation", system: "rail", power: 0 });
       engagement.submit({ type: "setBusAllocation", system: "drive", power: 16 });
       engagement.submit({ type: "setThrust", thrust });
       engagement.advance(60);

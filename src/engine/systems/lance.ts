@@ -2,15 +2,18 @@ import { damageContact } from "../combat.ts";
 import { normaliseDegrees, range, relativeBearing } from "../geometry.ts";
 import type { System } from "../system.ts";
 import { lanceTuning } from "../tuning/lance.ts";
+import { systemPerformance } from "./damageControl.ts";
 import { addHeat } from "./heat.ts";
 
 /**
  * What the lance is doing, for the weapon card:
  * `unassigned` no target; `outOfRange` target beyond `maxRange`; `offAxis` the bow is not on
  * the target (it keeps charging but will not fire); `capacitorsEmpty` charging stalled for
- * want of capacitor energy; `charging` drawing from the capacitors, fires when full.
+ * want of capacitor energy; `damaged` its compartment can't work it (`systemPerformance` 0);
+ * `charging` drawing from the capacitors, fires when full.
  */
-export type LanceStatus = "unassigned" | "outOfRange" | "offAxis" | "capacitorsEmpty" | "charging";
+export type LanceStatus =
+  "damaged" | "unassigned" | "outOfRange" | "offAxis" | "capacitorsEmpty" | "charging";
 
 export interface LanceState {
   targetId: string | null;
@@ -110,9 +113,11 @@ export const lance: System = {
       return;
     }
 
+    // Damage, crew and air losses where the lance is worked slow its charging.
+    const performance = systemPerformance(world, "lance");
     const capacitor = world.power.capacitor;
     const drawn = Math.min(
-      state.chargeRate * dt,
+      state.chargeRate * performance * dt,
       capacitor.charge,
       (1 - state.charge) * t.shotEnergy,
     );
@@ -128,6 +133,7 @@ export const lance: System = {
 
     if (distance > t.maxRange) state.status = "outOfRange";
     else if (state.offAxis > t.axisTolerance) state.status = "offAxis";
+    else if (state.charge < 1 && performance <= 0) state.status = "damaged";
     else if (state.charge < 1 && drawn <= 0) state.status = "capacitorsEmpty";
     else state.status = "charging";
     if (state.status !== "charging" || state.charge < 1) return;

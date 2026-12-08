@@ -1,8 +1,9 @@
 import type { PanelDefinition } from "../panel.ts";
 import { alertBar } from "./alertBar.ts";
+import { cameraFeedPanel } from "./cameraFeed.ts";
+import { damageControlPanel } from "./damageControl.ts";
 import { heatPanel } from "./heat.ts";
 import { helmPanel } from "./helm.ts";
-import { placeholderPanel } from "./placeholder.ts";
 import { powerPanel } from "./power.ts";
 import { shieldsPanel } from "./shields.ts";
 import { tacticalPlot } from "./tacticalPlot.ts";
@@ -19,7 +20,7 @@ export const panels: readonly PanelDefinition[] = [
   tacticalPlot,
   weaponsPanel,
   shieldsPanel,
-  placeholderPanel("damage-control", "bottom", "Damage control"),
-  placeholderPanel("camera-feed", "feed", "Camera feed"),
+  damageControlPanel,
+  cameraFeedPanel,
   helmPanel,
 ];

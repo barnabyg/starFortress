@@ -20,6 +20,27 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /**
+   * Drones close in fast and PD has no rounds, so Tactical calls the contacts and Damage
+   * Control reports hits and falling hull: both officers in the transcript within seconds.
+   */
+  "e2e-comms": {
+    id: "e2e-comms",
+    name: "Engagement 01",
+    startingHull: 40,
+    pdAmmo: 0,
+    waves: [
+      {
+        id: "t-close",
+        enemy: "hornet",
+        count: 4,
+        bearing: 90,
+        range: 3_000,
+        startTime: 0.5,
+        spread: 3,
+      },
+    ],
+  },
   /** A lone frigate off the starboard bow, inside the fore rail arc, for weapon assignment. */
   "e2e-frigate": {
     id: "e2e-frigate",
@@ -91,6 +112,41 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
         range: 9_000,
         startTime: 0.5,
         spread: 2,
+      },
+    ],
+  },
+  /** Engineering already burning and no enemies: damage-control flows. */
+  "e2e-fire": {
+    id: "e2e-fire",
+    name: "Engagement 01",
+    radiatorsExtended: true,
+    startingFires: { engineering: 0.5 },
+    waves: [],
+  },
+  /**
+   * One missile launched 600 m out: full-power PD kills it ~220 m from the hull, a close
+   * intercept that plays full-screen. A far-off late wave keeps the engagement from ending.
+   */
+  "e2e-close-intercept": {
+    id: "e2e-close-intercept",
+    name: "Engagement 01",
+    waves: [
+      {
+        id: "t-close",
+        enemy: "missile",
+        count: 1,
+        bearing: 95,
+        range: 600,
+        startTime: 1,
+        spread: 0,
+      },
+      {
+        id: "t-later",
+        enemy: "hornet",
+        count: 1,
+        bearing: 270,
+        range: 40_000,
+        startTime: 3_600,
       },
     ],
   },

@@ -1,7 +1,7 @@
 import type { CombatStats } from "../combat.ts";
 import type { System } from "../system.ts";
 
-export type LossCause = "hullDestroyed" | "containmentBreach";
+export type LossCause = "hullDestroyed" | "containmentBreach" | "crewLost";
 
 export type Outcome =
   | { result: "won"; time: number; stats: CombatStats }
@@ -20,8 +20,8 @@ declare module "../model.ts" {
 
 /**
  * Win and loss. Won when every wave has arrived and no threat is left; lost when hull
- * integrity reaches zero or reactor containment breaches. Ticks last. Other loss conditions
- * (crew lost, magazine detonation) add a `LossCause` and a check here.
+ * integrity reaches zero, reactor containment breaches or crew effectiveness reaches zero.
+ * Ticks last. Other loss conditions (magazine detonation) add a `LossCause` and a check here.
  */
 export const outcome: System = {
   id: "outcome",
@@ -38,7 +38,9 @@ export const outcome: System = {
         ? "hullDestroyed"
         : world.power.reactor.status === "breached"
           ? "containmentBreach"
-          : null;
+          : world.crew.effectiveness <= 0
+            ? "crewLost"
+            : null;
     if (cause) {
       world.outcome = { result: "lost", cause, time: world.time, stats };
       emit({ type: "engagementLost", cause, stats });

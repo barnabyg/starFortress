@@ -9,7 +9,6 @@ const helm = (over: Partial<HelmState> = {}): HelmState => ({
   thrust: 0,
   evasion: 0,
   driveOnline: true,
-  driveDamage: 0,
   status: "online",
   ...over,
 });

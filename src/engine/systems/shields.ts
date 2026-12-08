@@ -3,6 +3,7 @@ import type { Arc } from "../geometry.ts";
 import type { System, SystemContext } from "../system.ts";
 import { powerTuning } from "../tuning/power.ts";
 import { shieldTuning } from "../tuning/shields.ts";
+import { systemPerformance } from "./damageControl.ts";
 import type { BusSystemId } from "./power.ts";
 
 /** The four arcs, clockwise from the bow; also the order of the 1–4 shortcuts. */
@@ -132,7 +133,10 @@ function tickArc({ world, rng, dt, emit }: SystemContext, arc: Arc): void {
     }
   }
 
-  state.target = targetFor(world.power.bus[arcBusLine[arc]].delivered - state.drain);
+  // A damaged or short-handed generator room holds a weaker arc; enemy beams soak its power.
+  state.target =
+    targetFor(world.power.bus[arcBusLine[arc]].delivered - state.drain) *
+    systemPerformance(world, arcBusLine[arc]);
   state.charge =
     state.charge < state.target
       ? Math.min(state.target, state.charge + t.rampUpRate * dt)

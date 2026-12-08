@@ -2,11 +2,12 @@ import { enemyTypes } from "../data/enemies.ts";
 import { normaliseDegrees } from "../geometry.ts";
 import type { System } from "../system.ts";
 import { helmTuning } from "../tuning/helm.ts";
+import { systemPerformance } from "./damageControl.ts";
 import { addHeat } from "./heat.ts";
 
 /**
  * Why the drive is or isn't working: `offline` the player (or venting) took it off line;
- * `damaged` it is wrecked (`driveDamage` 1); `unpowered` no drive bus power.
+ * `damaged` its compartment is wrecked, crewless or airless (`systemPerformance` 0); `unpowered` no drive bus power.
  */
 export type DriveStatus = "online" | "offline" | "unpowered" | "damaged";
 
@@ -23,8 +24,6 @@ export interface HelmState {
   evasion: number;
   /** False while taken off line by the player (or by venting its compartment). */
   driveOnline: boolean;
-  /** 0 to 1. Damage control (#8) sets this; scales drive performance, 1 stops it. */
-  driveDamage: number;
   status: DriveStatus;
 }
 
@@ -76,7 +75,6 @@ export const helm: System = {
       thrust: 0,
       evasion: 0,
       driveOnline: true,
-      driveDamage: 0,
       status: "online",
     };
   },
@@ -104,7 +102,8 @@ export const helm: System = {
     const state = world.helm;
     const t = helmTuning;
     const delivered = world.power.bus.drive.delivered;
-    const health = 1 - clamp01(state.driveDamage);
+    // Damage, crew and air losses in engineering degrade the drive.
+    const health = systemPerformance(world, "drive");
     state.status = !state.driveOnline
       ? "offline"
       : health <= 0

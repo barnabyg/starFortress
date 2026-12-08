@@ -103,6 +103,21 @@ describe("alarms", () => {
     expect(later.cues.filter((c) => c.sound === "alarm.incoming")).toHaveLength(1);
   });
 
+  it("sounds the fire alarm when a fire starts or spreads and the breach alarm on venting", () => {
+    for (const type of ["fireStarted", "fireSpread"]) {
+      const event = at(5, { type, compartment: "engineering" } as Omit<DomainEvent, "time">);
+      const cues = createAudioDirector().frame(shipWith("nominal"), [event]).cues;
+      expect(cues.map((c) => c.sound)).toEqual(["alarm.fire"]);
+    }
+
+    const engagement = createEngagement({ ...quiet, startingFires: { engineering: 0.5 } }, 1);
+    engagement.submit({ type: "setBusAllocation", system: "drive", power: 0 });
+    engagement.submit({ type: "ventCompartment", compartment: "engineering" });
+    engagement.advance(1);
+    const cues = createAudioDirector().frame(engagement.snapshot(), engagement.drainEvents()).cues;
+    expect(cues.map((c) => c.sound)).toContain("alarm.breach");
+  });
+
   it("ignores events that have no sound", () => {
     const event = at(5, { type: "alertChanged", condition: "yellow" } as Omit<DomainEvent, "time">);
 

@@ -4,6 +4,7 @@ import { normaliseDegrees, range, relativeBearing } from "../geometry.ts";
 import type { Contact, WorldState } from "../model.ts";
 import type { System } from "../system.ts";
 import { railTuning } from "../tuning/rail.ts";
+import { systemPerformance } from "./damageControl.ts";
 import { addHeat } from "./heat.ts";
 
 export const railBatteryIds = ["railFore", "railAft"] as const;
@@ -126,7 +127,9 @@ export const rail: System = {
 
   tick(ctx) {
     const { world, dt, rng, emit } = ctx;
-    const power = Math.min(1, Math.max(0, world.power.bus.rail.delivered / railTuning.fullPower));
+    const power =
+      Math.min(1, Math.max(0, world.power.bus.rail.delivered / railTuning.fullPower)) *
+      systemPerformance(world, "rail");
     for (const battery of world.rail.batteries) {
       battery.hitChance = 0;
       const target = findTarget(world, battery.targetId);

@@ -1,4 +1,5 @@
 import type { DomainEvent, PlayerCommand, Scenario, Snapshot } from "../engine/index.ts";
+import type { Comms } from "../game/comms.ts";
 import type { ContactSelection } from "./selection.ts";
 
 /** Where a panel sits in the control-room grid (see docs/mockups/control-room.png). */
@@ -8,6 +9,8 @@ export interface PanelContext {
   readonly scenario: Scenario;
   /** Send a player command to the engine. */
   submit(command: PlayerCommand): void;
+  /** Officers' voice lines: transcript and who is speaking. */
+  readonly comms: Comms;
   /** The contact selected on the tactical plot (weapon assignment). */
   readonly selection: ContactSelection;
 }

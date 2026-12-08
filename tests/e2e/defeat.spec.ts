@@ -5,7 +5,10 @@ test("a lost engagement shows the defeat screen, and retry restarts it", async (
   await page.getByRole("button", { name: "Start campaign" }).click();
 
   const plot = page.getByTestId("tactical-plot");
-  await expect(plot.getByTestId("wave-label")).toContainText(/SALVO ×\d+ · 09\d° · TTI 00:0\d/);
+  // Missiles not yet identified show under a separate UNKNOWN label.
+  await expect(plot.getByTestId("wave-label").filter({ hasText: "SALVO" })).toContainText(
+    /SALVO ×\d+ · 09\d° · TTI 00:0\d/,
+  );
   await expect(page.getByTestId("pd-status")).toHaveText("NO AMMO");
 
   const end = page.getByRole("dialog", { name: "Defeat" });

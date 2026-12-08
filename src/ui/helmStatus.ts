@@ -45,6 +45,7 @@ const lanceStatus: Record<LanceStatus, { text: string; tone: Tone }> = {
   outOfRange: { text: "OUT OF RANGE", tone: "warn" },
   offAxis: { text: "NOT ON TARGET", tone: "warn" },
   capacitorsEmpty: { text: "CAPS EMPTY", tone: "off" },
+  damaged: { text: "DAMAGED", tone: "off" },
   charging: { text: "CHARGING", tone: "ok" },
 };
 
