@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 import { startCampaign } from "./campaign.ts";
 
 test("rotating the bow onto a beaming cruiser lets the lance kill it", async ({ page }) => {

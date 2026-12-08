@@ -17,6 +17,6 @@
 - **Spinal lance** — the main gun, fixed along the bow; aimed by rotating the ship.
 - **PD (point defence)** — short-range weapons that kill missiles, drones and fighters.
 - **Cut-scene** — a short real-time 3D cinematic of a specific simulation event.
-- **Camera feed** — the small in-panel monitor that shows minor cut-scenes without leaving the control room.
+- **Camera feed** — the picture-in-picture inset on the tactical plot that shows minor cut-scenes without leaving the control room.
 - **Shot template** — a reusable camera/timing recipe the cut-scene director applies to an event.
 - **Announcement** — a voice line assembled from fragments and spoken by an officer role (Tactical, Engineering, Damage Control, Helm).

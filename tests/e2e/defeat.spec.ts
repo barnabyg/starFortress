@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 import { startCampaign } from "./campaign.ts";
 
 test("a lost engagement shows the defeat screen, and retry restarts it", async ({ page }) => {

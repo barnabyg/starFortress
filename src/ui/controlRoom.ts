@@ -7,7 +7,7 @@ import { panels } from "./panels/index.ts";
 import { createContactSelection } from "./selection.ts";
 import "./controlRoom.css";
 
-const AREAS: readonly PanelArea[] = ["alert", "left", "centre", "right", "bottom", "feed"];
+const AREAS: readonly PanelArea[] = ["alert", "left", "centre", "right", "bottom", "helm"];
 
 /** Lays out every registered panel and feeds them the session's frames. */
 export function mountControlRoom(root: HTMLElement, session: Session): () => void {

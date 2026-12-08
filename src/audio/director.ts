@@ -9,8 +9,11 @@ import { audioTuning } from "./tuning.ts";
 /** Sounds triggered by control-room input (see `controlSounds.ts`). */
 export type ControlSound = "switch" | "coverLift" | "coverClose" | "guardedThrow" | "slider";
 
+/** Played when the camera feed goes live (see `cutscenes/controller.ts`). */
+export type FeedSound = "feedStatic";
+
 export type SoundId =
-  `alarm.${AlarmClass}` | "pdBurst" | "hullHit" | "distantExplosion" | ControlSound;
+  `alarm.${AlarmClass}` | "pdBurst" | "hullHit" | "distantExplosion" | ControlSound | FeedSound;
 
 /** One-shot sound to play now. `muffled` sounds are heard through the hull (low-passed). */
 export interface SoundCue {

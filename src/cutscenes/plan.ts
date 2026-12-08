@@ -11,7 +11,7 @@ export interface ShotTemplateMap {
 }
 export type ShotTemplateId = keyof ShotTemplateMap;
 
-/** Full-screen letterboxed (simulation slowed), or the camera-feed monitor at full speed. */
+/** Full-screen letterboxed (simulation slowed), or the camera-feed inset at full speed. */
 export type ShotDisplay = "fullScreen" | "feed";
 
 /** The officer line shown under a full-screen scene. */

@@ -1,0 +1,34 @@
+/* Cinematics strip: a fixed-height row under the helm. */
+.area > .panel.cinematics {
+  flex: none;
+  padding: 8px 14px;
+}
+
+.cinematics .cine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cinematics .cine .label {
+  margin-right: auto;
+}
+
+.cinematics .cine-option {
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+  background: #0a0e12;
+  border: 1px solid #1f262d;
+  border-radius: 3px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.cinematics .cine-option[aria-pressed="true"] {
+  color: var(--cyan);
+  border-color: var(--cyan-dim);
+  text-shadow: 0 0 6px rgba(79, 227, 255, 0.5);
+}

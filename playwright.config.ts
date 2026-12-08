@@ -29,7 +29,13 @@ export default defineConfig({
   retries: 0,
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      // Belt and braces with the in-game mute (tests/e2e/fixtures.ts): no browser audio out.
+      use: { ...devices["Desktop Chrome"], launchOptions: { args: ["--mute-audio"] } },
+    },
+  ],
   webServer: {
     command: `npx vite --host 127.0.0.1 --port ${port} --strictPort`,
     url: baseURL,

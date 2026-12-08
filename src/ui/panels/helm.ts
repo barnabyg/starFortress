@@ -13,12 +13,12 @@ const needle = (deg: number, length: number): { x2: string; y2: string } => {
 };
 
 /**
- * Helm (below the camera feed): heading dial (click to order a heading), heading entry, "bow
+ * Helm (bottom right, above the cinematics setting): heading dial (click to order a heading), heading entry, "bow
  * to target", main-drive thrust and the drive on-line switch.
  */
 export const helmPanel: PanelDefinition = {
   id: "helm",
-  area: "feed",
+  area: "helm",
   create(ctx) {
     const order = (heading: number): void => {
       ctx.submit({ type: "setHeading", heading: normaliseDegrees(Math.round(heading)) });

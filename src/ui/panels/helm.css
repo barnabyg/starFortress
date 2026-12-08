@@ -1,6 +1,6 @@
-/* Helm: stacks under the camera feed; fixed height, the feed takes the rest. */
+/* Helm: takes the bottom-right cell above the cinematics strip. */
 .area > .panel.helm {
-  flex: none;
+  flex: 1;
 }
 
 .helm-body {

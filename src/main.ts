@@ -1,5 +1,5 @@
 import { routeVoice } from "./announcer/voice/output.ts";
-import { attachAudio, startAudio, volumeSettings } from "./audio/index.ts";
+import { attachAudio, getMixer, startAudio, volumeSettings } from "./audio/index.ts";
 import { mountCutscenes } from "./cutscenes/controller.ts";
 import {
   conditionOf,
@@ -35,6 +35,13 @@ const testScenario = testScenarios[params.get("scenario") ?? ""];
 const seed = Number(params.get("seed") ?? Date.now()) >>> 0;
 /** Test-only hook: `?holdCutscenes=1` keeps full-screen scenes up until skipped, so slow CI can't let them end mid-check. */
 const holdFullScreen = params.get("holdCutscenes") === "1";
+/**
+ * Test-only hook: `?mute=1`, or `window.__starFortressMuted = true` set before the page loads
+ * (the end-to-end fixture does this), runs all audio, voices included, with no output.
+ */
+const muted =
+  params.get("mute") === "1" ||
+  (globalThis as { __starFortressMuted?: unknown }).__starFortressMuted === true;
 
 const [first, ...rest] = campaign;
 if (!first) throw new Error("Campaign has no engagements");
@@ -50,12 +57,12 @@ const difficulty = createDifficultySetting(browserStorage());
 
 /** Audio must start from a user gesture: the title screen's buttons. */
 function startSound(): void {
-  const mixer = startAudio();
+  const mixer = startAudio({ muted });
   if (mixer) {
     // Officers' voices go through the mixer's voice bus and follow its volume setting.
     routeVoice({
       connect: () => ({ context: mixer.context, destination: mixer.voiceInput }),
-      speechVolume: () => volumeSettings().get().voice,
+      speechVolume: () => (muted ? 0 : volumeSettings().get().voice),
     });
   }
 }
@@ -108,7 +115,12 @@ function play(progress: CampaignProgress): void {
   const scenario = engagementScenario(engagement.scenario, progress.condition, level);
   const session = createSession(scenario, (seed + progress.next) >>> 0);
   mountControlRoom(app, session);
-  const stopCutscenes = mountCutscenes(app, session, undefined, { holdFullScreen });
+  const stopCutscenes = mountCutscenes(app, session, undefined, {
+    holdFullScreen,
+    onFeedLive: () => {
+      getMixer()?.playEffect("feedStatic");
+    },
+  });
   const stopPause = tacticalPauseAllowed(level) ? mountTacticalPause(app, session) : undefined;
   attachAudio(session);
   const stopWatching = session.onFrame((snapshot) => {

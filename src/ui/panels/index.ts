@@ -1,6 +1,6 @@
 import type { PanelDefinition } from "../panel.ts";
 import { alertBar } from "./alertBar.ts";
-import { cameraFeedPanel } from "./cameraFeed.ts";
+import { cinematicsPanel } from "./cinematics.ts";
 import { damageControlPanel } from "./damageControl.ts";
 import { heatPanel } from "./heat.ts";
 import { helmPanel } from "./helm.ts";
@@ -21,6 +21,6 @@ export const panels: readonly PanelDefinition[] = [
   weaponsPanel,
   shieldsPanel,
   damageControlPanel,
-  cameraFeedPanel,
   helmPanel,
+  cinematicsPanel,
 ];

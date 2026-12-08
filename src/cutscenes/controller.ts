@@ -10,7 +10,7 @@ import "./cutscene.css";
 
 type RendererFactory = (canvas: HTMLCanvasElement) => ShotRenderer | null;
 
-/** One surface a shot plays on: the full-screen stage or the camera-feed monitor. */
+/** One surface a shot plays on: the full-screen stage or the camera-feed inset. */
 interface Screen {
   canvas: HTMLCanvasElement;
   renderer: ShotRenderer | null | undefined;
@@ -27,9 +27,17 @@ function loadRenderer(): Promise<RendererFactory | undefined> {
   return rendererModule;
 }
 
+export interface CutsceneOptions {
+  /** Keep a full-screen scene up until skipped (end-to-end tests). */
+  holdFullScreen?: boolean;
+  /** Called when the camera feed goes live from idle, e.g. to play its static cue. */
+  onFeedLive?: () => void;
+}
+
 /**
  * Wires the cut-scene director to a session: full-screen scenes (letterboxed, simulation
- * slowed, any key skips) and camera-feed scenes in the control room's feed monitor. Without
+ * slowed, any key skips) and camera-feed scenes in a picture-in-picture inset on the tactical
+ * plot, which appears only while a scene plays, with a LIVE light and a border flash. Without
  * WebGL the scenes still play, slow-motion and skip included, showing only caption and
  * subtitle. Returns a function that tears everything down.
  */
@@ -37,7 +45,7 @@ export function mountCutscenes(
   root: HTMLElement,
   session: Session,
   setting: CinematicsSetting = cinematicsSetting,
-  options: { holdFullScreen?: boolean } = {},
+  options: CutsceneOptions = {},
 ): () => void {
   const director = createDirector({ cinematics: () => setting.get() });
   let factory: RendererFactory | undefined;
@@ -73,10 +81,22 @@ export function mountCutscenes(
   overlay.hidden = true;
   root.append(overlay);
 
-  const feedHost = root.querySelector<HTMLElement>('[data-testid="camera-feed-screen"]');
   const feedCanvas = h("canvas", { class: "feed-canvas" });
   const feedCaption = h("div", { class: "feed-caption mono", "data-testid": "feed-caption" });
-  feedHost?.append(feedCanvas, feedCaption);
+  const feedHost = h(
+    "div",
+    {
+      class: "feed-pip",
+      role: "img",
+      "aria-label": "Camera feed",
+      "data-testid": "camera-feed-screen",
+    },
+    feedCanvas,
+    feedCaption,
+    h("div", { class: "feed-live mono" }, h("span", { class: "feed-tally" }), "LIVE"),
+  );
+  feedHost.hidden = true;
+  root.querySelector('[data-testid="tactical-plot"]')?.append(feedHost);
 
   const stage: Screen = { canvas: stageCanvas, renderer: undefined, playing: undefined };
   const feed: Screen = { canvas: feedCanvas, renderer: undefined, playing: undefined };
@@ -115,9 +135,18 @@ export function mountCutscenes(
   };
 
   const playFeed = (plan: PresentationPlan): void => {
+    const wasIdle = !feed.playing;
     start(feed, plan);
-    if (feedHost) feedHost.dataset.shot = plan.shot;
+    feedHost.hidden = false;
+    feedHost.dataset.shot = plan.shot;
     setText(feedCaption, plan.caption);
+    if (wasIdle) {
+      // Restart the border flash: drop the attribute, force a style flush, set it again.
+      delete feedHost.dataset.flash;
+      feedHost.getBoundingClientRect();
+      feedHost.dataset.flash = "";
+      options.onFeedLive?.();
+    }
   };
 
   const onKey = (event: KeyboardEvent): void => {
@@ -158,7 +187,9 @@ export function mountCutscenes(
       const feedElapsed = draw(feed, snapshot, now);
       if (feed.playing && feedElapsed !== undefined && feedElapsed >= feed.playing.plan.duration) {
         feed.playing = undefined;
-        if (feedHost) delete feedHost.dataset.shot;
+        feedHost.hidden = true;
+        delete feedHost.dataset.shot;
+        delete feedHost.dataset.flash;
         setText(feedCaption, "");
       }
     }
@@ -169,8 +200,7 @@ export function mountCutscenes(
     window.removeEventListener("keydown", onKey, { capture: true });
     endFullScreen();
     overlay.remove();
-    feedCanvas.remove();
-    feedCaption.remove();
+    feedHost.remove();
     stage.renderer?.dispose();
     feed.renderer?.dispose();
   };
