@@ -4,7 +4,9 @@
   height: 100vh;
   padding: 14px;
   display: grid;
-  grid-template-columns: minmax(340px, 430px) minmax(0, 1fr) minmax(340px, 450px);
+  /* Side columns scale with the window. As minmax() they always took their maximum (grid grows
+     fixed tracks before 1fr ones), leaving the plot and damage control under 100px at 1024. */
+  grid-template-columns: clamp(340px, 27vw, 430px) minmax(0, 1fr) clamp(340px, 28vw, 450px);
   grid-template-rows: 74px minmax(0, 1fr) minmax(200px, 300px);
   grid-template-areas:
     "alert alert alert"
