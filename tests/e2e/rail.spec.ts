@@ -8,15 +8,11 @@ test("selecting a contact and assigning a manual rail battery draws its line and
   await startCampaign(page);
 
   const fore = page.locator('[data-weapon="railFore"]');
-  // Auto (the default) picks the frigate up; switched to manual, the battery keeps it until cleared.
-  await expect(page.getByTestId("railFore-target")).toHaveText(/^TGT .* T-FRIGATE-1/);
-  await fore.getByRole("button", { name: "Rail fwd mode Manual" }).click();
+  // Manual is the default: the battery holds fire until assigned.
   await expect(fore.getByRole("button", { name: "Rail fwd mode Manual" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await expect(page.getByTestId("railFore-target")).toHaveText(/^TGT .* T-FRIGATE-1/);
-  await fore.getByRole("button", { name: "Clear Rail fwd target" }).click();
   await expect(page.getByTestId("railFore-status")).toHaveText("HOLD");
   await expect(page.getByTestId("railFore-target")).toHaveText("NO TARGET");
   await expect(
@@ -46,11 +42,12 @@ test("auto rail batteries split two frigates and kill both with no assignments",
   await page.goto("/?scenario=e2e-frigates&seed=1");
   await startCampaign(page);
 
+  // Rails start on manual; the player switches both batteries to auto.
   for (const id of ["railFore", "railAft"]) {
-    await expect(page.locator(`[data-weapon="${id}"] .rule[data-mode="auto"]`)).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    const auto = page.locator(`[data-weapon="${id}"] .rule[data-mode="auto"]`);
+    await expect(auto).toHaveAttribute("aria-pressed", "false");
+    await auto.click();
+    await expect(auto).toHaveAttribute("aria-pressed", "true");
   }
   const foreTarget = page.getByTestId("railFore-target");
   const aftTarget = page.getByTestId("railAft-target");
@@ -81,9 +78,10 @@ test("Assign all points every rail battery that bears at the selected contact", 
 
   for (const id of ["railFore", "railAft"]) {
     await expect(page.getByTestId(`${id}-target`)).toHaveText(/^TGT \S+ T-FRIGATES-2 · /);
-    // A player's assignment, not auto's pick: no AUTO prefix, and Clear hands back to auto.
+    // A player's assignment: no AUTO prefix.
     await expect(page.getByTestId(`${id}-status`)).not.toHaveText(/AUTO/);
   }
+  // On manual (the default), Clear stands the battery down.
   await page.getByRole("button", { name: "Clear Rail fwd target" }).click();
-  await expect(page.getByTestId("railFore-status")).toHaveText(/^AUTO · /);
+  await expect(page.getByTestId("railFore-status")).toHaveText("HOLD");
 });

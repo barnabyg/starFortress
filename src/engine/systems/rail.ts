@@ -78,7 +78,7 @@ declare module "../model.ts" {
      * defaults to `railTuning.slugsPerBattery`.
      */
     railSlugs?: number | Partial<Record<RailBatteryId, number>>;
-    /** Battery modes at the start: one for every battery, or per battery; defaults to auto. */
+    /** Battery modes at the start: one for every battery, or per battery; defaults to manual. */
     railMode?: RailMode | Partial<Record<RailBatteryId, RailMode>>;
   }
   interface PlayerCommandMap {
@@ -203,7 +203,7 @@ export const rail: System = {
           turrets: spec.turrets,
           arc: { centre: spec.arcCentre, halfWidth: spec.arcHalfWidth },
           aim: spec.arcCentre,
-          mode: (typeof modes === "string" ? modes : modes?.[id]) ?? "auto",
+          mode: (typeof modes === "string" ? modes : modes?.[id]) ?? "manual",
           targetId: null,
           assigned: false,
           status: "unassigned",
@@ -271,7 +271,10 @@ export const rail: System = {
       const distance = range(world.ship.position, target.position);
       const bearing = relativeBearing(world.ship.position, world.ship.heading, target.position);
       const offset = signedDelta(bearing, battery.arc.centre);
-      battery.hitChance = railHitChance(target.kind, distance);
+      // A battery's own pick is laid less carefully than a target the player assigned.
+      const autoPick = battery.mode === "auto" && !battery.assigned;
+      battery.hitChance =
+        railHitChance(target.kind, distance) * (autoPick ? railTuning.autoHitFactor : 1);
       if (power <= 0) {
         battery.status = "unpowered";
         continue;

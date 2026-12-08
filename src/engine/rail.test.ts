@@ -207,9 +207,22 @@ describe("rail batteries on auto", () => {
   const target = (engagement: Engagement, id: "railFore" | "railAft") =>
     battery(engagement.snapshot(), id).targetId;
 
-  it("are the default for a new engagement", () => {
+  it("are not the default: a new engagement starts on manual", () => {
     const engagement = createEngagement({ id: "d", name: "Default", waves: [] }, 1);
-    for (const b of engagement.snapshot().rail.batteries) expect(b.mode).toBe("auto");
+    for (const b of engagement.snapshot().rail.batteries) expect(b.mode).toBe("manual");
+  });
+
+  it("hit their own picks less often than a target the player assigned", () => {
+    const engagement = started(auto(frigates("north", 0)));
+    engagement.advance(0.1);
+    const own = battery(engagement.snapshot(), "railFore");
+    expect(own.targetId).toBe("north-1");
+    const ownChance = own.hitChance;
+    engagement.submit({ type: "assignWeapon", weapon: "railFore", targetId: "north-1" });
+    engagement.advance(0.1);
+    const assigned = battery(engagement.snapshot(), "railFore").hitChance;
+    expect(ownChance).toBeGreaterThan(0);
+    expect(ownChance).toBeCloseTo(assigned * 0.75, 2);
   });
 
   it("acquire and destroy a frigate with no player command", () => {

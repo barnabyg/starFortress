@@ -60,16 +60,23 @@ describe("campaign data", () => {
 });
 
 describe("balance", () => {
-  // Hands off with the rails on manual: only PD's automation fights.
+  // Hands off with the rails on manual (the default): only PD's automation fights.
   it.each([1, 2])("a passive player loses engagement 3 within four minutes (seed %i)", (seed) => {
-    const scenario = { ...engagement(3).scenario, railMode: "manual" as const };
-    const { outcome } = runScripted(scenario, seed, passivePlayer, 240);
+    const { outcome } = runScripted(engagement(3).scenario, seed, passivePlayer, 240);
     expect(outcome?.result).toBe("lost");
   });
 
-  // Auto rails (the default) clear engagements 2 and 3 on their own; 4 still needs a captain.
+  // Auto rails (hitting less often than assigned ones) clear engagement 2's frigates on their
+  // own, but not engagement 3's cruiser in time; 4 still needs a captain.
+  it.each([1, 3])("a passive player with auto rails loses engagement 3 (seed %i)", (seed) => {
+    const scenario = { ...engagement(3).scenario, railMode: "auto" as const };
+    const { outcome } = runScripted(scenario, seed, passivePlayer, 300);
+    expect(outcome?.result).toBe("lost");
+  });
+
   it.each([1, 2])("a passive player with auto rails loses engagement 4 (seed %i)", (seed) => {
-    const { outcome } = runScripted(engagement(4).scenario, seed, passivePlayer, 300);
+    const scenario = { ...engagement(4).scenario, railMode: "auto" as const };
+    const { outcome } = runScripted(scenario, seed, passivePlayer, 300);
     expect(outcome?.result).toBe("lost");
   });
 
