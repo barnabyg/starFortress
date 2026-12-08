@@ -4,6 +4,10 @@
 - **Wave** — a group of threats the threat director releases together; waves within an engagement may overlap.
 - **Threat budget** — the points the threat director may spend on enemies in an engagement.
 - **Refit** — the step between engagements that partly repairs damage, restocks ammunition and replaces crew; the rest carries over.
+- **Threat tier** — an enemy type's weight class (swarm, munition, light, medium, heavy, boss), as in the design doc's roster.
+- **Capital ship** — an enemy of heavy tier or above (e.g. the battleship); arrives as a set piece.
+- **Major warship** — an enemy of medium tier or above (cruisers and capital ships); identifying one is urgent and destroying one is a major event.
+- **Evacuate** — move a compartment's crew out of it, so venting or fire there does not kill them.
 - **Contact** — anything on the tactical plot; may be unidentified, misidentified, or a jamming phantom.
 - **Arc** — one of the four shield quadrants: bow, stern, port, starboard.
 - **Bus** — the ship's power distribution network; split into port and starboard trunks.

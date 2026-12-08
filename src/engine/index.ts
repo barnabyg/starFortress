@@ -18,11 +18,14 @@ export { sensorTuning } from "./tuning/sensors.ts";
 export {
   damageTypeOf,
   enemyTypes,
+  isCapitalShip,
+  isMajorWarship,
   type DamageType,
   type EnemyType,
   type EnemyTypeId,
   type MainGun,
   type SizeClass,
+  type ThreatTier,
 } from "./data/enemies.ts";
 export {
   arcOf,

@@ -10,8 +10,6 @@ export const directorTuning = {
   reducedMinPriority: 3,
   /** Simulation speed while a full-screen scene plays. */
   slowMotionScale: 0.1,
-  /** Enemy kinds whose destruction is a major event (full-screen). Ids may not exist yet. */
-  capitalKinds: new Set<string>(["cruiser", "battleship"]),
   /**
    * Major events at or above this priority go full-screen even inside `fullScreenCooldown`
    * (a capital arrival is never downgraded for an earlier, lesser scene).
@@ -24,7 +22,8 @@ export const shotPriority = {
   routineIntercept: 0,
   routineKill: 1,
   closeIntercept: 2,
-  capitalKill: 3,
+  /** A major warship (`isMajorWarship`: cruiser or bigger) destroyed. */
+  majorKill: 3,
   capitalArrival: 4,
 } as const;
 

@@ -35,6 +35,12 @@ export type EnemyAttack =
  */
 export type DamageType = "energy" | "kinetic" | "missile";
 
+/**
+ * Threat tier, as in the design doc's enemy roster (§6). Rules about "how big a deal" an enemy
+ * is use the tier (`isCapitalShip`, `isMajorWarship`), never a list of kinds.
+ */
+export type ThreatTier = "swarm" | "munition" | "light" | "medium" | "heavy" | "boss";
+
 /** Coarse size class: all the player learns about a contact before it is identified. */
 export type SizeClass = "small" | "medium" | "large" | "capital";
 
@@ -58,6 +64,7 @@ export interface MainGun {
 /** Enemy types as data. Add a type by adding an entry; tune numbers here, not in rules. */
 export interface EnemyType {
   name: string;
+  tier: ThreatTier;
   /** Sensor signature class: sets detection range and identification speed. Default medium. */
   sizeClass?: SizeClass;
   /** Short upper-case label for the tactical plot. */
@@ -88,6 +95,7 @@ export interface EnemyType {
 
 export const enemyTypes = {
   hornet: {
+    tier: "swarm",
     name: "Hornet drone",
     sizeClass: "small",
     plotLabel: "HORNET",
@@ -101,6 +109,7 @@ export const enemyTypes = {
     rangeJitter: 0.05,
   },
   missile: {
+    tier: "munition",
     name: "Missile",
     sizeClass: "small",
     plotLabel: "SALVO",
@@ -114,6 +123,7 @@ export const enemyTypes = {
     rangeJitter: 0.03,
   },
   frigate: {
+    tier: "light",
     name: "Frigate",
     plotLabel: "FRIGATE",
     glyph: "frigate",
@@ -127,6 +137,7 @@ export const enemyTypes = {
     rangeJitter: 0.05,
   },
   cruiser: {
+    tier: "medium",
     name: "Cruiser",
     plotLabel: "CRUISER",
     glyph: "cruiser",
@@ -147,6 +158,7 @@ export const enemyTypes = {
     rangeJitter: 0.05,
   },
   battleship: {
+    tier: "heavy",
     name: "Battleship",
     plotLabel: "BATTLESHIP",
     glyph: "battleship",
@@ -165,6 +177,27 @@ export const enemyTypes = {
 } satisfies Record<string, EnemyType>;
 
 export type EnemyTypeId = keyof typeof enemyTypes;
+
+const tierOf = (kind: string): ThreatTier | undefined =>
+  (enemyTypes as Readonly<Record<string, EnemyType | undefined>>)[kind]?.tier;
+
+/**
+ * A capital ship: heavy tier and up (battleships; later carriers, siege monitors, the
+ * dreadnought). Capital ships arrive as set pieces and get the capital-arrival cut-scene.
+ */
+export function isCapitalShip(kind: string): boolean {
+  const tier = tierOf(kind);
+  return tier === "heavy" || tier === "boss";
+}
+
+/**
+ * A major warship: medium tier and up (cruisers and every capital ship). Identifying one is
+ * urgent, and destroying one is a major (full-screen) event. Unknown kinds are not.
+ */
+export function isMajorWarship(kind: string): boolean {
+  const tier = tierOf(kind);
+  return tier === "medium" || isCapitalShip(kind);
+}
 
 /** The damage type of an enemy type's attack, applying the per-kind default. */
 export function damageTypeOf(kind: EnemyTypeId): DamageType {

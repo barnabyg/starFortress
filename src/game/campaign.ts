@@ -7,7 +7,7 @@ import {
   compartmentIds,
   createEngagement,
   dcTeamIds,
-  enemyTypes,
+  isCapitalShip,
   railBatteryIds,
   type CompartmentId,
   type DcTeamId,
@@ -157,7 +157,7 @@ export function engagementScenario(
     ...scenario,
     waves: scenario.waves.map((wave) => {
       // Capital ships are set pieces: difficulty changes how many escorts come, not them.
-      const capital = enemyTypes[wave.enemy].sizeClass === "capital";
+      const capital = isCapitalShip(wave.enemy);
       const count = capital ? wave.count : Math.max(1, Math.round(wave.count * scale));
       return { ...wave, count };
     }),

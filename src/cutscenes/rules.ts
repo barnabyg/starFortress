@@ -1,4 +1,4 @@
-import { enemyTypes, type DomainEvent, type Snapshot } from "../engine/index.ts";
+import { enemyTypes, isMajorWarship, type DomainEvent, type Snapshot } from "../engine/index.ts";
 import type { PresentationPlan } from "./plan.ts";
 import { directorTuning, shotPriority } from "./tuning.ts";
 import { clockLabel, numberWords } from "./words.ts";
@@ -48,15 +48,18 @@ const pdIntercept: ShotRule = (event, snapshot) => {
   };
 };
 
-/** One of our weapons destroys an enemy craft. Capital kills are major; the rest are routine. */
+/**
+ * One of our weapons destroys an enemy craft. Killing a major warship (cruiser or bigger,
+ * `isMajorWarship`) is a major event; the rest are routine.
+ */
 const enemyDestroyed: ShotRule = (event) => {
   if (event.type !== "shipDestroyed") return undefined;
-  const capital = directorTuning.capitalKinds.has(event.kind);
+  const major = isMajorWarship(event.kind);
   const name = enemyTypes[event.kind].name;
   return {
     shot: "enemyDestroyed",
-    major: capital,
-    priority: capital ? shotPriority.capitalKill : shotPriority.routineKill,
+    major,
+    priority: major ? shotPriority.majorKill : shotPriority.routineKill,
     entityIds: [event.contactId],
     subjectKind: event.kind,
     focus: { ...event.position },
@@ -64,7 +67,7 @@ const enemyDestroyed: ShotRule = (event) => {
     caption: `EXT CAM 1 · TGT ${event.contactId.toUpperCase()} · ${event.weapon.toUpperCase()} KILL · ${clockLabel(event.time)}`,
     subtitle: {
       speaker: "Tactical",
-      text: capital
+      text: major
         ? `Direct hit! ${name}'s reactor has gone — she's breaking up, Captain.`
         : `${name} destroyed, Captain.`,
     },

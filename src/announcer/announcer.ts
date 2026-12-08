@@ -9,6 +9,7 @@
  */
 import {
   enemyTypes,
+  isMajorWarship,
   relativeBearing,
   type DomainEvent,
   type Snapshot,
@@ -158,11 +159,7 @@ const rules: Rules = {
       return {
         speaker: "tactical",
         fragments: [subject, first.sector, "address.captain"],
-        priority: munition
-          ? "critical"
-          : announcerTuning.capitalKinds.has(kind)
-            ? "urgent"
-            : "routine",
+        priority: munition ? "critical" : isMajorWarship(kind) ? "urgent" : "routine",
         subjectIds: group.map(({ e }) => e.contactId),
       };
     });
