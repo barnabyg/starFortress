@@ -29,6 +29,8 @@ export interface ShieldArc {
   generatorStress: number;
   /** The generator's ramped level without any overload bonus. */
   charge: number;
+  /** Generator power soaked by enemy beams this tick, PU (set by `enemyAttacks`). */
+  drain: number;
 }
 
 export interface ShieldState {
@@ -58,7 +60,8 @@ declare module "../model.ts" {
 const isArc = (value: unknown): value is Arc => (arcs as readonly unknown[]).includes(value);
 
 /** Strength an arc's generator settles at with `power` PU delivered. */
-const targetFor = (power: number): number => Math.min(1, power / shieldTuning.ratedPower);
+const targetFor = (power: number): number =>
+  Math.min(1, Math.max(0, power) / shieldTuning.ratedPower);
 
 /** Hull damage left after a hit of `rawDamage` of `type` strikes an arc of `strength`. */
 export function shieldedDamage(rawDamage: number, type: DamageType, strength: number): number {
@@ -129,7 +132,7 @@ function tickArc({ world, rng, dt, emit }: SystemContext, arc: Arc): void {
     }
   }
 
-  state.target = targetFor(world.power.bus[arcBusLine[arc]].delivered);
+  state.target = targetFor(world.power.bus[arcBusLine[arc]].delivered - state.drain);
   state.charge =
     state.charge < state.target
       ? Math.min(state.target, state.charge + t.rampUpRate * dt)
@@ -156,6 +159,7 @@ export const shields: System = {
         burnedOutUntil: null,
         generatorStress: 0,
         charge: target,
+        drain: 0,
       };
     }
     world.shields = { arcs: state };

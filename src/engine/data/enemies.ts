@@ -4,6 +4,8 @@
  * - `impact`: hits once on reaching the hull and is used up (missiles, torpedoes).
  * - `salvo`: launches `count` munitions every `interval` seconds while inside `range`
  *   (frigates). The munitions are new contacts that fly and strike on their own.
+ * - `beam`: while inside `range`, continuously soaks `drain` PU from the generator of the
+ *   shield arc facing it, and hits that arc for `damage` every `interval` seconds (cruisers).
  */
 export type EnemyAttack =
   | { kind: "gun"; damage: number; interval: number; range: number; damageType?: DamageType }
@@ -14,6 +16,15 @@ export type EnemyAttack =
       count: number;
       interval: number;
       range: number;
+      damageType?: DamageType;
+    }
+  | {
+      kind: "beam";
+      damage: number;
+      interval: number;
+      range: number;
+      /** Shield generator power the beam soaks from the arc it strikes, PU. */
+      drain: number;
       damageType?: DamageType;
     };
 
@@ -35,7 +46,7 @@ export interface EnemyType {
   /** Short upper-case label for the tactical plot. */
   plotLabel: string;
   /** Plot glyph the UI draws for this type. */
-  glyph: "drone" | "missile" | "frigate";
+  glyph: "drone" | "missile" | "frigate" | "cruiser";
   /**
    * `craft` are ships and drones (killed -> `shipDestroyed`); `munition` are missiles and
    * the like (killed -> `munitionIntercepted`, launched -> `munitionLaunched`).
@@ -92,6 +103,26 @@ export const enemyTypes = {
     speed: 150,
     standoffRange: 18_000,
     spawnSpread: 10,
+    rangeJitter: 0.05,
+  },
+  cruiser: {
+    name: "Cruiser",
+    plotLabel: "CRUISER",
+    glyph: "cruiser",
+    sizeClass: "large",
+    category: "craft",
+    hull: 25,
+    attack: {
+      kind: "beam",
+      damage: 2,
+      interval: 1,
+      range: 25_000,
+      drain: 12,
+      damageType: "energy",
+    },
+    speed: 120,
+    standoffRange: 15_000,
+    spawnSpread: 8,
     rangeJitter: 0.05,
   },
 } satisfies Record<string, EnemyType>;

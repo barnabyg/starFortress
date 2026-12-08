@@ -9,6 +9,7 @@ const arc = (over: Partial<ShieldArc> = {}): ShieldArc => ({
   burnedOutUntil: null,
   generatorStress: 0,
   charge: 0.8,
+  drain: 0,
   ...over,
 });
 const powered: BusLine = { allocation: 16, delivered: 16, powered: true };
