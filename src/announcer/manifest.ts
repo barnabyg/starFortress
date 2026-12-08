@@ -72,6 +72,8 @@ export const voiceManifest = {
 
   // Tactical states.
   "state.destroyed": fragment("state", "destroyed", TAC),
+  "state.jumped-in": fragment("state", "dropping out of FTL", TAC),
+  "state.main-gun-charging": fragment("state", "charging her main gun", TAC),
 
   // Damage Control subjects.
   "dc.hit": fragment("subject", "we're hit", DC),

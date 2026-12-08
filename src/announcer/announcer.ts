@@ -77,6 +77,8 @@ interface RuleContext {
 
 interface AnnouncerMemory {
   lastHitLineAt: number;
+  /** Contacts whose jump arrival was called: their detection and identification go unsaid. */
+  jumped: Set<string>;
 }
 
 type Rules = {
@@ -105,8 +107,10 @@ const isMunition = (kind: string): boolean =>
 
 const rules: Rules = {
   /** Sensors know only the size: "Unknown contact off the bow, large signature, Captain." */
-  contactDetected(events, { snapshot }) {
-    const located = events.map((e) => ({ e, sector: relativeSector(snapshot, e.position) }));
+  contactDetected(events, { snapshot, memory }) {
+    const located = events
+      .filter((e) => !memory.jumped.has(e.contactId))
+      .map((e) => ({ e, sector: relativeSector(snapshot, e.position) }));
     return groupBy(located, ({ e, sector }) => `${e.sizeClass}|${sector}`).map((group) => {
       const [first] = group;
       if (!first) throw new Error("empty group");
@@ -126,8 +130,10 @@ const rules: Rules = {
   },
 
   /** The type is known: "Enemy cruiser off the starboard bow, Captain." */
-  contactIdentified(events, { snapshot }) {
-    const located = events.map((e) => ({ e, sector: relativeSector(snapshot, e.position) }));
+  contactIdentified(events, { snapshot, memory }) {
+    const located = events
+      .filter((e) => !memory.jumped.has(e.contactId))
+      .map((e) => ({ e, sector: relativeSector(snapshot, e.position) }));
     return groupBy(located, ({ e, sector }) => `${e.kind}|${sector}`).map((group) => {
       const [first] = group;
       if (!first) throw new Error("empty group");
@@ -145,6 +151,36 @@ const rules: Rules = {
         subjectIds: group.map(({ e }) => e.contactId),
       };
     });
+  },
+
+  /** A grav wake names the ship: "Enemy battleship off the port bow dropping out of FTL, Captain." */
+  jumpArrived(events, { snapshot }) {
+    return events.map((e) => ({
+      speaker: "tactical",
+      fragments: [
+        subjectFragment(e.kind),
+        relativeSector(snapshot, e.position),
+        "state.jumped-in",
+        "address.captain",
+      ],
+      priority: "urgent",
+      subjectIds: [e.contactId],
+    }));
+  },
+
+  /** The telegraph: "Enemy battleship to starboard charging her main gun, Captain." */
+  mainGunCharging(events, { snapshot }) {
+    return events.map((e) => ({
+      speaker: "tactical",
+      fragments: [
+        subjectFragment(e.kind),
+        relativeSector(snapshot, e.position),
+        "state.main-gun-charging",
+        "address.captain",
+      ],
+      priority: "critical",
+      subjectIds: [e.contactId],
+    }));
   },
 
   shipDestroyed(events) {
@@ -207,7 +243,10 @@ export interface Announcer {
 const PRIORITY_RANK: Readonly<Record<Priority, number>> = { critical: 0, urgent: 1, routine: 2 };
 
 export function createAnnouncer(): Announcer {
-  const memory: AnnouncerMemory = { lastHitLineAt: Number.NEGATIVE_INFINITY };
+  const memory: AnnouncerMemory = {
+    lastHitLineAt: Number.NEGATIVE_INFINITY,
+    jumped: new Set<string>(),
+  };
   let reportedHullBand: HullThreshold | null = null;
   let sequence = 0;
 
@@ -228,6 +267,8 @@ export function createAnnouncer(): Announcer {
 
   return {
     announce(events, snapshot) {
+      // Sensors report before the jump in the same frame; the jump line covers both.
+      for (const e of events) if (e.type === "jumpArrived") memory.jumped.add(e.contactId);
       const ctx: RuleContext = { snapshot, memory };
       const types = [...new Set(events.map((e) => e.type))];
       const drafts = types.flatMap((type) => applyRule(type, events, ctx));
