@@ -1,32 +1,24 @@
 /**
  * Three.js cut-scene renderer (ADR 0002). Plays a presentation plan against live snapshots:
  * procedural low-poly hulls with emissive detail, additive particles and bloom. Camera rules
- * live in `framing.ts`; this file only turns a `Framing` into pixels.
+ * live in `framing.ts` and ship models in `models.ts`; this file only turns a `Framing` into
+ * pixels.
  *
  * Loaded lazily (dynamic import) so Three.js stays out of the main bundle. `createShotRenderer`
  * returns null when WebGL is unavailable; callers then show the scene's text without pictures.
  */
 import {
   AdditiveBlending,
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
   Color,
-  ConeGeometry,
-  CylinderGeometry,
-  EdgesGeometry,
   Group,
   LineBasicMaterial,
   LineSegments,
   Mesh,
-  MeshStandardMaterial,
-  OctahedronGeometry,
   HemisphereLight,
   PerspectiveCamera,
-  RepeatWrapping,
-  SRGBColorSpace,
-  type Texture,
   PointLight,
   Points,
   PointsMaterial,
@@ -49,6 +41,15 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import type { Snapshot, Vec2 } from "../engine/index.ts";
 import { frameShot, subjectSize, type Vec3 } from "./framing.ts";
+import {
+  buildEnemy,
+  buildOwnHull,
+  glowSprite,
+  type ModelKit,
+  platingTextures,
+  RUNNING_LIGHTS,
+  seeded,
+} from "./models.ts";
 import type { PresentationPlan } from "./plan.ts";
 
 export interface ShotRenderer {
@@ -61,8 +62,6 @@ export interface ShotRenderer {
 
 /** Fraction of the shot at which the subject dies (intercept detonation, hull break-up). */
 const DEATH_AT = 0.3;
-/** Running lights along a battleship's spine, lit bow to stern during its arrival. */
-const RUNNING_LIGHTS = 8;
 /** Capital arrival: the jump flash at this fraction of the shot, lights from `LIGHTS_FROM` on. */
 const JUMP_AT = 0.08;
 const LIGHTS_FROM = 0.35;
@@ -101,201 +100,6 @@ function glowTexture(inner: string): CanvasTexture {
     g.fillRect(0, 0, 64, 64);
   }
   return new CanvasTexture(canvas);
-}
-
-/** Seeded so a replayed event looks the same. */
-function seeded(seed: number): () => number {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const hullMaterial = (): MeshStandardMaterial =>
-  new MeshStandardMaterial({ color: 0x5a616c, metalness: 0.45, roughness: 0.6, flatShading: true });
-
-/**
- * Hull plating for a warship, as in the mock-ups: grey panels with rows of lit ports. Two
- * textures from one layout: `map` (the plating) and `emissive` (only the lit ports, so bloom
- * picks them out at any distance).
- */
-function platingTextures(): { map: CanvasTexture; emissive: CanvasTexture } {
-  const rng = seeded(11);
-  const size = 512;
-  const plating = document.createElement("canvas");
-  const lights = document.createElement("canvas");
-  plating.width = plating.height = lights.width = lights.height = size;
-  const p = plating.getContext("2d");
-  const l = lights.getContext("2d");
-  if (p && l) {
-    p.fillStyle = "#6c737e";
-    p.fillRect(0, 0, size, size);
-    l.fillStyle = "#000";
-    l.fillRect(0, 0, size, size);
-    for (let i = 0; i < 260; i++) {
-      const shade = 70 + Math.floor(rng() * 70);
-      p.fillStyle = `rgb(${String(shade)},${String(shade + 2)},${String(shade + 5)})`;
-      p.fillRect(rng() * size, rng() * size, 10 + rng() * 60, 4 + rng() * 14);
-    }
-    p.strokeStyle = "rgba(10,12,16,0.7)";
-    for (let x = 0; x <= size; x += 64) p.strokeRect(x, 0, 64, size);
-    for (let y = 0; y <= size; y += 32) p.strokeRect(0, y, size, 32);
-    for (let i = 0; i < 70; i++) {
-      const x = rng() * size;
-      const y = rng() * size;
-      const n = 3 + Math.floor(rng() * 6);
-      l.fillStyle = rng() < 0.75 ? "#ff7a3a" : "#ff3a2a";
-      for (let k = 0; k < n; k++) l.fillRect(x + k * 6, y, 3, 2);
-    }
-  }
-  const map = new CanvasTexture(plating);
-  map.colorSpace = SRGBColorSpace;
-  const emissive = new CanvasTexture(lights);
-  emissive.colorSpace = SRGBColorSpace;
-  for (const texture of [map, emissive]) texture.wrapS = texture.wrapT = RepeatWrapping;
-  return { map, emissive };
-}
-
-/** A plated hull material, the texture tiled to suit a hull `length` metres long. */
-function platedMaterial(
-  textures: { map: Texture; emissive: Texture },
-  length: number,
-): MeshStandardMaterial {
-  const repeat = Math.max(1, length / 120);
-  const map = textures.map.clone();
-  const emissiveMap = textures.emissive.clone();
-  for (const texture of [map, emissiveMap]) texture.repeat.set(repeat, Math.max(1, repeat / 4));
-  return new MeshStandardMaterial({
-    map,
-    emissiveMap,
-    emissive: 0xffffff,
-    emissiveIntensity: 1.6,
-    metalness: 0.35,
-    roughness: 0.65,
-    flatShading: true,
-  });
-}
-
-const panelLines = (geometry: BufferGeometry, color = 0x0d1014): LineSegments =>
-  new LineSegments(new EdgesGeometry(geometry), new LineBasicMaterial({ color }));
-
-interface ModelKit {
-  plating: { map: Texture; emissive: Texture };
-  glow: { engine: Texture; red: Texture };
-}
-
-const glowSprite = (map: Texture, scale: number): Sprite => {
-  const sprite = new Sprite(
-    new SpriteMaterial({ map, blending: AdditiveBlending, depthWrite: false, transparent: true }),
-  );
-  sprite.scale.setScalar(scale);
-  return sprite;
-};
-
-/** Our battleship's dorsal armour: a long slab below the gameplay plane, plus a PD turret. */
-function buildOwnHull(kit: ModelKit): { hull: Group; muzzle: Object3D } {
-  const hull = new Group();
-  const slab = new BoxGeometry(260, 60, 1_400, 6, 1, 24);
-  const armour = new Mesh(slab, platedMaterial(kit.plating, 1_400));
-  armour.position.y = -60;
-  const lines = panelLines(slab);
-  lines.position.y = -60;
-  hull.add(armour, lines);
-
-  const turret = new Group();
-  const base = new Mesh(new CylinderGeometry(9, 11, 6, 12), hullMaterial());
-  turret.add(base);
-  for (const side of [-2.5, 2.5]) {
-    const barrel = new Mesh(new CylinderGeometry(1, 1, 16, 6), hullMaterial());
-    barrel.rotation.x = Math.PI / 2.6;
-    barrel.position.set(side, 6, -6);
-    turret.add(barrel);
-  }
-  turret.position.set(40, -27, 30);
-  hull.add(turret);
-  const muzzle = new Group();
-  muzzle.position.set(40, -18, 18);
-  hull.add(muzzle);
-
-  // Running lights along the spine.
-  const lightMaterial = new MeshBasicMaterial({ color: 0xff4a3a });
-  for (let z = -650; z <= 650; z += 130) {
-    const lamp = new Mesh(new BoxGeometry(2, 1, 2), lightMaterial);
-    lamp.position.set(-120, -29, z);
-    hull.add(lamp);
-  }
-  return { hull, muzzle };
-}
-
-/** A procedural model for an enemy kind: emissive detail so bloom picks it out. */
-function buildEnemy(kind: string, kit: ModelKit): Group {
-  const model = new Group();
-  if (kind === "missile") {
-    const body = new Mesh(new ConeGeometry(0.8, 7, 8), hullMaterial());
-    body.rotation.x = -Math.PI / 2;
-    const plume = new Mesh(
-      new ConeGeometry(0.7, 5, 8),
-      new MeshBasicMaterial({ color: 0xffb070, transparent: true, opacity: 0.9 }),
-    );
-    plume.rotation.x = Math.PI / 2;
-    plume.position.z = 5.5;
-    const exhaust = glowSprite(kit.glow.engine, 16);
-    exhaust.position.z = 8;
-    model.add(body, plume, exhaust);
-    return model;
-  }
-  if (kind === "hornet") {
-    const geometry = new OctahedronGeometry(6, 0);
-    const body = new Mesh(geometry, hullMaterial());
-    body.scale.set(1.6, 0.5, 1);
-    const eye = new Mesh(new BoxGeometry(2, 1, 2), new MeshBasicMaterial({ color: 0xff3b30 }));
-    eye.position.z = -6;
-    model.add(body, eye);
-    return model;
-  }
-  // Ships: a wedge hull scaled by class, with a row of lit ports.
-  const length = subjectSize(kind);
-  const geometry = new BoxGeometry(length * 0.18, length * 0.12, length, 2, 1, 8);
-  const body = new Mesh(geometry, platedMaterial(kit.plating, length));
-  model.add(body, panelLines(geometry));
-  // A tapered prow, so she reads as a ship rather than a box.
-  const prow = new ConeGeometry(length * 0.11, length * 0.3, 4);
-  const bow = new Mesh(prow, platedMaterial(kit.plating, length * 0.3));
-  bow.rotation.set(Math.PI / 2, Math.PI / 4, 0);
-  bow.scale.set(1, 1, 0.62);
-  bow.position.z = length * 0.65;
-  bow.name = "prow";
-  model.add(bow);
-  const ports = new MeshBasicMaterial({ color: 0xff7a3a });
-  for (let i = -3; i <= 3; i++) {
-    const port = new Mesh(new BoxGeometry(0.5, length * 0.01, length * 0.04), ports);
-    port.position.set(length * 0.091, 0, (i * length) / 8);
-    model.add(port);
-  }
-  if (kind === "battleship") {
-    // Dorsal superstructure and a row of running lights the arrival shot switches on in turn.
-    const tower = new BoxGeometry(length * 0.08, length * 0.08, length * 0.25);
-    const superstructure = new Mesh(tower, platedMaterial(kit.plating, length * 0.25));
-    superstructure.position.set(0, length * 0.09, length * 0.1);
-    model.add(superstructure, panelLines(tower));
-    // Running lights along both flanks, so the side facing the camera shows them.
-    for (let i = 0; i < RUNNING_LIGHTS; i++) {
-      const row = new Group();
-      row.name = `running-light-${String(i)}`;
-      for (const flank of [-1, 1]) {
-        const light = glowSprite(kit.glow.red, length * 0.04);
-        light.position.set(flank * length * 0.095, length * 0.03, 0);
-        row.add(light);
-      }
-      row.position.z = length * (0.45 - (0.9 * i) / (RUNNING_LIGHTS - 1));
-      model.add(row);
-    }
-  }
-  return model;
 }
 
 interface Burst {
@@ -392,6 +196,7 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
   const flashTexture = glowTexture("rgba(255,240,200,1)");
   const engineTexture = glowTexture("rgba(255,170,90,1)");
   const redTexture = glowTexture("rgba(255,70,50,1)");
+  const driveTexture = glowTexture("rgba(170,215,255,1)");
   const riftTexture = (() => {
     // A tall, thin tear of blue-white light: the jump rift.
     const canvas = document.createElement("canvas");
@@ -420,7 +225,7 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
   })();
   const kit: ModelKit = {
     plating: platingTextures(),
-    glow: { engine: engineTexture, red: redTexture },
+    glow: { engine: engineTexture, red: redTexture, drive: driveTexture },
   };
   const starfield = (() => {
     const rng = seeded(7);
@@ -488,9 +293,11 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
       const front = buildEnemy(next.subjectKind, kit);
       const back = buildEnemy(next.subjectKind, kit);
       front.scale.z = back.scale.z = 0.5;
-      // Only the forward half keeps the prow.
+      // Only the forward half keeps the prow, and only the after half the engines.
       const prow = back.getObjectByName("prow");
       if (prow) prow.visible = false;
+      const engines = front.getObjectByName("engines");
+      if (engines) engines.visible = false;
       halves = [front, back];
       scene.add(front, back);
       // Fires at the broken ends once she breaks up.
@@ -784,6 +591,7 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
       flashTexture.dispose();
       engineTexture.dispose();
       redTexture.dispose();
+      driveTexture.dispose();
       riftTexture.dispose();
       kit.plating.map.dispose();
       kit.plating.emissive.dispose();
