@@ -1,11 +1,12 @@
 import { expect, test, type Locator } from "@playwright/test";
+import { startCampaign } from "./campaign.ts";
 
 const bandWidth = async (band: Locator): Promise<number> =>
   Number(await band.getAttribute("stroke-width"));
 
 test("Shift+arc key boosts that arc and its plot band thickens", async ({ page }) => {
   await page.goto("/?scenario=e2e-drones&seed=1");
-  await page.getByRole("button", { name: "Start campaign" }).click();
+  await startCampaign(page);
 
   const band = page.getByTestId("shield-band-starboard");
   await expect(band).toBeVisible();

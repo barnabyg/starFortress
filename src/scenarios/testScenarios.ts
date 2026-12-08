@@ -131,6 +131,22 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /** Two drones just outside PD range: PD kills them within seconds, a quick victory. */
+  "e2e-quick-win": {
+    id: "e2e-quick-win",
+    name: "Engagement 01",
+    waves: [
+      {
+        id: "t-pair",
+        enemy: "hornet",
+        count: 2,
+        bearing: 90,
+        range: 6_000,
+        startTime: 0.5,
+        spread: 3,
+      },
+    ],
+  },
   /** Engineering already burning and no enemies: damage-control flows. */
   "e2e-fire": {
     id: "e2e-fire",

@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { startCampaign } from "./campaign.ts";
 
 test("a battleship's jump plays the capital-arrival scene, then her main-gun charge shows on the plot", async ({
   page,
 }) => {
   await page.goto("/?scenario=e2e-battleship&seed=1&holdCutscenes=1");
-  await page.getByRole("button", { name: "Start campaign" }).click();
+  await startCampaign(page);
 
   const scene = page.getByRole("dialog", { name: "Cut-scene" });
   await expect(scene).toBeVisible({ timeout: 10_000 });

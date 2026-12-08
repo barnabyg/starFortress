@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { startCampaign } from "./campaign.ts";
 
 test("rotating the bow onto a beaming cruiser lets the lance kill it", async ({ page }) => {
   await page.goto("/?scenario=e2e-cruiser&seed=1");
-  await page.getByRole("button", { name: "Start campaign" }).click();
+  await startCampaign(page);
 
   const plot = page.getByTestId("tactical-plot");
   await expect(plot.getByTestId("enemy-beam")).toHaveCount(1, { timeout: 10_000 });

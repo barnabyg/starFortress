@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { startCampaign } from "./campaign.ts";
 
 test("a lost engagement shows the defeat screen, and retry restarts it", async ({ page }) => {
   await page.goto("/?scenario=e2e-defeat&seed=1");
-  await page.getByRole("button", { name: "Start campaign" }).click();
+  await startCampaign(page);
 
   const plot = page.getByTestId("tactical-plot");
   // Missiles not yet identified show under a separate UNKNOWN label.
@@ -28,7 +29,7 @@ test("a lost engagement shows the defeat screen, and retry restarts it", async (
 
 test("PD rule buttons switch the auto rule", async ({ page }) => {
   await page.goto("/?scenario=e2e-drones&seed=1");
-  await page.getByRole("button", { name: "Start campaign" }).click();
+  await startCampaign(page);
 
   const status = page.getByTestId("pd-status");
   await expect(status).toHaveText("AUTO · MISSILES 1ST");
