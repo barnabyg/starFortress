@@ -1,6 +1,7 @@
 .dc-panel {
   display: flex;
   flex-direction: column;
+  container-type: inline-size;
 }
 
 .dc-panel .title .warn {
@@ -168,17 +169,30 @@
   fill: var(--dim);
 }
 
+/* Teams, selected compartment, then the two switches; below 620 px the teams take a row. */
 .dc-panel .dc-controls {
   flex: none;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto auto;
+  grid-template-areas: "teams target vent seal";
   align-items: center;
-  gap: 12px;
+  gap: 6px 12px;
   margin-top: 8px;
   font-size: 11px;
 }
 
+@container (width < 620px) {
+  .dc-panel .dc-controls {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "target vent seal"
+      "teams teams teams";
+    gap: 6px 8px;
+  }
+}
+
 .dc-panel .dc-target {
-  flex: 1;
+  grid-area: target;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -186,11 +200,16 @@
 }
 
 .dc-panel .dc-teams {
-  flex: 1.2;
+  grid-area: teams;
   min-width: 0;
   white-space: nowrap;
   list-style: none;
   color: var(--dim);
+}
+
+.dc-panel .dc-teams li {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dc-panel .dc-teams .moving,
@@ -220,8 +239,7 @@
 }
 
 .dc-panel .dc-refused {
-  min-height: 1.2em;
-  max-width: 120px;
+  max-width: var(--dc-switch-width);
   font-size: 10px;
   text-align: center;
   color: #e0503a;
@@ -232,10 +250,28 @@
 }
 
 .dc-panel .dc-switch {
+  --dc-switch-width: 104px;
+  align-self: start;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
+  /* Room above for the lifted cover, which flips up past the switch's top edge. */
+  padding-top: 6px;
+}
+
+.dc-panel .dc-vent {
+  grid-area: vent;
+}
+
+.dc-panel .dc-seal {
+  grid-area: seal;
+}
+
+@container (width < 620px) {
+  .dc-panel .dc-switch {
+    --dc-switch-width: 96px;
+  }
 }
 
 .dc-panel .dc-switch .label {
@@ -244,18 +280,18 @@
 
 /* The plate names the compartment the switch acts on. */
 .dc-panel .dc-plate {
-  max-width: 120px;
+  max-width: var(--dc-switch-width);
   text-align: center;
   color: var(--text);
   letter-spacing: 0.1em;
 }
 
-/* Room for faces like REPRESSURISE. */
+/* Narrow faces so REPRESSURISE fits. */
 .dc-panel .dc-switch .guarded {
-  width: 120px;
+  width: var(--dc-switch-width);
 }
 
 .dc-panel .dc-switch .guard-switch {
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-size: 10px;
+  letter-spacing: 0.04em;
 }

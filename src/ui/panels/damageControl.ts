@@ -367,8 +367,8 @@ export const damageControlPanel: PanelDefinition = {
         { class: "dc-controls" },
         teamList,
         h("div", { class: "dc-target" }, selectedName, requirement, evacuate),
-        h("div", { class: "dc-switch" }, vent.element, ventPlate, refusal),
-        h("div", { class: "dc-switch" }, seal.element, sealPlate),
+        h("div", { class: "dc-switch dc-vent" }, vent.element, ventPlate, refusal),
+        h("div", { class: "dc-switch dc-seal" }, seal.element, sealPlate),
       ),
     );
 
