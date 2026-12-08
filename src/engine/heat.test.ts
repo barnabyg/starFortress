@@ -84,7 +84,9 @@ describe("heat critical", () => {
     const { bus } = engagement.snapshot().power;
     expect(bus.pd.delivered).toBeCloseTo(15, 5);
     expect(bus.drive.delivered).toBeCloseTo(15, 5);
-    expect(engagement.snapshot().pd.effectiveness).toBeCloseTo(1, 5);
+    // Throttled to the 15 PU reference: full power-wise (a hot sink may also have started a fire).
+    const snapshot = engagement.snapshot();
+    expect(snapshot.pd.effectiveness).toBeCloseTo(snapshot.damageControl.performance.pd, 5);
   });
 
   it("systems recover once the sink cools below the throttle release level", () => {

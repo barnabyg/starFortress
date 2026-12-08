@@ -69,3 +69,22 @@ export {
 export { shieldTuning } from "./tuning/shields.ts";
 export { addHeat, type HeatState, type RadiatorState } from "./systems/heat.ts";
 export { heatTuning } from "./tuning/heat.ts";
+export {
+  compartmentIds,
+  compartments,
+  dcTeamIds,
+  type CompartmentId,
+  type CompartmentSpec,
+  type CompartmentSystemId,
+  type DcTeamId,
+} from "./data/compartments.ts";
+export type {
+  CasualtyCause,
+  CompartmentState,
+  CrewState,
+  DamageControlState,
+  DcTeam,
+  DcTeamStatus,
+  FireCause,
+} from "./systems/damageControl.ts";
+export { damageControlTuning } from "./tuning/damageControl.ts";

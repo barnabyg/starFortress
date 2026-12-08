@@ -95,6 +95,14 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /** Engineering already burning and no enemies: damage-control flows. */
+  "e2e-fire": {
+    id: "e2e-fire",
+    name: "Engagement 01",
+    radiatorsExtended: true,
+    startingFires: { engineering: 0.5 },
+    waves: [],
+  },
   /**
    * One missile launched 600 m out: full-power PD kills it ~220 m from the hull, a close
    * intercept that plays full-screen. A far-off late wave keeps the engagement from ending.

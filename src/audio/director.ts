@@ -43,8 +43,7 @@ type EventSound<K extends EventType> =
 
 /**
  * Domain event -> sound. Adding a mapping is one line here. Events not listed are silent.
- * #8 (fire and compartments) adds e.g. `fireStarted: alarm("fire")` and
- * `compartmentBreached: alarm("breach")` once those events exist.
+ * Fire alarms on fire started or spread; the breach alarm on venting.
  */
 export const eventSounds: { [K in EventType]?: EventSound<K> } = {
   munitionLaunched: alarm("incoming"),
@@ -54,6 +53,9 @@ export const eventSounds: { [K in EventType]?: EventSound<K> } = {
   munitionIntercepted: throughHull("pdBurst"),
   hitTaken: throughHull("hullHit"),
   shipDestroyed: throughHull("distantExplosion"),
+  fireStarted: alarm("fire"),
+  fireSpread: alarm("fire"),
+  compartmentVented: alarm("breach"),
 };
 
 export function alarm(alarmClass: AlarmClass): SoundCue {

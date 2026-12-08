@@ -1,0 +1,212 @@
+.dc-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.dc-panel .title .warn {
+  color: var(--red);
+}
+
+.dc-panel .dc-screen {
+  flex: 1;
+  min-height: 0;
+}
+
+.dc-schematic {
+  width: 100%;
+  height: 100%;
+  display: block;
+  font-family: var(--mono);
+  user-select: none;
+}
+
+.dc-hull {
+  fill: #061015;
+  stroke: var(--cyan-dim);
+  stroke-width: 2;
+}
+
+.dc-room {
+  cursor: pointer;
+}
+
+.dc-room rect {
+  fill: #0a1a20;
+  stroke: var(--cyan-dim);
+  stroke-width: 1.2;
+}
+
+.dc-room text {
+  text-anchor: middle;
+  font-size: 11px;
+  fill: #4f9aa8;
+}
+
+.dc-room .dc-name {
+  font-size: 12px;
+}
+
+.dc-room .dc-crew {
+  text-anchor: start;
+  fill: #3c6a74;
+}
+
+.dc-room[data-state="damaged"] rect {
+  fill: #2a0806;
+  stroke: var(--red);
+}
+
+.dc-room[data-state="damaged"] text {
+  fill: #ff6a5a;
+}
+
+.dc-room[data-state="fire"] rect {
+  fill: url(#dc-fire);
+  stroke: var(--orange);
+  filter: drop-shadow(0 0 4px var(--orange));
+}
+
+.dc-room[data-state="fire"] text {
+  fill: #ffd2b0;
+  paint-order: stroke;
+  stroke: #120402;
+  stroke-width: 3px;
+}
+
+.dc-room[data-state="fire"] .dc-status {
+  fill: var(--orange);
+}
+
+.dc-room[data-state="vented"] rect {
+  fill: #020304;
+  stroke: var(--dim);
+  stroke-dasharray: 2 3;
+}
+
+.dc-room[data-state="vented"] text {
+  fill: var(--dim);
+}
+
+.dc-room.sealed rect {
+  stroke-width: 3;
+}
+
+.dc-room.selected rect {
+  stroke: var(--amber);
+  stroke-width: 2;
+}
+
+.dc-room.target:hover rect,
+.dc-room:focus-visible rect {
+  stroke: var(--cyan);
+  stroke-width: 2.5;
+}
+
+.dc-room:focus {
+  outline: none;
+}
+
+.dc-route {
+  stroke: var(--cyan);
+  stroke-dasharray: 3 3;
+}
+
+.dc-team {
+  cursor: grab;
+}
+
+.dc-team circle {
+  fill: #0b2a33;
+  stroke: var(--cyan);
+  stroke-width: 2;
+}
+
+.dc-team text {
+  text-anchor: middle;
+  font: bold 11px var(--mono);
+  fill: var(--cyan);
+}
+
+.dc-team.armed circle,
+.dc-team:focus-visible circle {
+  stroke: var(--amber);
+  filter: drop-shadow(0 0 4px var(--amber));
+}
+
+.dc-team:focus {
+  outline: none;
+}
+
+.dc-team.dragging {
+  cursor: grabbing;
+}
+
+.dc-team.lost {
+  cursor: default;
+}
+
+.dc-team.lost circle {
+  stroke: var(--dim);
+}
+
+.dc-team.lost text {
+  fill: var(--dim);
+}
+
+.dc-panel .dc-controls {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 11px;
+}
+
+.dc-panel .dc-target {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dc-panel .dc-teams {
+  flex: 1.2;
+  min-width: 0;
+  white-space: nowrap;
+  list-style: none;
+  color: var(--dim);
+}
+
+.dc-panel .dc-teams .moving,
+.dc-panel .dc-teams .firefighting,
+.dc-panel .dc-teams .repairing {
+  color: var(--cyan);
+}
+
+.dc-panel .dc-teams .lost {
+  color: var(--red-dim);
+}
+
+.dc-panel .dc-selected {
+  color: var(--amber);
+}
+
+.dc-panel .dc-requirement {
+  color: #a04038;
+}
+
+.dc-panel .dc-requirement.ready {
+  color: var(--green);
+}
+
+.dc-panel .dc-switch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.dc-panel .dc-switch .label {
+  font-size: 9px;
+}
