@@ -249,6 +249,8 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
   let plan: PresentationPlan | undefined;
   let subject: Group | undefined;
   let halves: [Group, Group] | undefined;
+  /** The whole hull, shown until she breaks up into `halves`. */
+  let intact: Group | undefined;
   let flash: Sprite | undefined;
   let ring: Mesh | undefined;
   let bursts: Burst[] = [];
@@ -269,6 +271,7 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
     bursts = [];
     subject = undefined;
     halves = undefined;
+    intact = undefined;
     tracers = undefined;
     rift = undefined;
     breakGlows = [];
@@ -299,7 +302,8 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
       const engines = front.getObjectByName("engines");
       if (engines) engines.visible = false;
       halves = [front, back];
-      scene.add(front, back);
+      intact = buildEnemy(next.subjectKind, kit);
+      scene.add(intact, front, back);
       // Fires at the broken ends once she breaks up.
       const length = subjectSize(next.subjectKind);
       for (const [half, end] of [
@@ -524,12 +528,18 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
         subject.visible = !dead || main.alive;
       }
       if (halves) {
-        // The two halves of her hull, broadside to us: joined until she dies, then drifting
-        // apart and tumbling.
+        // Her hull, broadside to us: whole until she dies, then two halves drifting apart and
+        // tumbling.
         const length = subjectSize(plan.subjectKind);
         const drift = Math.max(0, age) * length * 0.06;
         const [front, back] = halves;
         const axis = new Vector3(-inward.z, 0, inward.x);
+        if (intact) {
+          intact.position.copy(target);
+          intact.lookAt(target.clone().add(axis));
+          intact.visible = !dead;
+        }
+        front.visible = back.visible = dead;
         front.position.copy(target).addScaledVector(axis, length * 0.25 + drift);
         back.position.copy(target).addScaledVector(axis, -(length * 0.25 + drift));
         front.lookAt(front.position.clone().add(axis));
