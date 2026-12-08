@@ -98,6 +98,43 @@
   fill: var(--red);
 }
 
+.tactical-plot .contact {
+  cursor: pointer;
+}
+
+.tactical-plot .contact .hit {
+  fill: transparent;
+}
+
+.tactical-plot .contact .selected-ring {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 4;
+  stroke-dasharray: 10 8;
+  visibility: hidden;
+}
+
+.tactical-plot .contact.selected .selected-ring {
+  visibility: visible;
+}
+
+.tactical-plot .contact-frigate .glyph {
+  fill: var(--red);
+  filter: drop-shadow(0 0 6px var(--red));
+}
+
+.tactical-plot .rail-line {
+  stroke: var(--cyan);
+  stroke-width: 4;
+  stroke-dasharray: 3 9;
+  opacity: 0.5;
+}
+
+.tactical-plot .rail-line.rail-firing {
+  opacity: 0.9;
+  filter: drop-shadow(0 0 4px var(--cyan));
+}
+
 /* Sensor reach for a medium contact: shrinks with sensor power and damage. */
 .tactical-plot .sensor-ring {
   fill: none;

@@ -4,6 +4,7 @@ import type { Session } from "../game/session.ts";
 import { h } from "./dom.ts";
 import type { PanelArea, PanelContext } from "./panel.ts";
 import { panels } from "./panels/index.ts";
+import { createContactSelection } from "./selection.ts";
 import "./controlRoom.css";
 
 const AREAS: readonly PanelArea[] = ["alert", "left", "centre", "right", "bottom", "feed"];
@@ -23,6 +24,7 @@ export function mountControlRoom(root: HTMLElement, session: Session): () => voi
     submit: (command) => {
       session.submit(command);
     },
+    selection: createContactSelection(),
   };
   const mounted = panels.map((definition) => {
     const panel = definition.create(ctx);

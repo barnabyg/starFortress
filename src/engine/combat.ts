@@ -23,6 +23,16 @@ export interface WeaponIdMap {
 }
 export type WeaponId = keyof WeaponIdMap;
 
+/**
+ * Weapons the player aims at a contact with `assignWeapon` / `clearWeaponTarget`. Each
+ * system ignores ids that are not its own. Add entries the same way as `WeaponIdMap`.
+ */
+export interface AssignableWeaponMap {
+  railFore: true;
+  railAft: true;
+}
+export type AssignableWeaponId = keyof AssignableWeaponMap;
+
 /** One enemy hit on our ship, on its way through hit resolution. Extend via merging. */
 export interface Hit {
   sourceId: string;
@@ -52,6 +62,12 @@ declare module "./model.ts" {
     /** Hits queued this tick, resolved and cleared by the `hull` system. */
     pendingHits: Hit[];
     stats: CombatStats;
+  }
+  interface PlayerCommandMap {
+    /** Aim a weapon at a detected contact; replaces any earlier assignment. */
+    assignWeapon: { weapon: AssignableWeaponId; targetId: string };
+    /** Stand a weapon down. */
+    clearWeaponTarget: { weapon: AssignableWeaponId };
   }
   interface DomainEventMap {
     /** One of our weapons killed a munition. `distanceFromHull` in metres. */
