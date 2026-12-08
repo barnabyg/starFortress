@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import { enemyTypes, type WaveSpec } from "../engine/index.ts";
+import { passivePlayer, referencePlayer, runScripted } from "./balance.ts";
+import { campaign, threatSpend } from "./campaign.ts";
+
+const engagement = (n: number) => {
+  const found = campaign[n - 1];
+  if (!found) throw new Error(`No engagement ${String(n)}`);
+  return found;
+};
+
+/** Two waves from different directions released within 30 s of each other. */
+const overlaps = (waves: readonly WaveSpec[]): boolean =>
+  waves.some((a) =>
+    waves.some(
+      (b) => a !== b && Math.abs(a.startTime - b.startTime) <= 30 && a.bearing !== b.bearing,
+    ),
+  );
+
+const enemiesIn = (n: number): Set<string> =>
+  new Set(engagement(n).scenario.waves.map((w) => w.enemy));
+
+describe("campaign data", () => {
+  it("has five engagements with rising threat budgets, each spent within budget", () => {
+    expect(campaign).toHaveLength(5);
+    const budgets = campaign.map((e) => e.threatBudget);
+    for (let i = 1; i < budgets.length; i++) {
+      expect(budgets[i]).toBeGreaterThan(budgets[i - 1] ?? Infinity);
+    }
+    for (const e of campaign) {
+      expect(threatSpend(e.scenario)).toBeLessThanOrEqual(e.threatBudget);
+      expect(threatSpend(e.scenario)).toBeGreaterThan(e.threatBudget * 0.6);
+    }
+  });
+
+  it("teaches drones, then salvos and a frigate, then a cruiser, then a battleship", () => {
+    expect([...enemiesIn(1)]).toEqual(["hornet"]);
+    expect(enemiesIn(2)).toEqual(new Set(["hornet", "missile", "frigate"]));
+    expect(enemiesIn(3).has("cruiser")).toBe(true);
+    expect(enemiesIn(5).has("battleship")).toBe(true);
+    for (const n of [1, 2, 3, 4]) expect(enemiesIn(n).has("battleship")).toBe(false);
+  });
+
+  it("brings overlapping waves in engagements 4 and 5, but not in the first", () => {
+    expect(overlaps(engagement(4).scenario.waves)).toBe(true);
+    expect(overlaps(engagement(5).scenario.waves)).toBe(true);
+    expect(overlaps(engagement(1).scenario.waves)).toBe(false);
+  });
+
+  it("starts engagement 4 with a fire below decks", () => {
+    expect(Object.keys(engagement(4).scenario.startingFires ?? {})).not.toHaveLength(0);
+  });
+
+  it("uses only known enemy types and unique wave ids", () => {
+    const ids = campaign.flatMap((e) => e.scenario.waves.map((w) => w.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const e of campaign)
+      for (const w of e.scenario.waves) expect(enemyTypes[w.enemy]).toBeDefined();
+  });
+});
+
+describe("balance", () => {
+  it.each([1, 2])("a passive player loses engagement 3 within four minutes (seed %i)", (seed) => {
+    const { outcome } = runScripted(engagement(3).scenario, seed, passivePlayer, 240);
+    expect(outcome?.result).toBe("lost");
+  });
+
+  it.each([1, 2, 3])("the reference strategy wins engagement 1 (seed %i)", (seed) => {
+    const { outcome } = runScripted(engagement(1).scenario, seed, referencePlayer(), 600);
+    expect(outcome?.result).toBe("won");
+  });
+
+  it("the reference strategy takes less damage in engagement 1 than doing nothing", () => {
+    const passive = runScripted(engagement(1).scenario, 3, passivePlayer, 600);
+    const reference = runScripted(engagement(1).scenario, 3, referencePlayer(), 600);
+    expect(reference.snapshot.stats.damageTaken).toBeLessThan(passive.snapshot.stats.damageTaken);
+  });
+});
