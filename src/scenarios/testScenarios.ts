@@ -20,6 +20,27 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /**
+   * Drones close in fast and PD has no rounds, so Tactical calls the contacts and Damage
+   * Control reports hits and falling hull: both officers in the transcript within seconds.
+   */
+  "e2e-comms": {
+    id: "e2e-comms",
+    name: "Engagement 01",
+    startingHull: 40,
+    pdAmmo: 0,
+    waves: [
+      {
+        id: "t-close",
+        enemy: "hornet",
+        count: 4,
+        bearing: 90,
+        range: 3_000,
+        startTime: 0.5,
+        spread: 3,
+      },
+    ],
+  },
   /** A lone frigate off the starboard bow, inside the fore rail arc, for weapon assignment. */
   "e2e-frigate": {
     id: "e2e-frigate",

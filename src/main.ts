@@ -1,4 +1,5 @@
-import { attachAudio, startAudio } from "./audio/index.ts";
+import { routeVoice } from "./announcer/voice/output.ts";
+import { attachAudio, startAudio, volumeSettings } from "./audio/index.ts";
 import { mountCutscenes } from "./cutscenes/controller.ts";
 import { createSession } from "./game/session.ts";
 import { campaign } from "./scenarios/campaign.ts";
@@ -42,6 +43,13 @@ function play(engagement: Scenario, app: HTMLElement): void {
 }
 
 mountTitleScreen(root, () => {
-  startAudio();
+  const mixer = startAudio();
+  if (mixer) {
+    // Officers' voices go through the mixer's voice bus and follow its volume setting.
+    routeVoice({
+      connect: () => ({ context: mixer.context, destination: mixer.voiceInput }),
+      speechVolume: () => volumeSettings().get().voice,
+    });
+  }
   play(firstEngagement, root);
 });

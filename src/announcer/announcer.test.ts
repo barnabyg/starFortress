@@ -1,0 +1,129 @@
+import { describe, expect, it } from "vitest";
+import type { DomainEvent } from "../engine/index.ts";
+import { createAnnouncer, damageControl } from "./announcer.ts";
+import { lineText } from "./manifest.ts";
+import { contact, detected, identified, snapshot } from "./testing.ts";
+
+describe("announcer", () => {
+  it("reports a cruiser identified off the starboard bow to the Captain, from Tactical", () => {
+    const cruiser = contact("c1", "cruiser", 45);
+    const lines = createAnnouncer().announce(
+      [identified(cruiser)],
+      snapshot({ contacts: [cruiser] }),
+    );
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      speaker: "tactical",
+      fragments: ["subject.cruiser", "bearing.starboard-bow", "address.captain"],
+      text: "Enemy cruiser off the starboard bow, Captain.",
+    });
+  });
+
+  it("reports a contact sensors can't yet identify as unknown, with its signature size", () => {
+    const cruiser = contact("c1", "cruiser", 45);
+    const [line] = createAnnouncer().announce(
+      [detected(cruiser)],
+      snapshot({ contacts: [cruiser] }),
+    );
+    expect(line).toMatchObject({
+      speaker: "tactical",
+      text: "Unknown contact off the starboard bow, large signature, Captain.",
+      subjectIds: ["c1"],
+    });
+  });
+
+  it("reports contacts relative to the bow, not to north", () => {
+    const cruiser = contact("c1", "cruiser", 90);
+    const [line] = createAnnouncer().announce(
+      [identified(cruiser)],
+      snapshot({ heading: 90, contacts: [cruiser] }),
+    );
+    expect(line?.text).toBe("Enemy cruiser off the bow, Captain.");
+  });
+
+  it("merges contacts of one kind identified together on one bearing into one line", () => {
+    const drones = ["d1", "d2", "d3"].map((id) => contact(id, "hornet", 270));
+    const lines = createAnnouncer().announce(
+      drones.map((d) => identified(d)),
+      snapshot(),
+    );
+    expect(lines.map((l) => l.text)).toEqual(["Enemy drones to port, Captain."]);
+    expect(lines[0]?.subjectIds).toEqual(["d1", "d2", "d3"]);
+  });
+
+  it("calls an inbound missile salvo as critical", () => {
+    const missiles = ["m1", "m2"].map((id) => contact(id, "missile", 200));
+    const [line] = createAnnouncer().announce(
+      missiles.map((m) => identified(m)),
+      snapshot(),
+    );
+    expect(line).toMatchObject({
+      text: "Missiles inbound astern, Captain.",
+      priority: "critical",
+      urgency: "urgent",
+    });
+  });
+
+  it("gives a Damage Control line naming the compartment on fire", () => {
+    const line = damageControl.fire("engineering");
+    expect(line.speaker).toBe("damageControl");
+    expect(lineText(line.fragments)).toBe("Fire in engineering, Captain.");
+  });
+
+  it("has Damage Control report a hit and where it landed, at most once per few seconds", () => {
+    const announcer = createAnnouncer();
+    const hit = (time: number): DomainEvent => ({
+      type: "hitTaken",
+      time,
+      sourceId: "d1",
+      sourceKind: "hornet",
+      relativeBearing: 270,
+      arc: "port",
+      rawDamage: 1,
+      damage: 1,
+      position: { x: -1000, y: 0 },
+    });
+
+    const first = announcer.announce([hit(10)], snapshot({ time: 10, hull: 99 }));
+    const soon = announcer.announce([hit(12)], snapshot({ time: 12, hull: 98 }));
+    const later = announcer.announce([hit(20)], snapshot({ time: 20, hull: 97 }));
+
+    expect(first.map((l) => [l.speaker, l.text])).toEqual([
+      ["damageControl", "We're hit, port side."],
+    ]);
+    expect(soon).toEqual([]);
+    expect(later).toHaveLength(1);
+  });
+
+  it("reports each hull-integrity threshold once, critical at twenty-five percent", () => {
+    const announcer = createAnnouncer();
+    const texts = [90, 74, 70, 49, 24].map((hull) =>
+      announcer.announce([], snapshot({ hull })).map((l) => `${l.priority}: ${l.text}`),
+    );
+    expect(texts).toEqual([
+      [],
+      ["urgent: Hull integrity at seventy-five percent, Captain."],
+      [],
+      ["urgent: Hull integrity at fifty percent, Captain."],
+      ["critical: Hull integrity at twenty-five percent, Captain."],
+    ]);
+  });
+
+  it("announces a kill without addressing the Captain", () => {
+    const [line] = createAnnouncer().announce(
+      [
+        {
+          type: "shipDestroyed",
+          time: 10,
+          contactId: "d1",
+          kind: "hornet",
+          weapon: "pd",
+          position: { x: 0, y: 1000 },
+        },
+      ],
+      snapshot(),
+    );
+    expect(line).toMatchObject({ speaker: "tactical", text: "Enemy drone destroyed." });
+  });
+});

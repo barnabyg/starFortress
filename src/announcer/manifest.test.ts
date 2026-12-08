@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+import { enemyTypes, type Arc, type DomainEvent } from "../engine/index.ts";
+import { createAnnouncer, damageControl, type LineDraft } from "./announcer.ts";
+import { isFragmentId, voiceManifest, type FragmentEntry } from "./manifest.ts";
+import { contact, detected, identified, kind, snapshot } from "./testing.ts";
+
+/** Kinds the first playable will field; some arrive with later engine tickets. */
+const ROSTER = [...Object.keys(enemyTypes), "frigate", "cruiser", "battleship", "jammer"];
+const ARCS: readonly Arc[] = ["bow", "starboard", "stern", "port"];
+
+/** Drive the announcer through every situation it can voice and collect what it says. */
+function everythingTheAnnouncerCanSay(): Pick<LineDraft, "speaker" | "fragments">[] {
+  const lines: Pick<LineDraft, "speaker" | "fragments">[] = [];
+  for (const kindName of ROSTER) {
+    for (let bearing = 0; bearing < 360; bearing += 45) {
+      for (const count of [1, 3]) {
+        const contacts = Array.from({ length: count }, (_, i) =>
+          contact(`${kindName}-${String(i)}`, kindName, bearing),
+        );
+        for (const event of [detected, identified]) {
+          lines.push(
+            ...createAnnouncer().announce(
+              contacts.map((c) => event(c)),
+              snapshot(),
+            ),
+          );
+        }
+      }
+    }
+    const destroyed: DomainEvent = {
+      type: "shipDestroyed",
+      time: 10,
+      contactId: "x",
+      kind: kind(kindName),
+      weapon: "pd",
+      position: { x: 0, y: 0 },
+    };
+    lines.push(...createAnnouncer().announce([destroyed], snapshot()));
+  }
+  for (const arc of ARCS) {
+    const hit: DomainEvent = {
+      type: "hitTaken",
+      time: 10,
+      sourceId: "d1",
+      sourceKind: "hornet",
+      relativeBearing: 0,
+      arc,
+      rawDamage: 1,
+      damage: 1,
+      position: { x: 0, y: 0 },
+    };
+    lines.push(...createAnnouncer().announce([hit], snapshot()));
+  }
+  const hullAnnouncer = createAnnouncer();
+  for (let hull = 100; hull > 0; hull -= 5) {
+    lines.push(...hullAnnouncer.announce([], snapshot({ hull })));
+  }
+  const compartments = Object.keys(voiceManifest)
+    .filter((id) => id.startsWith("compartment."))
+    .map((id) => id.slice("compartment.".length));
+  for (const compartment of [...compartments, "not-a-compartment"]) {
+    lines.push(damageControl.fire(compartment));
+  }
+  return lines;
+}
+
+describe("voice manifest", () => {
+  const said = everythingTheAnnouncerCanSay();
+
+  it("covers every fragment the announcer can emit, for the officer who says it", () => {
+    expect(said.length).toBeGreaterThan(100);
+    const missing = said.flatMap(({ speaker, fragments }) =>
+      fragments
+        .filter((id) => {
+          if (!isFragmentId(id)) return true;
+          const entry: FragmentEntry = voiceManifest[id];
+          return !entry.speakers.includes(speaker);
+        })
+        .map((id) => `${speaker}:${id}`),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it("has text, a speaker, both urgencies and at least one take for every fragment", () => {
+    for (const [id, entry] of Object.entries<FragmentEntry>(voiceManifest)) {
+      expect(entry.text, id).not.toBe("");
+      expect(entry.speakers.length, id).toBeGreaterThan(0);
+      expect([...entry.urgencies].sort(), id).toEqual(["calm", "urgent"]);
+      expect(entry.takes, id).toBeGreaterThan(0);
+    }
+  });
+
+  it("voices first-playable kinds by name once identified, not as unknown contacts", () => {
+    const subjects = new Set(said.map((line) => line.fragments[0]));
+    for (const kindName of ["hornet", "missile", "frigate", "cruiser", "battleship"]) {
+      expect(subjects, kindName).toContain(`subject.${kindName}`);
+    }
+  });
+});

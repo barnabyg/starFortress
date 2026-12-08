@@ -28,7 +28,8 @@ test("drone contacts close on the ship", async ({ page }) => {
   await page.goto("/?scenario=e2e-drones&seed=1");
   await page.getByRole("button", { name: "Start campaign" }).click();
 
-  const label = page.getByTestId("wave-label");
+  // While contacts are being identified the wave can show as two labels; every one closes.
+  const label = page.getByTestId("wave-label").first();
   await expect(label).toBeVisible();
   const rangeKm = async (): Promise<number> =>
     Number(/(\d+) km/.exec((await label.textContent()) ?? "")?.[1]);
