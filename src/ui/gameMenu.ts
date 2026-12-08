@@ -7,6 +7,8 @@ export interface GameMenuOptions {
   onRestart: () => void;
   /** "Abandon to title", after confirmation. The menu is already closed. */
   onAbandon: () => void;
+  /** The menu opened (true) or closed (false). */
+  onOpenChange?: (open: boolean) => void;
 }
 
 type Confirming = "restart" | "abandon";
@@ -24,7 +26,7 @@ const CONFIRM: Record<Confirming, { question: string; action: string }> = {
 
 /**
  * The in-game menu: a Menu button and the Esc key open it over the control room, pausing the
- * simulation on every difficulty. It offers Resume, Restart engagement and Abandon to title;
+ * simulation on every difficulty (main.ts also suspends sound via `onOpenChange`). It offers Resume, Restart engagement and Abandon to title;
  * the last two ask for confirmation. Closing restores the pause state from before it opened,
  * so a tactical pause stays on. While it is open no key reaches the control room's shortcuts.
  * Returns a function that removes it.
@@ -115,6 +117,7 @@ export function mountGameMenu(
     confirming = undefined;
     root.append(overlay);
     button.setAttribute("aria-expanded", "true");
+    options.onOpenChange?.(true);
     render();
   }
 
@@ -124,6 +127,7 @@ export function mountGameMenu(
     session.setPaused(pausedBefore);
     overlay.remove();
     button.setAttribute("aria-expanded", "false");
+    options.onOpenChange?.(false);
     button.focus();
   }
 
@@ -165,7 +169,10 @@ export function mountGameMenu(
   root.append(button);
   return () => {
     document.removeEventListener("keydown", onKey, { capture: true });
-    if (open) session.setPaused(pausedBefore);
+    if (open) {
+      session.setPaused(pausedBefore);
+      options.onOpenChange?.(false);
+    }
     open = false;
     button.remove();
     overlay.remove();

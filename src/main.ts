@@ -1,5 +1,11 @@
 import { routeVoice } from "./announcer/voice/output.ts";
-import { attachAudio, getMixer, startAudio, volumeSettings } from "./audio/index.ts";
+import {
+  attachAudio,
+  getMixer,
+  setAudioSuspended,
+  startAudio,
+  volumeSettings,
+} from "./audio/index.ts";
 import { audioTuning } from "./audio/tuning.ts";
 import { mountCutscenes } from "./cutscenes/controller.ts";
 import {
@@ -146,6 +152,10 @@ function play(progress: CampaignProgress): void {
       teardown();
       silenceAmbience();
       title();
+    },
+    // Sound stops with the simulation while the menu is open.
+    onOpenChange: (open) => {
+      setAudioSuspended(open);
     },
   });
   const stopWatching = session.onFrame((snapshot) => {
