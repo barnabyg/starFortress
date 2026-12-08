@@ -1,0 +1,160 @@
+import { routeVoice } from "./announcer/voice/output.ts";
+import { attachAudio, startAudio, volumeSettings } from "./audio/index.ts";
+import { mountCutscenes } from "./cutscenes/controller.ts";
+import {
+  conditionOf,
+  createCampaignStore,
+  engagementScenario,
+  freshCondition,
+  refit,
+  type CampaignProgress,
+} from "./game/campaign.ts";
+import { createDifficultySetting, tacticalPauseAllowed } from "./game/difficulty.ts";
+import { createSession } from "./game/session.ts";
+import { browserStorage } from "./settings.ts";
+import { campaign, type CampaignEngagement } from "./scenarios/campaign.ts";
+import { testScenarios } from "./scenarios/testScenarios.ts";
+import { mountBriefing, mountCampaignComplete, mountRefit } from "./ui/campaignScreens.ts";
+import { mountControlRoom } from "./ui/controlRoom.ts";
+import { mountEndScreen } from "./ui/endScreen.ts";
+import { mountTacticalPause } from "./ui/tacticalPause.ts";
+import { mountTitleScreen } from "./ui/titleScreen.ts";
+import "./ui/base.css";
+
+const root = document.getElementById("app");
+if (!root) throw new Error("#app missing");
+const app: HTMLElement = root;
+
+/**
+ * Test-only hook: `?scenario=<id>&seed=<n>` replaces the first campaign engagement with a
+ * short seeded scenario from `testScenarios`, so end-to-end tests are fast and deterministic.
+ * Progress is then saved under a separate key so tests never touch a real campaign.
+ */
+const params = new URLSearchParams(location.search);
+const testScenario = testScenarios[params.get("scenario") ?? ""];
+const seed = Number(params.get("seed") ?? Date.now()) >>> 0;
+/** Test-only hook: `?holdCutscenes=1` keeps full-screen scenes up until skipped, so slow CI can't let them end mid-check. */
+const holdFullScreen = params.get("holdCutscenes") === "1";
+
+const [first, ...rest] = campaign;
+if (!first) throw new Error("Campaign has no engagements");
+const engagements: readonly CampaignEngagement[] = testScenario
+  ? [{ ...first, scenario: testScenario }, ...rest]
+  : campaign;
+
+const store = createCampaignStore(
+  browserStorage(),
+  testScenario ? "starFortress.campaign.test" : undefined,
+);
+const difficulty = createDifficultySetting(browserStorage());
+
+/** Audio must start from a user gesture: the title screen's buttons. */
+function startSound(): void {
+  const mixer = startAudio();
+  if (mixer) {
+    // Officers' voices go through the mixer's voice bus and follow its volume setting.
+    routeVoice({
+      connect: () => ({ context: mixer.context, destination: mixer.voiceInput }),
+      speechVolume: () => volumeSettings().get().voice,
+    });
+  }
+}
+
+function title(): void {
+  const saved = store.load();
+  const resumable = saved && engagements[saved.next] ? saved : null;
+  mountTitleScreen(app, {
+    difficulty,
+    saved: resumable ? (engagements[resumable.next]?.scenario.name ?? null) : null,
+    onStart: () => {
+      startSound();
+      store.clear();
+      brief({ next: 0, condition: freshCondition() });
+    },
+    onContinue: () => {
+      startSound();
+      if (resumable) brief(resumable);
+    },
+  });
+}
+
+/** Save progress and show the briefing for the next engagement (or the campaign's end). */
+function brief(progress: CampaignProgress): void {
+  const engagement = engagements[progress.next];
+  if (!engagement) {
+    store.clear();
+    mountCampaignComplete(app, title);
+    return;
+  }
+  store.save(progress);
+  mountBriefing(app, {
+    name: engagement.scenario.name,
+    number: progress.next + 1,
+    total: engagements.length,
+    briefing: engagement.briefing,
+    condition: progress.condition,
+    difficulty: difficulty.get(),
+    onBegin: () => {
+      play(progress);
+    },
+  });
+}
+
+/** Run the engagement; when it is won or lost, freeze it and show the end screen. */
+function play(progress: CampaignProgress): void {
+  const engagement = engagements[progress.next];
+  if (!engagement) return;
+  const level = difficulty.get();
+  const scenario = engagementScenario(engagement.scenario, progress.condition, level);
+  const session = createSession(scenario, (seed + progress.next) >>> 0);
+  mountControlRoom(app, session);
+  const stopCutscenes = mountCutscenes(app, session, undefined, { holdFullScreen });
+  const stopPause = tacticalPauseAllowed(level) ? mountTacticalPause(app, session) : undefined;
+  attachAudio(session);
+  const stopWatching = session.onFrame((snapshot) => {
+    const outcome = snapshot.outcome;
+    if (!outcome) return;
+    stopWatching();
+    session.stop();
+    stopCutscenes();
+    stopPause?.();
+    if (outcome.result === "lost") {
+      // Retry replays the engagement from the condition the ship entered it in.
+      mountEndScreen(app, outcome, [
+        {
+          label: "Retry",
+          onClick: () => {
+            play(progress);
+          },
+        },
+      ]);
+      return;
+    }
+    const after = refit(conditionOf(snapshot), level);
+    const next: CampaignProgress = { next: progress.next + 1, condition: after.condition };
+    const following = engagements[next.next];
+    store.save(next);
+    mountEndScreen(app, outcome, [
+      {
+        label: "Continue",
+        onClick: () => {
+          if (!following) {
+            brief(next);
+            return;
+          }
+          mountRefit(app, {
+            report: after.report,
+            condition: after.condition,
+            next: following.scenario.name,
+            onProceed: () => {
+              brief(next);
+            },
+          });
+        },
+      },
+    ]);
+  });
+  session.start();
+}
+
+title();

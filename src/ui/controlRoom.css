@@ -1,0 +1,108 @@
+.room {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: minmax(340px, 430px) minmax(0, 1fr) minmax(340px, 450px);
+  grid-template-rows: 74px minmax(0, 1fr) minmax(200px, 300px);
+  grid-template-areas:
+    "alert alert alert"
+    "left centre right"
+    "left bottom feed";
+  gap: 12px;
+  background: radial-gradient(ellipse at 50% 40%, #121a22 0%, var(--bg) 70%);
+}
+
+/* Alert-condition wash over the whole room. */
+.room::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  transition: background 0.6s;
+}
+
+.room[data-alert="yellow"]::after {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(255, 180, 60, 0) 60%,
+    rgba(255, 170, 40, 0.1) 100%
+  );
+}
+
+.room[data-alert="red"]::after {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(255, 40, 30, 0) 55%,
+    rgba(255, 30, 20, 0.22) 100%
+  );
+}
+
+/* Brown-out: panel backlights flicker while systems are shed. */
+.room[data-brownout="true"] .panel {
+  animation: backlight-flicker 1.7s steps(1, end) infinite;
+}
+
+@keyframes backlight-flicker {
+  0% {
+    filter: brightness(1);
+  }
+  7% {
+    filter: brightness(0.45);
+  }
+  11% {
+    filter: brightness(0.9);
+  }
+  14% {
+    filter: brightness(0.35);
+  }
+  19% {
+    filter: brightness(1);
+  }
+  58% {
+    filter: brightness(0.7);
+  }
+  62% {
+    filter: brightness(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room[data-brownout="true"] .panel {
+    animation: none;
+    filter: brightness(0.7);
+  }
+}
+
+.area {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.area > .panel {
+  flex: 1;
+}
+
+.area-alert {
+  grid-area: alert;
+}
+.area-left {
+  grid-area: left;
+}
+.area-centre {
+  grid-area: centre;
+}
+.area-right {
+  grid-area: right;
+}
+.area-bottom {
+  grid-area: bottom;
+}
+.area-feed {
+  grid-area: feed;
+}

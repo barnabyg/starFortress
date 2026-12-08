@@ -1,0 +1,82 @@
+import { volumeSettings } from "../audio/index.ts";
+import { difficultyLabels, type DifficultySetting } from "../game/difficulty.ts";
+import { difficulties } from "../game/tuning.ts";
+import { h } from "./dom.ts";
+import { volumeControls } from "./volumeControls.ts";
+import "./titleScreen.css";
+
+export interface TitleOptions {
+  difficulty: DifficultySetting;
+  /** Saved progress, e.g. "Engagement 03", or null when there is nothing to continue. */
+  saved: string | null;
+  /** "Start campaign": a new campaign from engagement 1. */
+  onStart: () => void;
+  /** "Continue campaign": resume saved progress. */
+  onContinue: () => void;
+}
+
+/** The title screen: start or continue the campaign, difficulty and volume. */
+export function mountTitleScreen(root: HTMLElement, options: TitleOptions): void {
+  const start = h("button", { type: "button", class: "start" }, "Start campaign");
+  let chosen = false;
+  const once = (action: () => void) => () => {
+    if (chosen) return;
+    chosen = true;
+    action();
+  };
+  start.addEventListener("click", once(options.onStart));
+
+  const buttons: HTMLElement[] = [];
+  if (options.saved !== null) {
+    const resume = h(
+      "button",
+      { type: "button", class: "start", "aria-describedby": "saved-progress" },
+      "Continue campaign",
+    );
+    resume.addEventListener("click", once(options.onContinue));
+    buttons.push(
+      resume,
+      h("p", { id: "saved-progress", class: "label saved" }, `Next: ${options.saved}`),
+    );
+  }
+
+  const picker = h("div", { class: "difficulty", role: "radiogroup", "aria-label": "Difficulty" });
+  const renderPicker = (): void => {
+    picker.replaceChildren(
+      h("span", { class: "label" }, "Difficulty"),
+      ...difficulties.map((level) => {
+        const selected = options.difficulty.get() === level;
+        const button = h(
+          "button",
+          {
+            type: "button",
+            role: "radio",
+            "aria-checked": String(selected),
+            class: selected ? "on" : undefined,
+          },
+          difficultyLabels[level],
+        );
+        button.addEventListener("click", () => {
+          options.difficulty.set(level);
+          renderPicker();
+        });
+        return button;
+      }),
+      h("span", { class: "label hint" }, "Tactical pause on Easy only"),
+    );
+  };
+  renderPicker();
+
+  root.replaceChildren(
+    h(
+      "main",
+      { class: "title-screen" },
+      h("h1", { class: "glow-c" }, "Star Fortress"),
+      h("p", { class: "label" }, "Command the ship from its control room"),
+      h("div", { class: "title-actions" }, ...buttons, start),
+      picker,
+      volumeControls(volumeSettings()),
+    ),
+  );
+  (buttons[0] ?? start).focus();
+}

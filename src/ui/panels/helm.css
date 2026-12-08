@@ -1,0 +1,101 @@
+/* Helm: stacks under the camera feed; fixed height, the feed takes the rest. */
+.area > .panel.helm {
+  flex: none;
+}
+
+.helm-body {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.helm .dial {
+  width: 92px;
+  height: 92px;
+  cursor: crosshair;
+}
+
+.helm .dial-face {
+  fill: #0b0e11;
+  stroke: var(--edge);
+  stroke-width: 2;
+}
+
+.helm .dial-n {
+  fill: var(--dim);
+  font-size: 9px;
+  text-anchor: middle;
+}
+
+.helm .dial-bow {
+  stroke: var(--cyan);
+  stroke-width: 3;
+}
+
+.helm .dial-intent {
+  stroke: #b48cff;
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
+}
+
+.helm .dial-hub {
+  fill: #39424c;
+}
+
+.helm-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.helm-line {
+  font-size: 13px;
+}
+
+.helm-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.helm-row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--cyan);
+}
+
+.helm-row input[type="number"] {
+  width: 64px;
+  padding: 4px;
+  color: var(--text);
+  background: #0a0e12;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+}
+
+.helm .btn {
+  flex: 1;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text);
+  background: linear-gradient(180deg, #1a2129, #0e1318);
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.helm .btn.on-r {
+  color: var(--red);
+  border-color: var(--red-dim);
+  box-shadow: 0 0 10px rgba(255, 59, 48, 0.3);
+}
+
+.helm .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

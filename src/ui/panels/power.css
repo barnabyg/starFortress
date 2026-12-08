@@ -1,0 +1,235 @@
+.power-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  --violet: #b07cff;
+}
+
+.power-panel .reactor {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.power-panel .dial-wrap {
+  position: relative;
+  text-align: center;
+}
+
+.power-panel .dial {
+  width: 140px;
+  height: 120px;
+}
+
+.power-panel .dial path {
+  fill: none;
+  stroke-width: 8;
+}
+
+.power-panel .dial-safe {
+  stroke: var(--cyan-dim);
+}
+
+.power-panel .dial-hot {
+  stroke: var(--red-dim);
+}
+
+.power-panel .needle {
+  stroke: var(--amber);
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(255, 180, 60, 0.8));
+  transition: transform 0.1s linear;
+}
+
+.power-panel .hub {
+  fill: #2a333d;
+  stroke: #000;
+}
+
+.power-panel .dial-value {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 84px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.power-panel .bars {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.power-panel .bar-row {
+  display: grid;
+  grid-template-columns: 76px 1fr 44px;
+  gap: 8px;
+  align-items: center;
+}
+
+.power-panel .bar {
+  height: 10px;
+  background: #05080b;
+  border: 1px solid #000;
+  box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.8);
+}
+
+.power-panel .bar .fill {
+  height: 100%;
+}
+
+.power-panel .fill.amber {
+  background: linear-gradient(90deg, var(--amber-dim), var(--amber));
+}
+.power-panel .fill.red {
+  background: linear-gradient(90deg, var(--red-dim), var(--red));
+}
+.power-panel .fill.cyan {
+  background: linear-gradient(90deg, var(--cyan-dim), var(--cyan));
+}
+.power-panel .fill.violet {
+  background: linear-gradient(90deg, #4a2f73, var(--violet));
+}
+
+.power-panel .bar-row .value {
+  font-size: 12px;
+  color: var(--amber);
+  text-align: right;
+}
+
+.power-panel .reactor-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.power-panel .modes {
+  display: flex;
+  gap: 4px;
+}
+
+.power-panel .mode {
+  width: 56px;
+  height: 34px;
+  background: linear-gradient(180deg, #232b34, #161c22);
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  color: var(--dim);
+  font: 600 12px var(--mono);
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.power-panel .mode[aria-pressed="true"] {
+  color: var(--amber);
+  border-color: var(--amber-dim);
+  text-shadow: 0 0 8px rgba(255, 180, 60, 0.6);
+  box-shadow: inset 0 0 10px rgba(255, 180, 60, 0.15);
+}
+
+.power-panel .mode[data-mode="overdrive"][aria-pressed="true"] {
+  color: var(--red);
+  border-color: var(--red-dim);
+  text-shadow: 0 0 8px rgba(255, 59, 48, 0.7);
+}
+
+.power-panel .readout {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.power-panel.overdrawn [data-testid="bus-demand"] {
+  color: var(--red);
+  text-shadow: 0 0 8px rgba(255, 59, 48, 0.7);
+}
+
+.power-panel .bus {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  padding: 8px 4px 6px;
+  min-height: 190px;
+}
+
+.power-panel .bus-line {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.power-panel .slider-value {
+  font-size: 12px;
+  color: var(--cyan);
+}
+
+.power-panel .slider {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 22px;
+  height: 120px;
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
+
+.power-panel .bus-label {
+  writing-mode: vertical-lr;
+  transform: rotate(180deg);
+  font-size: 10px;
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.power-panel .bus-line.shed .slider-value,
+.power-panel .bus-line.shed .bus-label {
+  color: var(--red);
+}
+
+.power-panel .bus-line.shed .slider {
+  accent-color: var(--red);
+  opacity: 0.6;
+}
+
+.power-panel .priority {
+  list-style: none;
+  display: grid;
+  grid-template-rows: repeat(6, auto);
+  grid-auto-flow: column;
+  gap: 3px 10px;
+  min-height: 0;
+}
+
+.power-panel .priority li {
+  display: flex;
+  gap: 8px;
+  padding: 3px 8px;
+  background: #0b1014;
+  border: 1px solid #1c242c;
+  font: 12px var(--mono);
+  text-transform: uppercase;
+  cursor: grab;
+}
+
+.power-panel .priority li:focus-visible {
+  outline: 1px solid var(--amber);
+}
+
+.power-panel .priority .rank {
+  color: var(--dim);
+  min-width: 1.4em;
+}
+
+.power-panel .priority li.shed {
+  border-left: 2px solid var(--red);
+  color: var(--red-dim);
+  text-decoration: line-through;
+}

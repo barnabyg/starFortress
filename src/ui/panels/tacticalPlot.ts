@@ -1,0 +1,317 @@
+import {
+  bearing,
+  enemyTypes,
+  range,
+  timeToImpact,
+  type DeepReadonly,
+  type SizeClass,
+  type Snapshot,
+  type Vec2,
+} from "../../engine/index.ts";
+import {
+  contactName,
+  formatBearing as deg,
+  groupLabel,
+  plotGlyph,
+  type PlotContact,
+  type PlotGlyph,
+} from "../contactLabels.ts";
+import type { PanelDefinition } from "../panel.ts";
+import { h, s, setText } from "../dom.ts";
+import { helmOverlay } from "../plot/helmOverlay.ts";
+import { mainGunOverlay } from "../plot/mainGunOverlay.ts";
+import { shieldBands } from "../plot/shieldBands.ts";
+import "./tacticalPlot.css";
+
+/** Plot radius in metres (outer range ring). */
+export const PLOT_RANGE = 60_000;
+const RINGS = [20_000, 40_000, 60_000];
+/** SVG units per metre: the outer ring sits at radius 1000. */
+const K = 1000 / PLOT_RANGE;
+/** Seconds of projected track drawn ahead of each contact. */
+const TRACK_SECONDS = 20;
+
+const toPlot = (p: DeepReadonly<Vec2>): { x: number; y: number } => ({ x: p.x * K, y: -p.y * K });
+
+const glyphPaths: Record<Exclude<PlotGlyph, "unknown">, string> = {
+  drone: "M0,-16 L16,0 L0,16 L-16,0 Z",
+  missile: "M0,-14 L9,10 L0,5 L-9,10 Z",
+  frigate: "M-26,-10 L14,-10 L26,0 L14,10 L-26,10 L-18,0 Z",
+  cruiser: "M-30,-12 L28,-12 L36,0 L28,12 L-30,12 L-22,0 Z M-40,-22 L40,-22",
+  battleship:
+    "M-40,-16 L34,-16 L46,0 L34,16 L-40,16 L-30,0 Z M-50,-26 L50,-26 M-50,26 L50,26 M-10,-6 L20,-6 L20,6 L-10,6 Z",
+};
+
+/** Radius of the unknown-contact marker by size class, SVG units. */
+const unknownRadius: Record<SizeClass, number> = { small: 12, medium: 18, large: 24, capital: 30 };
+
+/** The marker for a contact: its type glyph, or a hollow ring with `?` sized by size class. */
+function glyphFor(contact: PlotContact): SVGGElement {
+  const glyph = plotGlyph(contact);
+  if (glyph === "unknown") {
+    const r = unknownRadius[contact.sizeClass];
+    return s(
+      "g",
+      { class: "glyph", "data-testid": "unknown-glyph" },
+      s("circle", { cx: 0, cy: 0, r, class: "unknown-ring" }),
+      s("text", { x: 0, y: r * 0.45, class: "unknown-mark", "font-size": r * 1.3 }, "?"),
+    );
+  }
+  return s("g", { class: "glyph" }, s("path", { d: glyphPaths[glyph] }));
+}
+
+function rangeRings(): SVGGElement {
+  const g = s("g", { class: "rings" });
+  for (const r of RINGS) {
+    g.append(s("circle", { cx: 0, cy: 0, r: r * K, class: "ring", "data-testid": "range-ring" }));
+    g.append(s("text", { x: 10, y: -r * K + 44, class: "ring-label" }, `${r / 1000} km`));
+  }
+  for (const b of [0, 90, 180, 270]) {
+    const rad = (b * Math.PI) / 180;
+    const x = Math.sin(rad) * 1000;
+    const y = -Math.cos(rad) * 1000;
+    g.append(s("line", { x1: 0, y1: 0, x2: x, y2: y, class: "spoke" }));
+    g.append(
+      s("text", { x: x * 1.04, y: y * 1.06 + 14, class: "bearing-label" }, deg(b).slice(0, 3)),
+    );
+  }
+  return g;
+}
+
+function shipGlyph(): SVGGElement {
+  return s(
+    "g",
+    { class: "ship", "data-testid": "ship" },
+    s("circle", { cx: 0, cy: 0, r: 46, class: "ship-halo" }),
+    s("path", { d: "M0,-34 L12,-12 L12,26 L0,34 L-12,26 L-12,-12 Z", class: "ship-hull" }),
+  );
+}
+
+interface ContactMarker {
+  root: SVGGElement;
+  track: SVGLineElement;
+  title: SVGTitleElement;
+  glyph: SVGGElement;
+  /** What the glyph currently shows; it is rebuilt when identification changes this. */
+  glyphKey: string;
+}
+
+const glyphKey = (contact: PlotContact): string => `${plotGlyph(contact)}-${contact.sizeClass}`;
+
+function contactMarker(contact: PlotContact, onSelect: () => void): ContactMarker {
+  const title = s("title");
+  const track = s("line", { class: "track" });
+  const glyph = glyphFor(contact);
+  const root = s(
+    "g",
+    { class: "contact", "data-testid": "contact", "data-contact-id": contact.id, role: "button" },
+    track,
+    // A generous invisible click target: glyphs are small at plot scale.
+    s("circle", { cx: 0, cy: 0, r: 45, class: "hit" }),
+    glyph,
+    s("circle", { cx: 0, cy: 0, r: 40, class: "selected-ring" }),
+    title,
+  );
+  root.addEventListener("click", onSelect);
+  return { root, track, title, glyph, glyphKey: "" };
+}
+
+/** Line from the ship to each rail battery's assigned target. */
+function railLines(snapshot: Snapshot, visible: readonly PlotContact[]): SVGLineElement[] {
+  const o = toPlot(snapshot.ship.position);
+  return snapshot.rail.batteries.flatMap((battery) => {
+    const target = visible.find((c) => c.id === battery.targetId);
+    if (!target) return [];
+    const p = toPlot(target.position);
+    return [
+      s("line", {
+        x1: o.x.toFixed(1),
+        y1: o.y.toFixed(1),
+        x2: p.x.toFixed(1),
+        y2: p.y.toFixed(1),
+        class: `rail-line rail-${battery.status}`,
+        "data-testid": "rail-line",
+        "data-battery": battery.id,
+      }),
+    ];
+  });
+}
+
+/** Swap the glyph when identification changes what the contact looks like. */
+function refreshGlyph(marker: ContactMarker, contact: PlotContact): void {
+  const key = glyphKey(contact);
+  if (key === marker.glyphKey) return;
+  if (marker.glyphKey !== "") {
+    const glyph = glyphFor(contact);
+    marker.glyph.replaceWith(glyph);
+    marker.glyph = glyph;
+  }
+  marker.glyphKey = key;
+  marker.root.setAttribute("class", `contact contact-${plotGlyph(contact)}`);
+  marker.root.dataset.identified = String(contact.identified);
+  marker.root.setAttribute("aria-label", `Select ${contactName(contact)} ${contact.id}`);
+}
+
+/** Centre panel: range rings, sensor reach, the ship at the centre, and detected contacts. */
+export const tacticalPlot: PanelDefinition = {
+  id: "tactical-plot",
+  area: "centre",
+  create(ctx) {
+    const { selection } = ctx;
+    const sensorRing = s("circle", { cx: 0, cy: 0, r: 0, class: "sensor-ring" });
+    const pdLayer = s("g", { class: "pd-lines" });
+    const railLayer = s("g", { class: "rail-lines" });
+    const contactLayer = s("g", { class: "contacts" });
+    const labelLayer = s("g", { class: "labels" });
+    const ship = shipGlyph();
+    const bands = shieldBands();
+    const helm = helmOverlay(K);
+    const mainGuns = mainGunOverlay(K);
+    const svg = s(
+      "svg",
+      { viewBox: "-1100 -1100 2200 2200", preserveAspectRatio: "xMidYMid meet" },
+      rangeRings(),
+      sensorRing,
+      pdLayer,
+      railLayer,
+      helm.element,
+      mainGuns.element,
+      contactLayer,
+      bands.element,
+      ship,
+      labelLayer,
+    );
+    const sensorLabel = h("span", { "data-testid": "sensor-range" });
+    const element = h(
+      "section",
+      { class: "panel tactical-plot", "aria-label": "Tactical plot" },
+      h(
+        "div",
+        { class: "title" },
+        h("span", {}, "Tactical plot"),
+        h(
+          "span",
+          { class: "label" },
+          `Range ${PLOT_RANGE / 1000} km · North-up · Sensors `,
+          sensorLabel,
+        ),
+      ),
+      h("div", { class: "screen plot-screen", "data-testid": "tactical-plot" }, svg),
+    );
+
+    const contacts = new Map<string, ContactMarker>();
+    const labels = new Map<string, SVGTextElement>();
+
+    return {
+      element,
+      update(snapshot) {
+        const origin = snapshot.ship.position;
+        ship.setAttribute("transform", `rotate(${snapshot.ship.heading}) scale(1.5)`);
+        // Sensor reach for a medium contact; capped just outside the plot edge.
+        const sensorRange = snapshot.sensors.detectionRange;
+        sensorRing.setAttribute("r", (Math.min(sensorRange, PLOT_RANGE * 1.05) * K).toFixed(1));
+        setText(sensorLabel, `${Math.round(sensorRange / 1000)} km`);
+        bands.update(snapshot.ship.heading, snapshot.shields.arcs);
+        helm.update(snapshot);
+        mainGuns.update(snapshot);
+
+        const visible = snapshot.contacts.filter((c) => c.detected);
+        const seen = new Set<string>();
+        const groups = new Map<string, PlotContact[]>();
+        for (const contact of visible) {
+          seen.add(contact.id);
+          let view = contacts.get(contact.id);
+          if (!view) {
+            const id = contact.id;
+            view = contactMarker(contact, () => {
+              selection.select(selection.current() === id ? null : id);
+            });
+            contacts.set(contact.id, view);
+            contactLayer.append(view.root);
+          }
+          refreshGlyph(view, contact);
+          const p = toPlot(contact.position);
+          view.root.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+          // Identified munitions point along their track.
+          if (contact.kind !== null && enemyTypes[contact.kind].category === "munition") {
+            const heading = Math.atan2(contact.velocity.x, contact.velocity.y) * (180 / Math.PI);
+            view.glyph.setAttribute("transform", `rotate(${heading.toFixed(1)})`);
+          }
+          // Project ahead, but not past the ship.
+          const ahead = Math.min(
+            TRACK_SECONDS,
+            timeToImpact(contact.position, contact.velocity, origin),
+          );
+          view.track.setAttribute("x2", (contact.velocity.x * ahead * K).toFixed(1));
+          view.track.setAttribute("y2", (-contact.velocity.y * ahead * K).toFixed(1));
+          setText(
+            view.title,
+            `${contactName(contact)} · ${deg(bearing(origin, contact.position))} · ${(range(origin, contact.position) / 1000).toFixed(1)} km`,
+          );
+          // One label per wave and look: a part-identified wave splits into two labels.
+          const key = `${contact.waveId}|${glyphKey(contact)}`;
+          const group = groups.get(key) ?? [];
+          group.push(contact);
+          groups.set(key, group);
+        }
+        for (const [id, view] of contacts) {
+          if (seen.has(id)) continue;
+          view.root.remove();
+          contacts.delete(id);
+        }
+        const selected = selection.current();
+        if (selected !== null && !seen.has(selected)) selection.select(null);
+        for (const [id, view] of contacts) {
+          view.root.classList.toggle("selected", id === selection.current());
+        }
+        railLayer.replaceChildren(...railLines(snapshot, visible));
+
+        const lines = snapshot.pd.mounts.flatMap((mount) => {
+          const target = visible.find((c) => c.id === mount.targetId);
+          if (!target) return [];
+          const p = toPlot(target.position);
+          const o = toPlot(origin);
+          return [
+            s("line", {
+              x1: o.x.toFixed(1),
+              y1: o.y.toFixed(1),
+              x2: p.x.toFixed(1),
+              y2: p.y.toFixed(1),
+              class: "pd-line",
+              "data-testid": "pd-line",
+              "data-mount": mount.id,
+            }),
+          ];
+        });
+        pdLayer.replaceChildren(...lines);
+
+        for (const [key, group] of groups) {
+          let label = labels.get(key);
+          if (!label) {
+            label = s("text", { class: "wave-label", "data-testid": "wave-label" });
+            labels.set(key, label);
+            labelLayer.append(label);
+          }
+          const first = group[0];
+          if (!first) continue;
+          const centroid = {
+            x: group.reduce((sum, c) => sum + c.position.x, 0) / group.length,
+            y: group.reduce((sum, c) => sum + c.position.y, 0) / group.length,
+          };
+          const p = toPlot(centroid);
+          label.setAttribute("x", (p.x + 70).toFixed(1));
+          label.setAttribute("y", (p.y + 80).toFixed(1));
+          const glyph = plotGlyph(first);
+          label.classList.toggle("munition", glyph === "missile");
+          label.classList.toggle("unknown", glyph === "unknown");
+          setText(label, groupLabel(group, origin));
+        }
+        for (const [key, label] of labels) {
+          if (groups.has(key)) continue;
+          label.remove();
+          labels.delete(key);
+        }
+      },
+    };
+  },
+};

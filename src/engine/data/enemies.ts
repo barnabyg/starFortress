@@ -1,0 +1,212 @@
+/**
+ * How an enemy hurts the ship.
+ * - `gun`: fires every `interval` seconds while inside `range` (drones, later frigates' guns).
+ * - `impact`: hits once on reaching the hull and is used up (missiles, torpedoes).
+ * - `salvo`: launches `count` munitions every `interval` seconds while inside `range`
+ *   (frigates). The munitions are new contacts that fly and strike on their own.
+ * - `beam`: while inside `range`, continuously soaks `drain` PU from the generator of the
+ *   shield arc facing it, and hits that arc for `damage` every `interval` seconds (cruisers).
+ */
+export type EnemyAttack =
+  | { kind: "gun"; damage: number; interval: number; range: number; damageType?: DamageType }
+  | { kind: "impact"; damage: number; damageType?: DamageType }
+  | {
+      kind: "salvo";
+      munition: "missile";
+      count: number;
+      interval: number;
+      range: number;
+      damageType?: DamageType;
+    }
+  | {
+      kind: "beam";
+      damage: number;
+      interval: number;
+      range: number;
+      /** Shield generator power the beam soaks from the arc it strikes, PU. */
+      drain: number;
+      damageType?: DamageType;
+    };
+
+/**
+ * How shields treat a hit: `energy` is stopped outright by a strong arc, `missile` warheads are
+ * blunted, `kinetic` rounds partly bleed through to the hull. Defaults: gun -> kinetic,
+ * impact -> missile (see `damageTypeOf`).
+ */
+export type DamageType = "energy" | "kinetic" | "missile";
+
+/**
+ * Threat tier, as in the design doc's enemy roster (§6). Rules about "how big a deal" an enemy
+ * is use the tier (`isCapitalShip`, `isMajorWarship`), never a list of kinds.
+ */
+export type ThreatTier = "swarm" | "munition" | "light" | "medium" | "heavy" | "boss";
+
+/** Coarse size class: all the player learns about a contact before it is identified. */
+export type SizeClass = "small" | "medium" | "large" | "capital";
+
+/**
+ * A capital ship's main gun: telegraphed by a visible charge of `chargeTime` seconds, then one
+ * heavy shot on the arc facing it at that moment. Damage type and evasion follow the type's
+ * `attack` (a battleship's guns are kinetic, so the main gun is too).
+ */
+export interface MainGun {
+  /** Seconds the charge is visible before the shot. */
+  chargeTime: number;
+  /** Seconds from one shot to the start of the next charge. */
+  cooldown: number;
+  /** Seconds in range before the first charge starts. */
+  firstChargeDelay: number;
+  damage: number;
+  /** The charge only starts inside this range, metres. */
+  range: number;
+}
+
+/** Enemy types as data. Add a type by adding an entry; tune numbers here, not in rules. */
+export interface EnemyType {
+  name: string;
+  tier: ThreatTier;
+  /** Sensor signature class: sets detection range and identification speed. Default medium. */
+  sizeClass?: SizeClass;
+  /** Short upper-case label for the tactical plot. */
+  plotLabel: string;
+  /** Plot glyph the UI draws for this type. */
+  glyph: "drone" | "missile" | "frigate" | "cruiser" | "battleship";
+  /**
+   * `craft` are ships and drones (killed -> `shipDestroyed`); `munition` are missiles and
+   * the like (killed -> `munitionIntercepted`, launched -> `munitionLaunched`).
+   */
+  category: "craft" | "munition";
+  /** Damage it takes to destroy one, in weapon damage units. */
+  hull: number;
+  attack: EnemyAttack;
+  /** Capital ships only: a telegraphed main gun on top of `attack`. */
+  mainGun?: MainGun;
+  /** `jump`: arrives out of FTL with a grav wake (a `jumpArrived` event), not from the dark. */
+  arrival?: "jump";
+  /** Metres per second. */
+  speed: number;
+  /** The range at which it stops closing, metres. 0 flies into the hull. */
+  standoffRange: number;
+  /** Default half-width of a wave's spawn fan, degrees. */
+  spawnSpread: number;
+  /** Fractional jitter on a wave's spawn range (0.1 = ±10 %). */
+  rangeJitter: number;
+}
+
+export const enemyTypes = {
+  hornet: {
+    tier: "swarm",
+    name: "Hornet drone",
+    sizeClass: "small",
+    plotLabel: "HORNET",
+    glyph: "drone",
+    category: "craft",
+    hull: 2,
+    attack: { kind: "gun", damage: 1, interval: 2, range: 2_000 },
+    speed: 300,
+    standoffRange: 1_500,
+    spawnSpread: 6,
+    rangeJitter: 0.05,
+  },
+  missile: {
+    tier: "munition",
+    name: "Missile",
+    sizeClass: "small",
+    plotLabel: "SALVO",
+    glyph: "missile",
+    category: "munition",
+    hull: 1,
+    attack: { kind: "impact", damage: 8 },
+    speed: 1_500,
+    standoffRange: 0,
+    spawnSpread: 3,
+    rangeJitter: 0.03,
+  },
+  frigate: {
+    tier: "light",
+    name: "Frigate",
+    plotLabel: "FRIGATE",
+    glyph: "frigate",
+    sizeClass: "medium",
+    category: "craft",
+    hull: 10,
+    attack: { kind: "salvo", munition: "missile", count: 4, interval: 20, range: 30_000 },
+    speed: 150,
+    standoffRange: 18_000,
+    spawnSpread: 10,
+    rangeJitter: 0.05,
+  },
+  cruiser: {
+    tier: "medium",
+    name: "Cruiser",
+    plotLabel: "CRUISER",
+    glyph: "cruiser",
+    sizeClass: "large",
+    category: "craft",
+    hull: 25,
+    attack: {
+      kind: "beam",
+      damage: 2,
+      interval: 1,
+      range: 25_000,
+      drain: 12,
+      damageType: "energy",
+    },
+    speed: 120,
+    standoffRange: 15_000,
+    spawnSpread: 8,
+    rangeJitter: 0.05,
+  },
+  battleship: {
+    tier: "heavy",
+    name: "Battleship",
+    plotLabel: "BATTLESHIP",
+    glyph: "battleship",
+    sizeClass: "capital",
+    category: "craft",
+    hull: 70,
+    // Heavy kinetic secondary batteries.
+    attack: { kind: "gun", damage: 3, interval: 3, range: 30_000, damageType: "kinetic" },
+    mainGun: { chargeTime: 12, cooldown: 35, firstChargeDelay: 5, damage: 30, range: 35_000 },
+    arrival: "jump",
+    speed: 60,
+    standoffRange: 20_000,
+    spawnSpread: 4,
+    rangeJitter: 0.03,
+  },
+} satisfies Record<string, EnemyType>;
+
+export type EnemyTypeId = keyof typeof enemyTypes;
+
+const tierOf = (kind: string): ThreatTier | undefined =>
+  (enemyTypes as Readonly<Record<string, EnemyType | undefined>>)[kind]?.tier;
+
+/**
+ * A capital ship: heavy tier and up (battleships; later carriers, siege monitors, the
+ * dreadnought). Capital ships arrive as set pieces and get the capital-arrival cut-scene.
+ */
+export function isCapitalShip(kind: string): boolean {
+  const tier = tierOf(kind);
+  return tier === "heavy" || tier === "boss";
+}
+
+/**
+ * A major warship: medium tier and up (cruisers and every capital ship). Identifying one is
+ * urgent, and destroying one is a major (full-screen) event. Unknown kinds are not.
+ */
+export function isMajorWarship(kind: string): boolean {
+  const tier = tierOf(kind);
+  return tier === "medium" || isCapitalShip(kind);
+}
+
+/** An enemy type's signature size class (medium unless the type says otherwise). */
+export const sizeClassOf = (kind: EnemyTypeId): SizeClass => {
+  const type: EnemyType = enemyTypes[kind];
+  return type.sizeClass ?? "medium";
+};
+
+/** The damage type of an enemy type's attack, applying the per-kind default. */
+export function damageTypeOf(kind: EnemyTypeId): DamageType {
+  const attack: EnemyAttack = enemyTypes[kind].attack;
+  return attack.damageType ?? (attack.kind === "gun" ? "kinetic" : "missile");
+}

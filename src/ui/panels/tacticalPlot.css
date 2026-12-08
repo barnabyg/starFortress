@@ -1,0 +1,171 @@
+.tactical-plot {
+  display: flex;
+  flex-direction: column;
+}
+
+.tactical-plot .plot-screen {
+  flex: 1;
+  min-height: 0;
+  background:
+    linear-gradient(rgba(79, 227, 255, 0.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(79, 227, 255, 0.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    #020507;
+}
+
+.tactical-plot svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tactical-plot .ring {
+  fill: none;
+  stroke: var(--cyan-dim);
+  stroke-width: 4;
+  stroke-dasharray: 12 14;
+}
+
+.tactical-plot .spoke {
+  stroke: rgba(79, 227, 255, 0.12);
+  stroke-width: 3;
+}
+
+.tactical-plot .ring-label,
+.tactical-plot .bearing-label {
+  fill: var(--cyan-dim);
+  font:
+    40px "Consolas",
+    "Cascadia Mono",
+    monospace;
+}
+
+.tactical-plot .bearing-label {
+  text-anchor: middle;
+  fill: var(--cyan);
+}
+
+.tactical-plot .ship-halo {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 6;
+  filter: drop-shadow(0 0 8px var(--cyan));
+}
+
+.tactical-plot .ship-hull {
+  fill: rgba(79, 227, 255, 0.15);
+  stroke: var(--cyan);
+  stroke-width: 3;
+}
+
+.tactical-plot .contact .glyph {
+  fill: var(--orange);
+  filter: drop-shadow(0 0 6px var(--orange));
+}
+
+.tactical-plot .contact .track {
+  stroke: rgba(255, 122, 26, 0.55);
+  stroke-width: 4;
+  stroke-dasharray: 12 10;
+}
+
+.tactical-plot .wave-label {
+  fill: var(--orange);
+  font:
+    44px "Consolas",
+    "Cascadia Mono",
+    monospace;
+  letter-spacing: 0.05em;
+}
+
+.tactical-plot .contact-missile .glyph {
+  fill: var(--red);
+  filter: drop-shadow(0 0 6px var(--red));
+}
+
+.tactical-plot .contact-missile .track {
+  stroke: rgba(255, 59, 48, 0.7);
+}
+
+.tactical-plot .pd-line {
+  stroke: var(--green);
+  stroke-width: 4;
+  stroke-dasharray: 3 9;
+  opacity: 0.8;
+  filter: drop-shadow(0 0 4px var(--green));
+}
+
+.tactical-plot .wave-label.munition {
+  fill: var(--red);
+}
+
+.tactical-plot .contact {
+  cursor: pointer;
+}
+
+.tactical-plot .contact .hit {
+  fill: transparent;
+}
+
+.tactical-plot .contact .selected-ring {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 4;
+  stroke-dasharray: 10 8;
+  visibility: hidden;
+}
+
+.tactical-plot .contact.selected .selected-ring {
+  visibility: visible;
+}
+
+.tactical-plot .contact-frigate .glyph {
+  fill: var(--red);
+  filter: drop-shadow(0 0 6px var(--red));
+}
+
+.tactical-plot .rail-line {
+  stroke: var(--cyan);
+  stroke-width: 4;
+  stroke-dasharray: 3 9;
+  opacity: 0.5;
+}
+
+.tactical-plot .rail-line.rail-firing {
+  opacity: 0.9;
+  filter: drop-shadow(0 0 4px var(--cyan));
+}
+
+/* Sensor reach for a medium contact: shrinks with sensor power and damage. */
+.tactical-plot .sensor-ring {
+  fill: none;
+  stroke: rgba(79, 227, 255, 0.35);
+  stroke-width: 3;
+  stroke-dasharray: 2 16;
+}
+
+/* Unidentified contacts: dashed amber ring with a question mark, sized by size class. */
+.tactical-plot .contact-unknown .glyph {
+  filter: drop-shadow(0 0 5px var(--amber));
+}
+
+.tactical-plot .contact-unknown .unknown-ring {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 4;
+  stroke-dasharray: 6 5;
+}
+
+.tactical-plot .contact-unknown .unknown-mark {
+  fill: var(--amber);
+  text-anchor: middle;
+  font-family: var(--mono);
+  font-weight: bold;
+}
+
+.tactical-plot .contact-unknown .track {
+  stroke: rgba(255, 180, 60, 0.45);
+}
+
+.tactical-plot .wave-label.unknown {
+  fill: var(--amber);
+}

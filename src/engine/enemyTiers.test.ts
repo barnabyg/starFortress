@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { enemyTypes, isCapitalShip, isMajorWarship } from "./index.ts";
+
+describe("enemy threat tiers (design doc §6)", () => {
+  it("puts each first-playable type in its design tier", () => {
+    const tiers = Object.fromEntries(Object.entries(enemyTypes).map(([id, t]) => [id, t.tier]));
+    expect(tiers).toEqual({
+      hornet: "swarm",
+      missile: "munition",
+      frigate: "light",
+      cruiser: "medium",
+      battleship: "heavy",
+    });
+  });
+
+  it("calls only heavy and boss ships capital ships", () => {
+    expect(Object.keys(enemyTypes).filter(isCapitalShip)).toEqual(["battleship"]);
+  });
+
+  it("counts medium tier and up as major warships (cruisers included)", () => {
+    expect(Object.keys(enemyTypes).filter(isMajorWarship)).toEqual(["cruiser", "battleship"]);
+  });
+
+  it("treats kinds it does not know as neither", () => {
+    expect(isCapitalShip("jammer")).toBe(false);
+    expect(isMajorWarship("jammer")).toBe(false);
+  });
+});
