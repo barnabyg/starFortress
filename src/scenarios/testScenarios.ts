@@ -74,4 +74,31 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /**
+   * One missile launched 600 m out: full-power PD kills it ~220 m from the hull, a close
+   * intercept that plays full-screen. A far-off late wave keeps the engagement from ending.
+   */
+  "e2e-close-intercept": {
+    id: "e2e-close-intercept",
+    name: "Engagement 01",
+    waves: [
+      {
+        id: "t-close",
+        enemy: "missile",
+        count: 1,
+        bearing: 95,
+        range: 600,
+        startTime: 1,
+        spread: 0,
+      },
+      {
+        id: "t-later",
+        enemy: "hornet",
+        count: 1,
+        bearing: 270,
+        range: 40_000,
+        startTime: 3_600,
+      },
+    ],
+  },
 };
