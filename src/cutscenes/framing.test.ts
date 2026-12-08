@@ -78,4 +78,25 @@ describe("shot framing", () => {
       }
     }
   });
+
+  it("frames a big ship close enough to fill much of the frame", () => {
+    const snapshot = createEngagement({ ...drones, waves: [] }, 1).snapshot();
+    const cases = [
+      { shot: "capitalArrival", subjectKind: "battleship", size: 600 },
+      { shot: "enemyDestroyed", subjectKind: "cruiser", size: 300 },
+    ] as const;
+    for (const { shot, subjectKind, size } of cases) {
+      for (const t of [0, 0.5, 1]) {
+        const framing = frameShot(
+          plan({ shot, subjectKind, focus: { x: 20_000, y: 5_000 } }),
+          snapshot,
+          t,
+        );
+        const { camera, target } = framing;
+        const distance = Math.hypot(camera.x - target.x, camera.y - target.y, camera.z - target.z);
+        // The hull's length over the camera distance: ~0.5 spans about half the frame width.
+        expect(size / distance, `${shot} at ${String(t)}`).toBeGreaterThan(0.45);
+      }
+    }
+  });
 });

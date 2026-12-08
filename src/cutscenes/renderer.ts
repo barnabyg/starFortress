@@ -22,7 +22,11 @@ import {
   Mesh,
   MeshStandardMaterial,
   OctahedronGeometry,
+  HemisphereLight,
   PerspectiveCamera,
+  RepeatWrapping,
+  SRGBColorSpace,
+  type Texture,
   PointLight,
   Points,
   PointsMaterial,
@@ -44,7 +48,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import type { Snapshot, Vec2 } from "../engine/index.ts";
-import { frameShot, type Vec3 } from "./framing.ts";
+import { frameShot, subjectSize, type Vec3 } from "./framing.ts";
 import type { PresentationPlan } from "./plan.ts";
 
 export interface ShotRenderer {
@@ -112,16 +116,91 @@ function seeded(seed: number): () => number {
 }
 
 const hullMaterial = (): MeshStandardMaterial =>
-  new MeshStandardMaterial({ color: 0x3a3f47, metalness: 0.6, roughness: 0.55, flatShading: true });
+  new MeshStandardMaterial({ color: 0x5a616c, metalness: 0.45, roughness: 0.6, flatShading: true });
+
+/**
+ * Hull plating for a warship, as in the mock-ups: grey panels with rows of lit ports. Two
+ * textures from one layout: `map` (the plating) and `emissive` (only the lit ports, so bloom
+ * picks them out at any distance).
+ */
+function platingTextures(): { map: CanvasTexture; emissive: CanvasTexture } {
+  const rng = seeded(11);
+  const size = 512;
+  const plating = document.createElement("canvas");
+  const lights = document.createElement("canvas");
+  plating.width = plating.height = lights.width = lights.height = size;
+  const p = plating.getContext("2d");
+  const l = lights.getContext("2d");
+  if (p && l) {
+    p.fillStyle = "#6c737e";
+    p.fillRect(0, 0, size, size);
+    l.fillStyle = "#000";
+    l.fillRect(0, 0, size, size);
+    for (let i = 0; i < 260; i++) {
+      const shade = 70 + Math.floor(rng() * 70);
+      p.fillStyle = `rgb(${String(shade)},${String(shade + 2)},${String(shade + 5)})`;
+      p.fillRect(rng() * size, rng() * size, 10 + rng() * 60, 4 + rng() * 14);
+    }
+    p.strokeStyle = "rgba(10,12,16,0.7)";
+    for (let x = 0; x <= size; x += 64) p.strokeRect(x, 0, 64, size);
+    for (let y = 0; y <= size; y += 32) p.strokeRect(0, y, size, 32);
+    for (let i = 0; i < 70; i++) {
+      const x = rng() * size;
+      const y = rng() * size;
+      const n = 3 + Math.floor(rng() * 6);
+      l.fillStyle = rng() < 0.75 ? "#ff7a3a" : "#ff3a2a";
+      for (let k = 0; k < n; k++) l.fillRect(x + k * 6, y, 3, 2);
+    }
+  }
+  const map = new CanvasTexture(plating);
+  map.colorSpace = SRGBColorSpace;
+  const emissive = new CanvasTexture(lights);
+  emissive.colorSpace = SRGBColorSpace;
+  for (const texture of [map, emissive]) texture.wrapS = texture.wrapT = RepeatWrapping;
+  return { map, emissive };
+}
+
+/** A plated hull material, the texture tiled to suit a hull `length` metres long. */
+function platedMaterial(
+  textures: { map: Texture; emissive: Texture },
+  length: number,
+): MeshStandardMaterial {
+  const repeat = Math.max(1, length / 120);
+  const map = textures.map.clone();
+  const emissiveMap = textures.emissive.clone();
+  for (const texture of [map, emissiveMap]) texture.repeat.set(repeat, Math.max(1, repeat / 4));
+  return new MeshStandardMaterial({
+    map,
+    emissiveMap,
+    emissive: 0xffffff,
+    emissiveIntensity: 1.6,
+    metalness: 0.35,
+    roughness: 0.65,
+    flatShading: true,
+  });
+}
 
 const panelLines = (geometry: BufferGeometry, color = 0x0d1014): LineSegments =>
   new LineSegments(new EdgesGeometry(geometry), new LineBasicMaterial({ color }));
 
+interface ModelKit {
+  plating: { map: Texture; emissive: Texture };
+  glow: { engine: Texture; red: Texture };
+}
+
+const glowSprite = (map: Texture, scale: number): Sprite => {
+  const sprite = new Sprite(
+    new SpriteMaterial({ map, blending: AdditiveBlending, depthWrite: false, transparent: true }),
+  );
+  sprite.scale.setScalar(scale);
+  return sprite;
+};
+
 /** Our battleship's dorsal armour: a long slab below the gameplay plane, plus a PD turret. */
-function buildOwnHull(): { hull: Group; muzzle: Object3D } {
+function buildOwnHull(kit: ModelKit): { hull: Group; muzzle: Object3D } {
   const hull = new Group();
   const slab = new BoxGeometry(260, 60, 1_400, 6, 1, 24);
-  const armour = new Mesh(slab, hullMaterial());
+  const armour = new Mesh(slab, platedMaterial(kit.plating, 1_400));
   armour.position.y = -60;
   const lines = panelLines(slab);
   lines.position.y = -60;
@@ -153,7 +232,7 @@ function buildOwnHull(): { hull: Group; muzzle: Object3D } {
 }
 
 /** A procedural model for an enemy kind: emissive detail so bloom picks it out. */
-function buildEnemy(kind: string): Group {
+function buildEnemy(kind: string, kit: ModelKit): Group {
   const model = new Group();
   if (kind === "missile") {
     const body = new Mesh(new ConeGeometry(0.8, 7, 8), hullMaterial());
@@ -164,7 +243,9 @@ function buildEnemy(kind: string): Group {
     );
     plume.rotation.x = Math.PI / 2;
     plume.position.z = 5.5;
-    model.add(body, plume);
+    const exhaust = glowSprite(kit.glow.engine, 16);
+    exhaust.position.z = 8;
+    model.add(body, plume, exhaust);
     return model;
   }
   if (kind === "hornet") {
@@ -177,10 +258,18 @@ function buildEnemy(kind: string): Group {
     return model;
   }
   // Ships: a wedge hull scaled by class, with a row of lit ports.
-  const length = kind === "battleship" ? 600 : kind === "cruiser" ? 300 : 120;
+  const length = subjectSize(kind);
   const geometry = new BoxGeometry(length * 0.18, length * 0.12, length, 2, 1, 8);
-  const body = new Mesh(geometry, hullMaterial());
+  const body = new Mesh(geometry, platedMaterial(kit.plating, length));
   model.add(body, panelLines(geometry));
+  // A tapered prow, so she reads as a ship rather than a box.
+  const prow = new ConeGeometry(length * 0.11, length * 0.3, 4);
+  const bow = new Mesh(prow, platedMaterial(kit.plating, length * 0.3));
+  bow.rotation.set(Math.PI / 2, Math.PI / 4, 0);
+  bow.scale.set(1, 1, 0.62);
+  bow.position.z = length * 0.65;
+  bow.name = "prow";
+  model.add(bow);
   const ports = new MeshBasicMaterial({ color: 0xff7a3a });
   for (let i = -3; i <= 3; i++) {
     const port = new Mesh(new BoxGeometry(0.5, length * 0.01, length * 0.04), ports);
@@ -190,15 +279,20 @@ function buildEnemy(kind: string): Group {
   if (kind === "battleship") {
     // Dorsal superstructure and a row of running lights the arrival shot switches on in turn.
     const tower = new BoxGeometry(length * 0.08, length * 0.08, length * 0.25);
-    const superstructure = new Mesh(tower, hullMaterial());
+    const superstructure = new Mesh(tower, platedMaterial(kit.plating, length * 0.25));
     superstructure.position.set(0, length * 0.09, length * 0.1);
     model.add(superstructure, panelLines(tower));
-    const lamp = new MeshBasicMaterial({ color: 0xff3a2a });
+    // Running lights along both flanks, so the side facing the camera shows them.
     for (let i = 0; i < RUNNING_LIGHTS; i++) {
-      const light = new Mesh(new BoxGeometry(3, 3, 3), lamp);
-      light.name = `running-light-${String(i)}`;
-      light.position.set(0, length * 0.065, length * (0.45 - (0.9 * i) / (RUNNING_LIGHTS - 1)));
-      model.add(light);
+      const row = new Group();
+      row.name = `running-light-${String(i)}`;
+      for (const flank of [-1, 1]) {
+        const light = glowSprite(kit.glow.red, length * 0.04);
+        light.position.set(flank * length * 0.095, length * 0.03, 0);
+        row.add(light);
+      }
+      row.position.z = length * (0.45 - (0.9 * i) / (RUNNING_LIGHTS - 1));
+      model.add(row);
     }
   }
   return model;
@@ -297,6 +391,37 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
 
   const flashTexture = glowTexture("rgba(255,240,200,1)");
   const engineTexture = glowTexture("rgba(255,170,90,1)");
+  const redTexture = glowTexture("rgba(255,70,50,1)");
+  const riftTexture = (() => {
+    // A tall, thin tear of blue-white light: the jump rift.
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 512;
+    const g = canvas.getContext("2d");
+    if (g) {
+      const across = g.createLinearGradient(0, 0, 64, 0);
+      across.addColorStop(0, "rgba(60,110,255,0)");
+      across.addColorStop(0.42, "rgba(120,170,255,0.8)");
+      across.addColorStop(0.5, "rgba(235,245,255,1)");
+      across.addColorStop(0.58, "rgba(120,170,255,0.8)");
+      across.addColorStop(1, "rgba(60,110,255,0)");
+      g.fillStyle = across;
+      g.fillRect(0, 0, 64, 512);
+      const along = g.createLinearGradient(0, 0, 0, 512);
+      along.addColorStop(0, "rgba(0,0,0,1)");
+      along.addColorStop(0.3, "rgba(0,0,0,0)");
+      along.addColorStop(0.7, "rgba(0,0,0,0)");
+      along.addColorStop(1, "rgba(0,0,0,1)");
+      g.globalCompositeOperation = "destination-out";
+      g.fillStyle = along;
+      g.fillRect(0, 0, 64, 512);
+    }
+    return new CanvasTexture(canvas);
+  })();
+  const kit: ModelKit = {
+    plating: platingTextures(),
+    glow: { engine: engineTexture, red: redTexture },
+  };
   const starfield = (() => {
     const rng = seeded(7);
     const count = 2_500;
@@ -325,6 +450,8 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
   let tracers: LineSegments | undefined;
   let muzzle: Object3D | undefined;
   let ownHull: Group | undefined;
+  let rift: Sprite | undefined;
+  let breakGlows: Sprite[] = [];
   const neighbours = new Map<string, Group>();
 
   const buildScene = (next: PresentationPlan): void => {
@@ -338,27 +465,48 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
     subject = undefined;
     halves = undefined;
     tracers = undefined;
+    rift = undefined;
+    breakGlows = [];
     const rng = seeded(Math.floor(next.time * 1_000) ^ next.entityIds.join().length);
 
-    scene.add(new AmbientLight(0x404858, 1.2));
-    const sun = new DirectionalLight(0xfff0e0, 2.2);
+    scene.add(new AmbientLight(0x5a6478, 1.6));
+    scene.add(new HemisphereLight(0x9fb4ff, 0x1a1410, 0.6));
+    const sun = new DirectionalLight(0xfff0e0, 2.6);
     sun.position.set(0.6, 0.8, 0.3);
-    scene.add(sun, starfield);
+    // A cool rim light from behind picks out hull edges against the black.
+    const rim = new DirectionalLight(0x7fa0ff, 0.9);
+    rim.position.set(-0.5, 0.2, -0.8);
+    scene.add(sun, rim, starfield);
 
-    const own = buildOwnHull();
+    const own = buildOwnHull(kit);
     ownHull = own.hull;
     muzzle = own.muzzle;
     scene.add(own.hull);
 
     const focus = toScene(next.focus);
     if (next.shot === "enemyDestroyed" && next.subjectKind !== "hornet") {
-      const front = buildEnemy(next.subjectKind);
-      const back = buildEnemy(next.subjectKind);
+      const front = buildEnemy(next.subjectKind, kit);
+      const back = buildEnemy(next.subjectKind, kit);
       front.scale.z = back.scale.z = 0.5;
+      // Only the forward half keeps the prow.
+      const prow = back.getObjectByName("prow");
+      if (prow) prow.visible = false;
       halves = [front, back];
       scene.add(front, back);
+      // Fires at the broken ends once she breaks up.
+      const length = subjectSize(next.subjectKind);
+      for (const [half, end] of [
+        [front, -1],
+        [back, 1],
+      ] as const) {
+        const glow = glowSprite(engineTexture, length * 0.25);
+        glow.position.z = end * length * 0.95;
+        glow.visible = false;
+        half.add(glow);
+        breakGlows.push(glow);
+      }
     } else {
-      subject = buildEnemy(next.subjectKind);
+      subject = buildEnemy(next.subjectKind, kit);
       scene.add(subject);
     }
     if (next.shot === "pdIntercept") {
@@ -372,6 +520,7 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
     }
 
     const scale = next.shot === "enemyDestroyed" && next.subjectKind !== "hornet" ? 8 : 1;
+    const arrival = next.shot === "capitalArrival";
     flash = new Sprite(
       new SpriteMaterial({
         map: flashTexture,
@@ -383,9 +532,9 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
     flash.position.copy(focus);
     flash.visible = false;
     ring = new Mesh(
-      new RingGeometry(0.9, 1, 64),
+      new RingGeometry(0.96, 1, 128),
       new MeshBasicMaterial({
-        color: 0xffc070,
+        color: arrival || scale > 1 ? 0x9cc0ff : 0xffc070,
         side: DoubleSide,
         transparent: true,
         blending: AdditiveBlending,
@@ -399,8 +548,21 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
     light.position.copy(focus);
     light.name = "blast";
     scene.add(flash, ring, light);
-    // A capital arrival has a jump flash, not an explosion.
-    if (next.shot === "capitalArrival") return;
+    // A capital arrival has a jump flash and a rift, not an explosion.
+    if (arrival) {
+      flash.material.color.set(0xcfe0ff);
+      rift = new Sprite(
+        new SpriteMaterial({
+          map: riftTexture,
+          blending: AdditiveBlending,
+          depthWrite: false,
+          transparent: true,
+        }),
+      );
+      rift.visible = false;
+      scene.add(rift);
+      return;
+    }
     bursts = [
       buildBurst(focus, 260, 90 * scale, 0xffc36a, rng),
       buildBurst(focus, 90, 30 * scale, 0xff6a2a, rng),
@@ -421,7 +583,10 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
       let model = neighbours.get(contact.id);
       if (!model) {
         // Unidentified contacts get a stand-in hull by size class.
-        model = buildEnemy(contact.kind ?? (contact.sizeClass === "small" ? "hornet" : "frigate"));
+        model = buildEnemy(
+          contact.kind ?? (contact.sizeClass === "small" ? "hornet" : "frigate"),
+          kit,
+        );
         const glow = new Sprite(
           new SpriteMaterial({ map: engineTexture, blending: AdditiveBlending, depthWrite: false }),
         );
@@ -441,10 +606,20 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
     }
   };
 
-  /** Capital arrival: a jump flash, the hull revealed, then running lights bow to stern. */
+  /** Where the rift sits for a ship arriving at `at`: beyond her, off one end. */
+  const riftPoint = (at: Vec2, size: number): Vector3 => {
+    const centre = toScene(at);
+    const away = centre.clone().sub(camera.position).setY(0).normalize();
+    const along = new Vector3(-away.z, 0, away.x);
+    return centre.addScaledVector(away, size * 0.6).addScaledVector(along, -size * 0.55);
+  };
+
+  /** Capital arrival: a rift and jump flash, the hull revealed, then running lights bow to stern. */
   const renderArrival = (progress: number, at: Vec2 | undefined): void => {
     if (!plan) return;
     const age = (progress - JUMP_AT) * plan.duration;
+    const size = subjectSize(plan.subjectKind);
+    const shown = age >= 0;
     if (subject && at && ownHull) {
       subject.position.copy(toScene(at));
       // Broadside-on to us, as if she came out of the jump already turning to engage.
@@ -458,22 +633,35 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
         }
       }
     }
-    if (flash) {
-      if (at) flash.position.copy(toScene(at));
-      flash.visible = age >= 0;
-      flash.scale.setScalar(4_000 * Math.exp(-Math.max(0, age) * 2.5));
+    // The rift she came through: behind her (from the camera's side) and off her bow.
+    const riftAt = at && subject ? riftPoint(at, size) : undefined;
+    const since = Math.max(0, age);
+    if (rift && riftAt) {
+      rift.position.copy(riftAt);
+      rift.visible = shown;
+      rift.scale.set(size * 0.16, size * 1.5 * Math.min(1, 0.35 + since * 2), 1);
+      rift.material.opacity = Math.max(0.35, 1 - since * 0.25);
     }
-    if (ring) {
-      // The grav wake: a faint ripple spreading from the jump point.
-      if (at) ring.position.copy(toScene(at));
-      ring.visible = age >= 0;
-      ring.scale.setScalar(200 + Math.max(0, age) * 900);
-      (ring.material as MeshBasicMaterial).opacity = Math.max(0, 0.5 - Math.max(0, age) * 0.25);
+    if (flash && riftAt) {
+      flash.position.copy(riftAt);
+      flash.visible = shown;
+      flash.scale.setScalar(size * (0.4 + 2.2 * Math.exp(-since * 3)));
+      flash.material.opacity = Math.max(0.25, Math.exp(-since * 1.5));
+    }
+    if (ring && riftAt) {
+      // The grav wake: a pale ripple spreading from the rift, facing the camera.
+      ring.position.copy(riftAt);
+      ring.lookAt(camera.position);
+      ring.rotateX(0.9);
+      ring.visible = shown;
+      ring.scale.setScalar(size * (0.3 + since * 0.35));
+      (ring.material as MeshBasicMaterial).opacity = Math.max(0.12, 0.6 - since * 0.15);
     }
     const light = scene.getObjectByName("blast");
     if (light instanceof PointLight) {
-      light.intensity = age >= 0 ? 2e6 * Math.exp(-age * 3) : 0;
-      if (at) light.position.copy(toScene(at));
+      light.color.set(0xaac4ff);
+      light.intensity = shown ? 6e5 * (0.3 + Math.exp(-since * 2)) : 0;
+      if (riftAt) light.position.copy(riftAt);
     }
   };
 
@@ -529,15 +717,22 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
         subject.visible = !dead || main.alive;
       }
       if (halves) {
-        const drift = Math.max(0, age) * 18;
+        // The two halves of her hull, broadside to us: joined until she dies, then drifting
+        // apart and tumbling.
+        const length = subjectSize(plan.subjectKind);
+        const drift = Math.max(0, age) * length * 0.06;
         const [front, back] = halves;
-        const along = inward.clone();
-        front.position.copy(target).addScaledVector(along, -40 - drift);
-        back.position.copy(target).addScaledVector(along, 40 + drift);
-        front.lookAt(target);
-        back.lookAt(target);
-        front.rotateX(Math.max(0, age) * 0.12);
-        back.rotateZ(-Math.max(0, age) * 0.1);
+        const axis = new Vector3(-inward.z, 0, inward.x);
+        front.position.copy(target).addScaledVector(axis, length * 0.25 + drift);
+        back.position.copy(target).addScaledVector(axis, -(length * 0.25 + drift));
+        front.lookAt(front.position.clone().add(axis));
+        back.lookAt(back.position.clone().add(axis));
+        front.rotateX(Math.max(0, age) * 0.08);
+        back.rotateZ(-Math.max(0, age) * 0.07);
+        for (const glow of breakGlows) {
+          glow.visible = dead;
+          glow.material.opacity = Math.max(0.4, 1 - Math.max(0, age) * 0.2);
+        }
       }
       if (tracers && muzzle) {
         const from = muzzle.getWorldPosition(new Vector3());
@@ -555,20 +750,29 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
         tracers.visible = !dead;
       }
 
+      // Blast sized to what died: a missile's warhead, or a warship's reactor.
       const blast = Math.max(0, age);
-      const big = plan.shot === "enemyDestroyed" && plan.subjectKind !== "hornet" ? 8 : 1;
+      const blastSize =
+        plan.shot === "pdIntercept" ? 100 : Math.max(subjectSize(plan.subjectKind), 30);
       if (flash) {
         flash.visible = dead;
-        flash.scale.setScalar((40 + 260 * Math.min(1, blast * 3)) * big * Math.exp(-blast * 1.2));
+        flash.scale.setScalar(
+          blastSize * (0.15 + 0.35 * Math.min(1, blast * 4)) * Math.exp(-blast * 1.4),
+        );
+        flash.material.opacity = Math.exp(-blast * 0.8);
       }
       if (ring) {
         ring.visible = dead;
-        ring.scale.setScalar((20 + blast * 140) * big);
-        (ring.material as MeshBasicMaterial).opacity = Math.max(0, 0.8 - blast * 0.4);
+        ring.lookAt(camera.position);
+        ring.rotateX(1.0);
+        ring.scale.setScalar(blastSize * (0.2 + blast * 0.6));
+        (ring.material as MeshBasicMaterial).opacity = Math.max(0, 0.6 - blast * 0.25);
       }
+      // Enough to light nearby hull plating orange without bleaching it.
       const light = scene.getObjectByName("blast");
-      if (light instanceof PointLight)
-        light.intensity = dead ? 4e5 * big * Math.exp(-blast * 2) : 0;
+      if (light instanceof PointLight) {
+        light.intensity = dead ? 25 * (blastSize * 0.6) ** 1.4 * Math.exp(-blast * 1.5) : 0;
+      }
       for (const burst of bursts) updateBurst(burst, dead ? blast : -1, blast / 2.5);
 
       syncNeighbours(snapshot, framing.target, plan.entityIds);
@@ -579,6 +783,10 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
       disposeTree(scene);
       flashTexture.dispose();
       engineTexture.dispose();
+      redTexture.dispose();
+      riftTexture.dispose();
+      kit.plating.map.dispose();
+      kit.plating.emissive.dispose();
       composer.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
