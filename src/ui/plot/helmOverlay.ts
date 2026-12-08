@@ -4,7 +4,7 @@ import { rotationIntent } from "../helmStatus.ts";
 import "./helmOverlay.css";
 
 /** Radius of the rotation-intent arc, plot units (outside the shield bands). */
-const INTENT_RADIUS = 170;
+const INTENT_RADIUS = 240;
 
 const point = (deg: number, r: number): { x: number; y: number } => {
   const rad = (deg * Math.PI) / 180;
@@ -22,7 +22,7 @@ export function helmOverlay(metresToPlot: number): {
   element: SVGGElement;
   update(snapshot: Snapshot): void;
 } {
-  const axis = s("line", { x1: 0, y1: 0, class: "lance-axis", "data-testid": "lance-axis" });
+  const axis = s("line", { x1: 0, y1: 0, class: "lance-axis", "data-testid": "plot-lance-axis" });
   const arc = s("path", { class: "rotation-intent", "data-testid": "rotation-intent" });
   const label = s("text", { class: "rotation-label", "data-testid": "rotation-label" });
   const beams = s("g", { class: "beams" });

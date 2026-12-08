@@ -23,7 +23,7 @@
 .helm-overlay .rotation-label {
   fill: #c9a8ff;
   font-family: var(--mono);
-  font-size: 36px;
+  font-size: 48px;
 }
 
 .helm-overlay .enemy-beam {
