@@ -71,6 +71,20 @@ describe("announcer", () => {
     expect(lineText(line.fragments)).toBe("Fire in engineering, Captain.");
   });
 
+  it("announces a fire starting, once per compartment per frame, from Damage Control", () => {
+    const fire = (compartment: string): DomainEvent =>
+      ({ type: "fireStarted", time: 10, compartment, cause: "hit" }) as DomainEvent;
+    const lines = createAnnouncer().announce(
+      [fire("engineering"), fire("engineering"), fire("magazine")],
+      snapshot(),
+    );
+    expect(lines.map((l) => l.text)).toEqual([
+      "Fire in engineering, Captain.",
+      "Fire in the missile magazine, Captain.",
+    ]);
+    expect(lines[0]).toMatchObject({ speaker: "damageControl", priority: "urgent" });
+  });
+
   it("has Damage Control report a hit and where it landed, at most once per few seconds", () => {
     const announcer = createAnnouncer();
     const hit = (time: number): DomainEvent => ({

@@ -167,6 +167,13 @@ const rules: Rules = {
       },
     ];
   },
+
+  /** "Fire in engineering, Captain." One line per compartment that caught fire this frame. */
+  fireStarted(events) {
+    return groupBy(events, (e) => e.compartment).map((group) =>
+      damageControl.fire(group[0]?.compartment ?? ""),
+    );
+  },
 };
 
 /** Runs the rule for one event type over that type's events from the frame. */
