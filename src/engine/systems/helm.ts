@@ -1,9 +1,11 @@
 import { enemyTypes } from "../data/enemies.ts";
 import { normaliseDegrees } from "../geometry.ts";
+import type { WorldState } from "../model.ts";
 import type { System } from "../system.ts";
 import { helmTuning } from "../tuning/helm.ts";
 import { systemPerformance } from "./damageControl.ts";
 import { addHeat } from "./heat.ts";
+import { requestPower } from "./power.ts";
 
 /**
  * Why the drive is or isn't working: `offline` the player (or venting) took it off line;
@@ -58,6 +60,20 @@ const signedDelta = (a: number, b: number): number => {
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
 /**
+ * Drive power wanted: none off line; otherwise enough for the thrust ordered, and never less
+ * than the attitude thrusters need. The drive slider caps it.
+ */
+function requestDrivePower(world: WorldState): void {
+  const state = world.helm;
+  const t = helmTuning;
+  requestPower(
+    world,
+    "drive",
+    state.driveOnline ? Math.max(t.attitudePower, state.thrustOrder * t.thrustPower) : 0,
+  );
+}
+
+/**
  * Helm: attitude thrusters rotate the ship to an ordered heading and the main drive gives
  * thrust (evasion) at a heat cost. Both need drive bus power, an on-line and undamaged drive.
  * Ticks after `power` and `heat` (reads throttled `delivered`) and before the weapons, so
@@ -77,6 +93,7 @@ export const helm: System = {
       driveOnline: true,
       status: "online",
     };
+    requestDrivePower(world);
   },
 
   command(command, { world }) {
@@ -94,8 +111,9 @@ export const helm: System = {
         state.driveOnline = command.online;
         break;
       default:
-        break;
+        return;
     }
+    requestDrivePower(world);
   },
 
   tick({ world, dt, emit }) {
