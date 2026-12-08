@@ -17,6 +17,8 @@ test("starting the campaign shows a running engagement with contacts on the plot
   await expect(plot.getByTestId("contact")).toHaveCount(4);
   await expect(plot.getByTestId("ship")).toBeVisible();
   await expect(plot.getByTestId("range-ring")).not.toHaveCount(0);
+  // Wait for every drone to be identified first: until then the wave has an unknown label.
+  await expect(plot.getByTestId("unknown-glyph")).toHaveCount(0, { timeout: 20_000 });
   await expect(plot.getByTestId("wave-label")).toContainText(/HORNET ×4 · 0[89]\d° · \d+ km/);
 
   await expect(page.getByTestId("alert-condition")).toHaveText(/CONDITION (YELLOW|RED)/);
