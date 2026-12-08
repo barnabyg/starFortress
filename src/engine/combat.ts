@@ -11,7 +11,7 @@
  */
 import { enemyTypes, type EnemyTypeId } from "./data/enemies.ts";
 import { arcOf, range, relativeBearing, type Arc } from "./geometry.ts";
-import type { Vec2, WorldState } from "./model.ts";
+import type { Contact, PlayerCommand, Vec2, WorldState } from "./model.ts";
 import type { SystemContext } from "./system.ts";
 
 /**
@@ -46,6 +46,30 @@ export interface Hit {
   damage: number;
   /** Where the attacker was when it hit. */
   position: Vec2;
+}
+
+/** A detected contact with this id, if there is one: what a weapon may be aimed at. */
+export function targetableContact(world: WorldState, id: string | null): Contact | undefined {
+  return id === null ? undefined : world.contacts.find((c) => c.id === id && c.detected);
+}
+
+/**
+ * The targeting rule every assignable weapon shares: an `assignWeapon` to a detected contact
+ * or a `clearWeaponTarget`, for a weapon `owns` accepts, gives that weapon's new target
+ * (null to stand down). Anything else (other commands, other weapons, a missing or
+ * undetected contact) gives undefined: leave the target as it is.
+ */
+export function targetOrder<W extends AssignableWeaponId>(
+  command: PlayerCommand,
+  world: WorldState,
+  owns: (weapon: AssignableWeaponId) => weapon is W,
+): { weapon: W; targetId: string | null } | undefined {
+  if (command.type === "clearWeaponTarget") {
+    return owns(command.weapon) ? { weapon: command.weapon, targetId: null } : undefined;
+  }
+  if (command.type !== "assignWeapon" || !owns(command.weapon)) return undefined;
+  if (!targetableContact(world, command.targetId)) return undefined;
+  return { weapon: command.weapon, targetId: command.targetId };
 }
 
 export interface CombatStats {

@@ -1,9 +1,11 @@
-import { damageContact } from "../combat.ts";
+import { damageContact, targetOrder, type AssignableWeaponId } from "../combat.ts";
 import { normaliseDegrees, range, relativeBearing } from "../geometry.ts";
 import type { System } from "../system.ts";
 import { lanceTuning } from "../tuning/lance.ts";
 import { systemPerformance } from "./systemPerformance.ts";
 import { addHeat } from "./heat.ts";
+
+const isLance = (weapon: AssignableWeaponId): weapon is "lance" => weapon === "lance";
 
 /**
  * What the lance is doing, for the weapon card:
@@ -87,17 +89,11 @@ export const lance: System = {
           );
         }
         break;
-      case "assignWeapon":
-        if (command.weapon !== "lance") break;
-        if (world.contacts.some((c) => c.id === command.targetId && c.detected)) {
-          state.targetId = command.targetId;
-        }
+      default: {
+        const order = targetOrder(command, world, isLance);
+        if (order) state.targetId = order.targetId;
         break;
-      case "clearWeaponTarget":
-        if (command.weapon === "lance") state.targetId = null;
-        break;
-      default:
-        break;
+      }
     }
   },
 
