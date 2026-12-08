@@ -60,8 +60,16 @@ describe("campaign data", () => {
 });
 
 describe("balance", () => {
+  // Hands off with the rails on manual: only PD's automation fights.
   it.each([1, 2])("a passive player loses engagement 3 within four minutes (seed %i)", (seed) => {
-    const { outcome } = runScripted(engagement(3).scenario, seed, passivePlayer, 240);
+    const scenario = { ...engagement(3).scenario, railMode: "manual" as const };
+    const { outcome } = runScripted(scenario, seed, passivePlayer, 240);
+    expect(outcome?.result).toBe("lost");
+  });
+
+  // Auto rails (the default) clear engagements 2 and 3 on their own; 4 still needs a captain.
+  it.each([1, 2])("a passive player with auto rails loses engagement 4 (seed %i)", (seed) => {
+    const { outcome } = runScripted(engagement(4).scenario, seed, passivePlayer, 300);
     expect(outcome?.result).toBe("lost");
   });
 

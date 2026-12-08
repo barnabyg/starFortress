@@ -43,9 +43,14 @@ export { pdRules, type PdMount, type PdRule, type PdState } from "./systems/pd.t
 export { pdTuning } from "./tuning/pd.ts";
 export {
   railBatteryIds,
+  railBlocked,
   railHitChance,
+  railModes,
+  railRules,
   type RailBattery,
   type RailBatteryId,
+  type RailMode,
+  type RailRule,
   type RailState,
   type RailStatus,
 } from "./systems/rail.ts";

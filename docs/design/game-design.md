@@ -83,6 +83,8 @@ All numbers are first-pass tuning values, expressed in abstract **power units (P
 
 Weapons are assigned to contacts by the player; each weapon also has an **auto mode** with a configurable rule (nearest, most dangerous, protect arc). Automation is a tool, not a solution: auto PD will happily spend all its ammunition on drones while a torpedo gets through.
 
+Rail batteries start each engagement on auto, so the player is not stuck assigning every battery by hand. Each battery can be switched between **manual** and **auto**; the rule (**nearest**, or **most dangerous**: highest threat tier as far as sensors have identified it, else by size class, then nearest) is shared. An auto battery picks a craft inside its arc and range when it has none or its own pick dies, leaves the arc or goes out of range, and prefers a target no other battery is on. Rails leave munitions to PD. A player's assignment overrides auto until that target is gone; **Assign all** points every battery that can bear at the selected contact.
+
 ### 5.5 Drive
 
 - **Main drive:** thrust gives evasion (reduces enemy hit chance) and range control. Costs power and heat.

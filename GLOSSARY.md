@@ -16,6 +16,8 @@
 - **DC team** — a damage-control team of crew that moves between compartments to fight fires and repair systems.
 - **Spinal lance** — the main gun, fixed along the bow; aimed by rotating the ship.
 - **PD (point defence)** — short-range weapons that kill missiles, drones and fighters.
+- **Rail battery** — a pair of slow-traversing turrets with a fixed arc (fore or aft), firing slugs at one target.
+- **Auto mode** — a weapon picks its own targets by a rule (rails: nearest, or most dangerous by threat tier); a player's assignment overrides it until that target is gone. Rail batteries start on auto; **manual** batteries fire only where assigned.
 - **Cut-scene** — a short real-time 3D cinematic of a specific simulation event.
 - **Camera feed** — the picture-in-picture inset on the tactical plot that shows minor cut-scenes without leaving the control room.
 - **Shot template** — a reusable camera/timing recipe the cut-scene director applies to an event.

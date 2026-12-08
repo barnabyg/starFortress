@@ -5,6 +5,7 @@ import { createEngagement, type DomainEvent, type Engagement, type Scenario } fr
 const farDrone: Scenario = {
   id: "far-drone",
   name: "Far drone",
+  railMode: "manual",
   waves: [{ id: "w1", enemy: "hornet", count: 1, bearing: 45, range: 70_000, startTime: 0 }],
 };
 

@@ -100,3 +100,10 @@
   min-width: 0;
   accent-color: #b48cff;
 }
+
+/* Rail controls: the shared auto rule (a button group) beside Assign all. */
+.weapons .wcard .rule-group {
+  display: flex;
+  flex: 2;
+  gap: 6px;
+}
