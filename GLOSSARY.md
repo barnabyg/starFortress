@@ -20,3 +20,4 @@
 - **Camera feed** — the picture-in-picture inset on the tactical plot that shows minor cut-scenes without leaving the control room.
 - **Shot template** — a reusable camera/timing recipe the cut-scene director applies to an event.
 - **Announcement** — a voice line assembled from fragments and spoken by an officer role (Tactical, Engineering, Damage Control, Helm).
+- **In-game menu** — the pause menu opened with Esc or the Menu button during an engagement: resume, restart the engagement, or abandon to the title screen. Pauses on every difficulty, unlike the tactical pause.
