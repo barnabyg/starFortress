@@ -21,6 +21,7 @@ export {
   type DamageType,
   type EnemyType,
   type EnemyTypeId,
+  type MainGun,
   type SizeClass,
 } from "./data/enemies.ts";
 export {
@@ -92,3 +93,4 @@ export { type DriveStatus, type HelmState } from "./systems/helm.ts";
 export { helmTuning } from "./tuning/helm.ts";
 export { type LanceState, type LanceStatus } from "./systems/lance.ts";
 export { lanceTuning } from "./tuning/lance.ts";
+export type { MainGunCharge } from "./systems/capitalShips.ts";

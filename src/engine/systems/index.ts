@@ -1,5 +1,6 @@
 import type { System } from "../system.ts";
 import { alert } from "./alert.ts";
+import { capitalShips } from "./capitalShips.ts";
 import { compartmentHits, damageControl } from "./damageControl.ts";
 import { enemyAttacks } from "./enemyAttacks.ts";
 import { heat, radiatorHits } from "./heat.ts";
@@ -32,6 +33,7 @@ export const systems: readonly System[] = [
   rail,
   lance,
   enemyAttacks,
+  capitalShips,
   evasion,
   shields,
   radiatorHits,

@@ -38,6 +38,23 @@ export type DamageType = "energy" | "kinetic" | "missile";
 /** Coarse size class: all the player learns about a contact before it is identified. */
 export type SizeClass = "small" | "medium" | "large" | "capital";
 
+/**
+ * A capital ship's main gun: telegraphed by a visible charge of `chargeTime` seconds, then one
+ * heavy shot on the arc facing it at that moment. Damage type and evasion follow the type's
+ * `attack` (a battleship's guns are kinetic, so the main gun is too).
+ */
+export interface MainGun {
+  /** Seconds the charge is visible before the shot. */
+  chargeTime: number;
+  /** Seconds from one shot to the start of the next charge. */
+  cooldown: number;
+  /** Seconds in range before the first charge starts. */
+  firstChargeDelay: number;
+  damage: number;
+  /** The charge only starts inside this range, metres. */
+  range: number;
+}
+
 /** Enemy types as data. Add a type by adding an entry; tune numbers here, not in rules. */
 export interface EnemyType {
   name: string;
@@ -46,7 +63,7 @@ export interface EnemyType {
   /** Short upper-case label for the tactical plot. */
   plotLabel: string;
   /** Plot glyph the UI draws for this type. */
-  glyph: "drone" | "missile" | "frigate" | "cruiser";
+  glyph: "drone" | "missile" | "frigate" | "cruiser" | "battleship";
   /**
    * `craft` are ships and drones (killed -> `shipDestroyed`); `munition` are missiles and
    * the like (killed -> `munitionIntercepted`, launched -> `munitionLaunched`).
@@ -55,6 +72,10 @@ export interface EnemyType {
   /** Damage it takes to destroy one, in weapon damage units. */
   hull: number;
   attack: EnemyAttack;
+  /** Capital ships only: a telegraphed main gun on top of `attack`. */
+  mainGun?: MainGun;
+  /** `jump`: arrives out of FTL with a grav wake (a `jumpArrived` event), not from the dark. */
+  arrival?: "jump";
   /** Metres per second. */
   speed: number;
   /** The range at which it stops closing, metres. 0 flies into the hull. */
@@ -124,6 +145,22 @@ export const enemyTypes = {
     standoffRange: 15_000,
     spawnSpread: 8,
     rangeJitter: 0.05,
+  },
+  battleship: {
+    name: "Battleship",
+    plotLabel: "BATTLESHIP",
+    glyph: "battleship",
+    sizeClass: "capital",
+    category: "craft",
+    hull: 70,
+    // Heavy kinetic secondary batteries.
+    attack: { kind: "gun", damage: 3, interval: 3, range: 30_000, damageType: "kinetic" },
+    mainGun: { chargeTime: 12, cooldown: 35, firstChargeDelay: 5, damage: 30, range: 35_000 },
+    arrival: "jump",
+    speed: 60,
+    standoffRange: 20_000,
+    spawnSpread: 4,
+    rangeJitter: 0.03,
   },
 } satisfies Record<string, EnemyType>;
 
