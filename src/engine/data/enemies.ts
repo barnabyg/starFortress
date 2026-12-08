@@ -2,10 +2,27 @@
  * How an enemy hurts the ship.
  * - `gun`: fires every `interval` seconds while inside `range` (drones, later frigates' guns).
  * - `impact`: hits once on reaching the hull and is used up (missiles, torpedoes).
+ * - `salvo`: launches `count` munitions every `interval` seconds while inside `range`
+ *   (frigates). The munitions are new contacts that fly and strike on their own.
  */
 export type EnemyAttack =
-  | { kind: "gun"; damage: number; interval: number; range: number }
-  | { kind: "impact"; damage: number };
+  | { kind: "gun"; damage: number; interval: number; range: number; damageType?: DamageType }
+  | { kind: "impact"; damage: number; damageType?: DamageType }
+  | {
+      kind: "salvo";
+      munition: "missile";
+      count: number;
+      interval: number;
+      range: number;
+      damageType?: DamageType;
+    };
+
+/**
+ * How shields treat a hit: `energy` is stopped outright by a strong arc, `missile` warheads are
+ * blunted, `kinetic` rounds partly bleed through to the hull. Defaults: gun -> kinetic,
+ * impact -> missile (see `damageTypeOf`).
+ */
+export type DamageType = "energy" | "kinetic" | "missile";
 
 /** Coarse size class: all the player learns about a contact before it is identified. */
 export type SizeClass = "small" | "medium" | "large" | "capital";
@@ -18,7 +35,7 @@ export interface EnemyType {
   /** Short upper-case label for the tactical plot. */
   plotLabel: string;
   /** Plot glyph the UI draws for this type. */
-  glyph: "drone" | "missile";
+  glyph: "drone" | "missile" | "frigate";
   /**
    * `craft` are ships and drones (killed -> `shipDestroyed`); `munition` are missiles and
    * the like (killed -> `munitionIntercepted`, launched -> `munitionLaunched`).
@@ -64,6 +81,25 @@ export const enemyTypes = {
     spawnSpread: 3,
     rangeJitter: 0.03,
   },
+  frigate: {
+    name: "Frigate",
+    plotLabel: "FRIGATE",
+    glyph: "frigate",
+    sizeClass: "medium",
+    category: "craft",
+    hull: 10,
+    attack: { kind: "salvo", munition: "missile", count: 4, interval: 20, range: 30_000 },
+    speed: 150,
+    standoffRange: 18_000,
+    spawnSpread: 10,
+    rangeJitter: 0.05,
+  },
 } satisfies Record<string, EnemyType>;
 
 export type EnemyTypeId = keyof typeof enemyTypes;
+
+/** The damage type of an enemy type's attack, applying the per-kind default. */
+export function damageTypeOf(kind: EnemyTypeId): DamageType {
+  const attack: EnemyAttack = enemyTypes[kind].attack;
+  return attack.damageType ?? (attack.kind === "gun" ? "kinetic" : "missile");
+}

@@ -20,11 +20,29 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /** A lone frigate off the starboard bow, inside the fore rail arc, for weapon assignment. */
+  "e2e-frigate": {
+    id: "e2e-frigate",
+    name: "Engagement 01",
+    waves: [
+      {
+        id: "t-frigate",
+        enemy: "frigate",
+        count: 1,
+        bearing: 30,
+        range: 25_000,
+        startTime: 0.2,
+        spread: 0,
+      },
+    ],
+  },
   /** Badly damaged sensors: drones show as unknowns for several seconds before identification. */
   "e2e-sensors": {
     id: "e2e-sensors",
     name: "Engagement 01",
     sensorDamage: 0.8,
+    // PD off so neither drone is shot down before both are identified.
+    pdAmmo: 0,
     waves: [
       {
         id: "t-w1",
@@ -47,7 +65,8 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       {
         id: "t-salvo",
         enemy: "missile",
-        count: 4,
+        // Enough that the default (half-strength) starboard shield can't save the hull.
+        count: 5,
         bearing: 95,
         range: 9_000,
         startTime: 0.5,
@@ -62,5 +81,32 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
     radiatorsExtended: true,
     startingFires: { engineering: 0.5 },
     waves: [],
+  },
+  /**
+   * One missile launched 600 m out: full-power PD kills it ~220 m from the hull, a close
+   * intercept that plays full-screen. A far-off late wave keeps the engagement from ending.
+   */
+  "e2e-close-intercept": {
+    id: "e2e-close-intercept",
+    name: "Engagement 01",
+    waves: [
+      {
+        id: "t-close",
+        enemy: "missile",
+        count: 1,
+        bearing: 95,
+        range: 600,
+        startTime: 1,
+        spread: 0,
+      },
+      {
+        id: "t-later",
+        enemy: "hornet",
+        count: 1,
+        bearing: 270,
+        range: 40_000,
+        startTime: 3_600,
+      },
+    ],
   },
 };

@@ -13,9 +13,16 @@ export type {
   WaveSpec,
   WorldView,
 } from "./model.ts";
-export { enemyTypes, type EnemyType, type EnemyTypeId, type SizeClass } from "./data/enemies.ts";
 export { sizeClassOf, type SensorState } from "./systems/sensors.ts";
 export { sensorTuning } from "./tuning/sensors.ts";
+export {
+  damageTypeOf,
+  enemyTypes,
+  type DamageType,
+  type EnemyType,
+  type EnemyTypeId,
+  type SizeClass,
+} from "./data/enemies.ts";
 export {
   arcOf,
   bearing,
@@ -26,9 +33,18 @@ export {
   timeToImpact,
   type Arc,
 } from "./geometry.ts";
-export type { CombatStats, Hit, WeaponId } from "./combat.ts";
+export type { AssignableWeaponId, CombatStats, Hit, WeaponId } from "./combat.ts";
 export { pdRules, type PdMount, type PdRule, type PdState } from "./systems/pd.ts";
 export { pdTuning } from "./tuning/pd.ts";
+export {
+  railBatteryIds,
+  railHitChance,
+  type RailBattery,
+  type RailBatteryId,
+  type RailState,
+  type RailStatus,
+} from "./systems/rail.ts";
+export { railTuning } from "./tuning/rail.ts";
 export type { HullState } from "./systems/hull.ts";
 export type { LossCause, Outcome } from "./systems/outcome.ts";
 export { TICK_HZ } from "./tuning/core.ts";
@@ -43,6 +59,14 @@ export {
   type ReactorStatus,
 } from "./systems/power.ts";
 export { powerTuning } from "./tuning/power.ts";
+export {
+  arcBusLine,
+  arcs,
+  shieldedDamage,
+  type ShieldArc,
+  type ShieldState,
+} from "./systems/shields.ts";
+export { shieldTuning } from "./tuning/shields.ts";
 export { addHeat, type HeatState, type RadiatorState } from "./systems/heat.ts";
 export { heatTuning } from "./tuning/heat.ts";
 export {

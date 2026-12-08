@@ -7,7 +7,9 @@ import { hull } from "./hull.ts";
 import { outcome } from "./outcome.ts";
 import { pd } from "./pd.ts";
 import { power } from "./power.ts";
+import { rail } from "./rail.ts";
 import { sensors } from "./sensors.ts";
+import { shields } from "./shields.ts";
 import { threats } from "./threats.ts";
 
 /**
@@ -15,7 +17,7 @@ import { threats } from "./threats.ts";
  * (e.g. power before the systems that consume it, alert last).
  *
  * Combat order: our weapons (pd, rail, lance...) -> enemyAttacks (queues hits) -> hit
- * resolution stages (shields, compartments...) -> hull (applies hits) -> alert -> outcome (last).
+ * resolution stages (shields, then compartments...) -> hull (applies hits) -> alert -> outcome (last).
  */
 export const systems: readonly System[] = [
   power,
@@ -24,7 +26,9 @@ export const systems: readonly System[] = [
   threats,
   sensors,
   pd,
+  rail,
   enemyAttacks,
+  shields,
   radiatorHits,
   compartmentHits,
   hull,
