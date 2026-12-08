@@ -77,6 +77,22 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /** A battleship jumps in to starboard (capital-arrival scene), then charges her main gun. */
+  "e2e-battleship": {
+    id: "e2e-battleship",
+    name: "Engagement 01",
+    waves: [
+      {
+        id: "t-battleship",
+        enemy: "battleship",
+        count: 1,
+        bearing: 90,
+        range: 30_000,
+        startTime: 0.5,
+        spread: 0,
+      },
+    ],
+  },
   /** Badly damaged sensors: drones show as unknowns for several seconds before identification. */
   "e2e-sensors": {
     id: "e2e-sensors",
