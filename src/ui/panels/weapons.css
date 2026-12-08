@@ -49,6 +49,8 @@
 .weapons .wcard .rules {
   grid-column: 1 / -1;
   display: flex;
+  /* Lets the lance rate slider take its own row when the column is narrow. */
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 4px;
 }
@@ -88,7 +90,8 @@
 
 .weapons .wcard .rate {
   display: flex;
-  flex: 2;
+  flex: 2 1 200px;
+  min-width: 0;
   align-items: center;
   gap: 6px;
   font-size: 11px;
