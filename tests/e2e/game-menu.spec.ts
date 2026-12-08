@@ -70,7 +70,9 @@ test("Restart engagement asks for confirmation, then replays the engagement from
   await menu.getByRole("button", { name: "Restart engagement" }).click();
   await menu.getByRole("button", { name: "Confirm restart" }).click();
   await expect(menu).toBeHidden();
-  expect(await clock(page)).toBeLessThan(1);
+  // The new control room's clock is blank until its first frame; then it reads from T+0, so
+  // it shows less than the paused clock did (a one-shot read here raced the first frame).
+  await expect.poll(() => clock(page).catch(() => Number.POSITIVE_INFINITY)).toBeLessThan(before);
   await expect(page.getByTestId("hull-integrity")).toHaveText("100%");
   // The new run is live, and Esc still opens the menu (exactly one listener).
   await untilClock(page, 0.5);
