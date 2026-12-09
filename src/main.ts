@@ -86,6 +86,8 @@ function silenceAmbience(): void {
 }
 
 function title(): void {
+  // Sound returns on the title screen, so the volume sliders can be heard.
+  setAudioSuspended(false);
   const saved = store.load();
   const resumable = saved && engagements[saved.next] ? saved : null;
   mountTitleScreen(app, {
@@ -105,6 +107,8 @@ function title(): void {
 
 /** Save progress and show the briefing for the next engagement (or the campaign's end). */
 function brief(progress: CampaignProgress): void {
+  // Silent between battles: the briefing, the refit and the campaign's end.
+  setAudioSuspended(true);
   const engagement = engagements[progress.next];
   if (!engagement) {
     store.clear();
@@ -130,6 +134,7 @@ function play(progress: CampaignProgress): void {
   const engagement = engagements[progress.next];
   if (!engagement) return;
   const level = difficulty.get();
+  setAudioSuspended(false);
   const scenario = engagementScenario(engagement.scenario, progress.condition, level);
   const session = createSession(scenario, (seed + progress.next) >>> 0);
   const stopRoom = mountControlRoom(app, session);
@@ -162,6 +167,8 @@ function play(progress: CampaignProgress): void {
     const outcome = snapshot.outcome;
     if (!outcome) return;
     teardown();
+    // Silent on the end screen and through the refit and briefing that follow.
+    setAudioSuspended(true);
     if (outcome.result === "lost") {
       // Retry replays the engagement from the condition the ship entered it in.
       mountEndScreen(app, outcome, [
