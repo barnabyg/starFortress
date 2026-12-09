@@ -23,7 +23,7 @@ test("a lost engagement shows the defeat screen, and retry restarts it", async (
 
   await expect(end).toBeHidden();
   await expect(page.getByTestId("hull-integrity")).toHaveText("100%");
-  await expect(page.getByTestId("engagement-clock")).toHaveText(/^00:0[0-4]\./);
+  await expect(page.getByTestId("engagement-clock")).toHaveText(/^00:0[0-4]$/);
   await expect(plot.getByTestId("contact")).not.toHaveCount(0);
 });
 

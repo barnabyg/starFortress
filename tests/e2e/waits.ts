@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-/** Engagement clock "mm:ss.t" in seconds. */
+/** Engagement clock "mm:ss" in seconds. */
 export async function clock(page: Page): Promise<number> {
   const text = (await page.getByTestId("engagement-clock").textContent()) ?? "";
   const match = /(\d+):(\d+(?:\.\d+)?)/.exec(text);
