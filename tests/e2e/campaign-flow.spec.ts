@@ -41,7 +41,7 @@ test("tactical pause is offered on Easy only and stops the engagement clock", as
   await page.getByRole("button", { name: "Begin engagement" }).click();
 
   const clock = page.getByTestId("engagement-clock");
-  await expect(clock).not.toHaveText(/^00:00\.0/);
+  await expect(clock).not.toHaveText(/^00:00$/);
   await page.keyboard.press("p");
   await expect(page.getByRole("status").filter({ hasText: "Tactical pause" })).toBeVisible();
   // Let any frame already in flight land, then the clock must hold still across many frames.

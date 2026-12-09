@@ -4,10 +4,10 @@ import { transcriptTicker } from "../transcript.ts";
 import "./alertBar.css";
 
 export function formatClock(seconds: number): string {
-  const tenths = Math.floor(seconds * 10);
-  const minutes = Math.floor(tenths / 600);
-  const secs = Math.floor((tenths % 600) / 10);
-  return `${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${tenths % 10}`;
+  const whole = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(whole / 60);
+  const secs = whole % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
 /** Top bar: alert condition, engagement clock, hull integrity, announcer transcript and speaker. */

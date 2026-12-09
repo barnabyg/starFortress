@@ -9,7 +9,7 @@ describe("end screen summary", () => {
       title: "Victory",
       reason: "All threats destroyed",
       stats: [
-        { id: "time", label: "Time", value: "02:05.3" },
+        { id: "time", label: "Time", value: "02:05" },
         { id: "kills", label: "Kills", value: "7" },
         { id: "intercepts", label: "Missiles stopped", value: "5" },
         { id: "damage", label: "Damage taken", value: "42" },
