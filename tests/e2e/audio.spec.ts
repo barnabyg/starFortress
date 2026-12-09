@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures.ts";
+import { watchAudioContexts } from "./audioContexts.ts";
 import { startCampaign } from "./campaign.ts";
 import { clock, untilClock } from "./waits.ts";
 
@@ -30,4 +31,30 @@ test("the battle runs with sound and controls without audio errors", async ({ pa
   await untilClock(page, (await clock(page)) + 1.5);
 
   expect(errors).toEqual([]);
+});
+
+test("sound is suspended between battles and returns when the next one begins", async ({
+  page,
+}) => {
+  const states = await watchAudioContexts(page);
+  await page.goto("/?scenario=e2e-quick-win&seed=1");
+  await page.getByRole("button", { name: "Start campaign" }).click();
+  await expect(page.getByRole("heading", { name: "Engagement 01" })).toBeVisible();
+  await expect.poll(states).toEqual(["suspended"]);
+
+  await page.getByRole("button", { name: "Begin engagement" }).click();
+  await expect.poll(states).toEqual(["running"]);
+
+  const end = page.getByRole("dialog", { name: "Victory" });
+  await expect(end).toBeVisible({ timeout: 30_000 });
+  await expect.poll(states).toEqual(["suspended"]);
+
+  await end.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Refit" })).toBeVisible();
+  await page.getByRole("button", { name: "Proceed to Engagement 02" }).click();
+  await expect(page.getByRole("heading", { name: "Engagement 02" })).toBeVisible();
+  await expect.poll(states).toEqual(["suspended"]);
+
+  await page.getByRole("button", { name: "Begin engagement" }).click();
+  await expect.poll(states).toEqual(["running"]);
 });

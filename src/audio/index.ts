@@ -5,7 +5,7 @@
  * - `attachAudio(session)` per engagement: plays ambience and event sounds from its frames.
  * - `getMixer()?.voiceInput` is where voice playback connects; it goes through the voice bus.
  * - `volumeSettings()` reads and changes the persisted per-bus volumes.
- * - `setAudioSuspended(true)` silences everything while the in-game menu is open.
+ * - `setAudioSuspended(true)` silences everything: in the in-game menu and between battles.
  */
 import type { Session } from "../game/session.ts";
 import { listenForControlSounds } from "./controlSounds.ts";
