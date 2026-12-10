@@ -176,6 +176,36 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
     waves: [],
   },
   /**
+   * One missile 600 m off the starboard beam, no PD rounds and the starboard shield room wrecked:
+   * it strikes nearly unshielded, a heavy hit that plays the hull-hit scene full-screen. A
+   * far-off late wave keeps the engagement from ending.
+   */
+  "e2e-heavy-hit": {
+    id: "e2e-heavy-hit",
+    name: "Engagement 01",
+    pdAmmo: 0,
+    startingCompartments: { shieldGenStarboard: { damage: 1, crew: 0 } },
+    waves: [
+      {
+        id: "t-close",
+        enemy: "missile",
+        count: 1,
+        bearing: 90,
+        range: 600,
+        startTime: 1,
+        spread: 0,
+      },
+      {
+        id: "t-later",
+        enemy: "hornet",
+        count: 1,
+        bearing: 270,
+        range: 40_000,
+        startTime: 3_600,
+      },
+    ],
+  },
+  /**
    * One missile launched 600 m out: full-power PD kills it ~220 m from the hull, a close
    * intercept that plays full-screen. A far-off late wave keeps the engagement from ending.
    */

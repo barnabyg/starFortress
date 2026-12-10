@@ -41,6 +41,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import type { Snapshot, Vec2 } from "../engine/index.ts";
 import { frameShot, subjectSize, type Vec3 } from "./framing.ts";
+import { buildInterior, type Interior } from "./interior.ts";
 import {
   buildEnemy,
   buildOwnHull,
@@ -259,6 +260,7 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
   let ownHull: Group | undefined;
   let rift: Sprite | undefined;
   let breakGlows: Sprite[] = [];
+  let interior: Interior | undefined;
   const neighbours = new Map<string, Group>();
 
   const buildScene = (next: PresentationPlan): void => {
@@ -275,7 +277,21 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
     tracers = undefined;
     rift = undefined;
     breakGlows = [];
+    interior = undefined;
     const rng = seeded(Math.floor(next.time * 1_000) ^ next.entityIds.join().length);
+
+    // Inside our own ship: metres-scale, so a near plane and a lens to suit, and softer bloom.
+    const inside = next.shot === "hullHit";
+    camera.near = inside ? 0.05 : 1;
+    camera.fov = inside ? 62 : 38;
+    camera.updateProjectionMatrix();
+    bloom.strength = inside ? 0.7 : 1.1;
+    if (inside) {
+      scene.add(new AmbientLight(0x404652, 0.25));
+      interior = buildInterior(next.arc ?? "starboard", engineTexture, rng);
+      scene.add(interior.root);
+      return;
+    }
 
     scene.add(new AmbientLight(0x5a6478, 1.6));
     scene.add(new HemisphereLight(0x9fb4ff, 0x1a1410, 0.6));
@@ -496,6 +512,11 @@ export function createShotRenderer(canvas: HTMLCanvasElement): ShotRenderer | nu
       }
 
       const progress = Math.min(1, Math.max(0, elapsed / plan.duration));
+      if (interior) {
+        interior.update(camera, progress, plan.duration, elapsed);
+        composer.render();
+        return;
+      }
       const framing = frameShot(plan, snapshot, progress);
       const target = toScene(framing.target);
       camera.position.copy(toScene(framing.camera));

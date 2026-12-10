@@ -15,6 +15,12 @@ export const directorTuning = {
    * (a capital arrival is never downgraded for an earlier, lesser scene).
    */
   cooldownExemptPriority: 4,
+  /**
+   * A hit on us that takes at least this much hull integrity (after shields) gets the hull-hit
+   * scene: a missile through a weak shield or a battleship main-gun round, not drone fire,
+   * shield-blunted warheads or cruiser beams.
+   */
+  majorHitDamage: 5,
 } as const;
 
 /** Event priorities: higher wins a frame and pre-empts a playing feed scene. */
@@ -24,6 +30,8 @@ export const shotPriority = {
   closeIntercept: 2,
   /** A major warship (`isMajorWarship`: cruiser or bigger) destroyed. */
   majorKill: 3,
+  /** A hit on us of at least `majorHitDamage`. */
+  majorHit: 3,
   capitalArrival: 4,
 } as const;
 

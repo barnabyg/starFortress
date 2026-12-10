@@ -238,7 +238,7 @@ A cut-scene must never cost the player control time. Rules:
 
 - Systems: reactor, bus with brown-out priority, heat with radiators, 4 shield arcs, rail batteries, PD cannons, spinal lance, attitude/drive, fire + DC teams + venting.
 - Enemies: drones, missile salvo, frigate, cruiser, battleship.
-- Cut-scenes: capital arrival, PD intercept, enemy destroyed.
+- Cut-scenes: capital arrival, PD intercept, enemy destroyed, major hit on us (a hit that takes at least 5 % hull after shields).
 - Announcer: Tactical and Damage Control voices, ~150 fragments.
 - 5 engagements with a rising threat budget.
 

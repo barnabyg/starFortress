@@ -57,3 +57,19 @@ test("on 'feed only' the intercept plays in the camera feed and the setting is r
   await expect(page.getByRole("dialog", { name: "Cut-scene" })).toBeHidden();
   await expect(feed).toBeHidden({ timeout: 10_000 });
 });
+
+test("a heavy hit on our hull plays the interior scene full-screen", async ({ page }) => {
+  await page.goto("/?scenario=e2e-heavy-hit&seed=1&holdCutscenes=1");
+  await startCampaign(page);
+
+  const scene = page.getByRole("dialog", { name: "Cut-scene" });
+  await expect(scene).toBeVisible({ timeout: 10_000 });
+  await expect(scene).toHaveAttribute("data-shot", "hullHit");
+  await expect(scene.getByTestId("cutscene-caption")).toContainText("INT CAM · SHLD GEN S");
+  await expect(scene.getByTestId("cutscene-subtitle")).toContainText(
+    "Heavy hit — the starboard shield room!",
+  );
+
+  await page.keyboard.press("Space");
+  await expect(scene).toBeHidden();
+});
