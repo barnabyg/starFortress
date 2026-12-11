@@ -36,7 +36,7 @@ export const campaign: readonly CampaignEngagement[] = [
       name: "Engagement 01",
       waves: [],
       director: {
-        budget: 26,
+        budget: 30,
         roster: [{ enemy: "hornet" }],
         setPieces: [],
         // One swarm at a time, so PD is never split.
@@ -88,7 +88,7 @@ export const campaign: readonly CampaignEngagement[] = [
         budget: 58,
         roster: [
           { enemy: "hornet", perWave: 12, weight: 2 },
-          { enemy: "frigate", cap: 2 },
+          { enemy: "frigate", cap: 3 },
         ],
         setPieces: [{ id: "e3-cruiser", enemy: "cruiser", count: 1, time: 3, bearing: 240 }],
         pacing: [phase(35, 0.3), phase(35, 0.41), phase(35, 0.29)],
@@ -121,7 +121,7 @@ export const campaign: readonly CampaignEngagement[] = [
           { id: "e4-destroyer", enemy: "destroyer", count: 1, time: 110 },
         ],
         // Build, spike, breathing space, bigger spike: a jammer throws PD off as a salvo lands.
-        pacing: [phase(15, 0.2), phase(22, 0.25), breather(88), phase(25, 0.55, 2)],
+        pacing: [phase(15, 0.2), phase(22, 0.25), breather(115), phase(25, 0.55, 2)],
         combinations: ["jammerSalvo"],
       },
     },
@@ -141,7 +141,7 @@ export const campaign: readonly CampaignEngagement[] = [
       director: {
         budget: 126,
         roster: [
-          { enemy: "hornet", perWave: 12, weight: 3 },
+          { enemy: "hornet", perWave: 10, weight: 3 },
           { enemy: "missile", perWave: 10 },
         ],
         setPieces: [

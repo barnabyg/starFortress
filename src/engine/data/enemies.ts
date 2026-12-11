@@ -209,7 +209,7 @@ export const enemyTypes = {
     glyph: "frigate",
     sizeClass: "medium",
     category: "craft",
-    hull: 10,
+    hull: 15,
     attack: { kind: "salvo", munition: "missile", count: 4, interval: 20, range: 30_000 },
     speed: 150,
     standoffRange: 18_000,
@@ -226,7 +226,7 @@ export const enemyTypes = {
     glyph: "destroyer",
     sizeClass: "medium",
     category: "craft",
-    hull: 8,
+    hull: 12,
     // Launches once a run brings it inside 9 km, then breaks off: the interval outlasts the
     // break-off back out of range, so each run launches one salvo.
     attack: { kind: "salvo", munition: "torpedo", count: 2, interval: 10, range: 9_000 },
@@ -245,7 +245,7 @@ export const enemyTypes = {
     glyph: "cruiser",
     sizeClass: "large",
     category: "craft",
-    hull: 25,
+    hull: 48,
     attack: {
       kind: "beam",
       damage: 2,
@@ -269,7 +269,7 @@ export const enemyTypes = {
     glyph: "jammer",
     sizeClass: "medium",
     category: "craft",
-    hull: 12,
+    hull: 15,
     // A light self-defence gun: its real threat is the jamming.
     attack: { kind: "gun", damage: 1, interval: 4, range: 18_000, damageType: "energy" },
     jamming: {
@@ -294,7 +294,7 @@ export const enemyTypes = {
     glyph: "battleship",
     sizeClass: "capital",
     category: "craft",
-    hull: 70,
+    hull: 95,
     // Heavy kinetic secondary batteries.
     // The lance outranges both batteries: lancing it first is a real counter.
     attack: { kind: "gun", damage: 3, interval: 3, range: 25_000, damageType: "kinetic" },
