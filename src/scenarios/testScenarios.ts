@@ -41,6 +41,25 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /**
+   * A jammer to starboard, already jamming: Tactical calls it, phantoms appear beside it and
+   * are soon marked false.
+   */
+  "e2e-jammer": {
+    id: "e2e-jammer",
+    name: "Engagement 01",
+    waves: [
+      {
+        id: "t-jammer",
+        enemy: "jammer",
+        count: 1,
+        bearing: 90,
+        range: 20_000,
+        startTime: 0.2,
+        spread: 0,
+      },
+    ],
+  },
   /** A lone frigate off the starboard bow, inside the fore rail arc, for weapon assignment. */
   "e2e-frigate": {
     id: "e2e-frigate",
