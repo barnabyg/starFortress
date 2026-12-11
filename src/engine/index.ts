@@ -13,7 +13,7 @@ export type {
   WaveSpec,
   WorldView,
 } from "./model.ts";
-export type { SensorState } from "./systems/sensors.ts";
+export type { SensorMode, SensorState } from "./systems/sensors.ts";
 export { sensorTuning } from "./tuning/sensors.ts";
 export {
   damageTypeOf,

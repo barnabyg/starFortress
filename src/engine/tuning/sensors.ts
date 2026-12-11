@@ -1,4 +1,5 @@
 import type { SizeClass } from "../data/enemies.ts";
+import type { SensorMode } from "../systems/sensors.ts";
 
 /** Sensor tuning. Starting values; expect to tune. */
 export const sensorTuning = {
@@ -24,4 +25,13 @@ export const sensorTuning = {
     SizeClass,
     number
   >,
+  /**
+   * Per sensor mode: multipliers on detection range and identification rate, and the share of
+   * every enemy miss chance (difficulty misses, evasion) that survives. Passive is the baseline;
+   * active sees further and resolves faster, but lights the ship up for enemy gunners.
+   */
+  mode: {
+    passive: { range: 1, identify: 1, enemyMiss: 1 },
+    active: { range: 1.5, identify: 2, enemyMiss: 0.5 },
+  } satisfies Record<SensorMode, { range: number; identify: number; enemyMiss: number }>,
 } as const;

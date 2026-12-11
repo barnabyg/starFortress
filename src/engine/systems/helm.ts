@@ -6,6 +6,7 @@ import { helmTuning } from "../tuning/helm.ts";
 import { systemPerformance } from "./systemPerformance.ts";
 import { addHeat } from "./heat.ts";
 import { requestPower } from "./power.ts";
+import { enemyMissFactor } from "./sensors.ts";
 
 /**
  * Why the drive is or isn't working: `offline` the player (or venting) took it off line;
@@ -161,7 +162,8 @@ export const evasion: System = {
   id: "evasion",
 
   tick({ world, rng }) {
-    const chance = world.helm.evasion;
+    // Active sensors tell enemy gunners exactly where we are: evasion counts for less.
+    const chance = world.helm.evasion * enemyMissFactor(world);
     if (chance <= 0) return;
     world.pendingHits = world.pendingHits.filter((hit) => {
       const factor = helmTuning.evasionFactor[enemyTypes[hit.sourceKind].attack.kind];
