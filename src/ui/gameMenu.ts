@@ -9,24 +9,34 @@ export interface GameMenuOptions {
   onAbandon: () => void;
   /** The menu opened (true) or closed (false). */
   onOpenChange?: (open: boolean) => void;
+  /** Wording for play other than the campaign, e.g. skirmish rounds. */
+  wording?: Partial<MenuWording>;
 }
+
+export interface MenuWording {
+  /** The restart option, e.g. "Restart engagement". */
+  restart: string;
+  restartQuestion: string;
+  abandonQuestion: string;
+}
+
+const CAMPAIGN_WORDING: MenuWording = {
+  restart: "Restart engagement",
+  restartQuestion: "Restart this engagement? Progress in it will be lost.",
+  abandonQuestion:
+    "Abandon this engagement and return to the title screen? Saved progress is kept.",
+};
 
 type Confirming = "restart" | "abandon";
 
-const CONFIRM: Record<Confirming, { question: string; action: string }> = {
-  restart: {
-    question: "Restart this engagement? Progress in it will be lost.",
-    action: "Confirm restart",
-  },
-  abandon: {
-    question: "Abandon this engagement and return to the title screen? Saved progress is kept.",
-    action: "Confirm abandon",
-  },
+const CONFIRM_LABELS: Record<Confirming, string> = {
+  restart: "Confirm restart",
+  abandon: "Confirm abandon",
 };
 
 /**
  * The in-game menu: a Menu button and the Esc key open it over the control room, pausing the
- * simulation on every difficulty (main.ts also suspends sound via `onOpenChange`). It offers Resume, Restart engagement and Abandon to title;
+ * simulation on every difficulty (main.ts also suspends sound via `onOpenChange`). It offers Resume, Restart engagement (or the given `wording`) and Abandon to title;
  * the last two ask for confirmation. Closing restores the pause state from before it opened,
  * so a tactical pause stays on. While it is open no key reaches the control room's shortcuts.
  * Returns a function that removes it.
@@ -58,6 +68,7 @@ export function mountGameMenu(
     card,
   );
 
+  const wording = { ...CAMPAIGN_WORDING, ...options.wording };
   let open = false;
   let pausedBefore = false;
   let confirming: Confirming | undefined;
@@ -74,7 +85,7 @@ export function mountGameMenu(
       card.replaceChildren(
         title,
         action("Resume", close),
-        action("Restart engagement", () => {
+        action(wording.restart, () => {
           ask("restart");
         }),
         action("Abandon to title", () => {
@@ -83,7 +94,8 @@ export function mountGameMenu(
       );
     } else {
       const choice = confirming;
-      const { question, action: confirmLabel } = CONFIRM[choice];
+      const question = choice === "restart" ? wording.restartQuestion : wording.abandonQuestion;
+      const confirmLabel = CONFIRM_LABELS[choice];
       card.replaceChildren(
         title,
         h("p", { class: "game-menu-question" }, question),

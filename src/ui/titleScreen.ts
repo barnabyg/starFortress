@@ -1,6 +1,6 @@
 import { volumeSettings } from "../audio/index.ts";
 import { difficultyLabels, type DifficultySetting } from "../game/difficulty.ts";
-import { difficulties } from "../game/tuning.ts";
+import { difficulties, type Difficulty } from "../game/tuning.ts";
 import { h } from "./dom.ts";
 import { volumeControls } from "./volumeControls.ts";
 import "./titleScreen.css";
@@ -13,9 +13,13 @@ export interface TitleOptions {
   onStart: () => void;
   /** "Continue campaign": resume saved progress. */
   onContinue: () => void;
+  /** "Skirmish": a new skirmish run at the chosen difficulty. */
+  onSkirmish: () => void;
+  /** The best skirmish score kept for a difficulty, or null. */
+  skirmishBest: (difficulty: Difficulty) => number | null;
 }
 
-/** The title screen: start or continue the campaign, difficulty and volume. */
+/** The title screen: start or continue the campaign or play a skirmish, difficulty and volume. */
 export function mountTitleScreen(root: HTMLElement, options: TitleOptions): void {
   const start = h("button", { type: "button", class: "start" }, "Start campaign");
   let chosen = false;
@@ -25,6 +29,13 @@ export function mountTitleScreen(root: HTMLElement, options: TitleOptions): void
     action();
   };
   start.addEventListener("click", once(options.onStart));
+  const skirmish = h(
+    "button",
+    { type: "button", class: "start", "aria-describedby": "skirmish-best" },
+    "Skirmish",
+  );
+  skirmish.addEventListener("click", once(options.onSkirmish));
+  const best = h("p", { id: "skirmish-best", class: "label saved" });
 
   const buttons: HTMLElement[] = [];
   if (options.saved !== null) {
@@ -42,6 +53,12 @@ export function mountTitleScreen(root: HTMLElement, options: TitleOptions): void
 
   const picker = h("div", { class: "difficulty", role: "radiogroup", "aria-label": "Difficulty" });
   const renderPicker = (): void => {
+    const level = options.difficulty.get();
+    const score = options.skirmishBest(level);
+    best.textContent =
+      score === null
+        ? "No skirmish best yet"
+        : `Skirmish best (${difficultyLabels[level]}): ${String(score)}`;
     picker.replaceChildren(
       h("span", { class: "label" }, "Difficulty"),
       ...difficulties.map((level) => {
@@ -73,7 +90,7 @@ export function mountTitleScreen(root: HTMLElement, options: TitleOptions): void
       { class: "title-screen" },
       h("h1", { class: "glow-c" }, "Star Fortress"),
       h("p", { class: "label" }, "Command the ship from its control room"),
-      h("div", { class: "title-actions" }, ...buttons, start),
+      h("div", { class: "title-actions" }, ...buttons, start, skirmish, best),
       picker,
       volumeControls(volumeSettings()),
     ),
