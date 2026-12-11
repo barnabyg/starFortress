@@ -97,7 +97,7 @@ Rail batteries start each engagement on **manual**; switching a battery to **aut
 ### 5.6 Sensors
 
 - **Passive** (the default): short warning time, coarse identification at first ("unknown contact, large"). Sensor bus power and damage set the detection range and identification speed.
-- **Active:** longer detection range and faster identification at the same power — but every enemy now knows exactly where you are, raising incoming accuracy: a tuned share of every enemy miss chance (difficulty misses and evasive thrust) is lost while active. Target lock for our own weapons is not built yet.
+- **Active:** longer detection range and faster identification at the same power — but every enemy now knows exactly where you are, raising incoming accuracy: a tuned share of every enemy miss chance (difficulty misses and evasive thrust) is lost while active, and enemy hits deal more damage (they find weak points), so going active costs hull on every difficulty. Target lock for our own weapons is not built yet.
 - The player switches mode with the sensor control in the tactical plot's title bar or the **S** key; Tactical announces each switch ("Sensors going active, Captain."), mirrored in the transcript. Multipliers live in `sensorTuning.mode`.
 - Sensor damage and enemy jamming produce false or missing contacts on the plot.
 

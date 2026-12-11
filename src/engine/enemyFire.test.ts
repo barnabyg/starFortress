@@ -75,4 +75,18 @@ describe("active sensors", () => {
     };
     expect(evading("active")).toBeGreaterThan(evading("passive") * 1.15);
   });
+
+  it("costs hull on Normal with no thrust: the same fight hurts more active than passive", () => {
+    const normal = { ...hornets, enemyFire: { hitChance: 1, damage: 1 } };
+    const hullLost = (mode: "passive" | "active"): number => {
+      const engagement = createEngagement(normal, 11);
+      engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
+      engagement.submit({ type: "setBusAllocation", system: "rail", power: 0 });
+      engagement.submit({ type: "setSensorMode", mode });
+      engagement.advance(60);
+      const { integrity, max } = engagement.snapshot().hull;
+      return max - integrity;
+    };
+    expect(hullLost("active")).toBeGreaterThan(hullLost("passive") * 1.15);
+  });
 });

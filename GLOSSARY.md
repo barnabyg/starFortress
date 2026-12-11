@@ -10,7 +10,7 @@
 - **Major warship** — an enemy of medium tier or above (cruisers and capital ships); identifying one is urgent and destroying one is a major event.
 - **Evacuate** — move a compartment's crew out of it, so venting or fire there does not kill them.
 - **Contact** — anything on the tactical plot; may be unidentified, misidentified, or a jamming phantom.
-- **Sensor mode** — **passive** (the default: listen only) or **active** (emit: longer detection range and faster identification, but enemy shots land more often because every enemy knows where we are). Switched from the tactical plot or with the S key.
+- **Sensor mode** — **passive** (the default: listen only) or **active** (emit: longer detection range and faster identification, but enemy shots land more often and hit harder because every enemy knows where we are). Switched from the tactical plot or with the S key.
 - **Arc** — one of the four shield quadrants: bow, stern, port, starboard.
 - **Bus** — the ship's power distribution network; split into port and starboard trunks.
 - **Brown-out** — demand exceeding reactor output plus battery; systems drop in the player's priority order.

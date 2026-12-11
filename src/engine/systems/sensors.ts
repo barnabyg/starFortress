@@ -79,6 +79,13 @@ export const enemyMissFactor = (world: WorldState): number =>
   sensorTuning.mode[world.sensors.mode].enemyMiss;
 
 /**
+ * Multiplier on the damage of every enemy hit in the current sensor mode: above 1 while
+ * active (enemy gunners find our weak points), so active costs hull on every difficulty.
+ */
+export const enemyDamageFactor = (world: WorldState): number =>
+  sensorTuning.mode[world.sensors.mode].enemyDamage;
+
+/**
  * Detects contacts inside a range set by sensor power, damage and the contact's signature,
  * then identifies them over time (faster with more power, bigger signatures and closer range).
  */
