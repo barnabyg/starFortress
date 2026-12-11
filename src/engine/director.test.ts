@@ -212,18 +212,51 @@ describe("threat director hold-back", () => {
     return engagement.drainEvents();
   };
   const arrivalTime = (events: readonly DomainEvent[]) =>
-    events.find((e) => e.type === "waveArrived")?.time ?? Infinity;
+    events.find((e) => e.type === "waveArrived" && e.waveId !== "hit")?.time ?? Infinity;
+
+  /**
+   * The ship enters at 20 of 100 and a missile salvo, with PD off, takes it below half of what
+   * it entered with before the director's one wave falls due after 20 s.
+   */
+  const hitHard = (withHoldBack = true): DomainEvent[] => {
+    const scenario: Scenario = {
+      ...director({
+        budget: 10,
+        roster: [{ enemy: "hornet" }],
+        pacing: [
+          { duration: 20, share: 0, waves: 0 },
+          { duration: 10, share: 1, waves: 1 },
+        ],
+      }),
+      waves: [{ id: "hit", enemy: "missile", count: 6, bearing: 0, range: 2_000, startTime: 0 }],
+      startingHull: 20,
+      hullMax: 100,
+      ...(withHoldBack && { holdBack }),
+    };
+    const engagement = createEngagement(scenario, 1, { systems });
+    engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
+    engagement.advance(60);
+    return engagement.drainEvents();
+  };
 
   it("holds the next wave while the hull is below tolerance, then releases it after the longest hold", () => {
-    const due = arrivalTime(run(drowning(30, false)));
-    expect(due).toBeLessThan(10);
-    const events = run(drowning(30));
+    const due = arrivalTime(hitHard(false));
+    expect(due).toBeGreaterThan(20);
+    expect(due).toBeLessThan(30);
+    const events = hitHard();
     const held = events.find((e) => e.type === "waveHeld");
     const released = events.find((e) => e.type === "heldWaveReleased");
+    expect(held?.type === "waveHeld" && held.hullFraction).toBeLessThan(0.5);
     expect(held?.time).toBeCloseTo(due, 1);
     expect(released?.time).toBeCloseTo(due + 20, 1);
     expect(arrivalTime(events)).toBeCloseTo(due + 20, 1);
     expect(released?.type === "heldWaveReleased" && released.heldFor).toBeCloseTo(20, 1);
+  });
+
+  it("does not hold a wave for damage the ship carried into the engagement", () => {
+    const events = run(drowning(12));
+    expect(events.some((e) => e.type === "waveHeld")).toBe(false);
+    expect(arrivalTime(events)).toBeCloseTo(arrivalTime(run(drowning(12, false))), 5);
   });
 
   it("does not hold a wave while the ship is within tolerance", () => {

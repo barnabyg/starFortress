@@ -71,7 +71,7 @@ describe("ship condition between engagements", () => {
       engagementScenario(scenario, battered(), "normal"),
       1,
     ).snapshot();
-    expect(snapshot.hull).toEqual({ integrity: 20, max: 20 });
+    expect(snapshot.hull).toEqual({ integrity: 20, max: 20, entered: 20 });
     expect(snapshot.pd.ammo).toBe(0);
   });
 
@@ -225,6 +225,28 @@ describe("difficulty", () => {
     };
     expect(firstWave("normal")).toBe("waveHeld");
     expect(firstWave("hard")).toBe("waveArrived");
+  });
+
+  it("does not hold a wave on easy for damage carried in from earlier engagements", () => {
+    const directed: Scenario = {
+      id: "carried",
+      name: "Carried",
+      waves: [],
+      director: {
+        budget: 10,
+        roster: [{ enemy: "hornet" }],
+        setPieces: [],
+        pacing: [{ duration: 10, share: 1, waves: 1 }],
+      },
+    };
+    // Entered at 40 % of the hull's maximum, below easy's tolerance, with nothing attacking.
+    const battered = { ...freshCondition(), hull: freshCondition().hullMax * 0.4 };
+    const engagement = createEngagement(engagementScenario(directed, battered, "easy"), 1);
+    engagement.advance(10);
+    const first = engagement
+      .drainEvents()
+      .find((e) => e.type === "waveHeld" || e.type === "waveArrived");
+    expect(first?.type).toBe("waveArrived");
   });
 
   it("never removes a lone capital ship", () => {

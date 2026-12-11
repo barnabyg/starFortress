@@ -59,7 +59,8 @@ export interface ThreatDirectorSpec {
 
 /**
  * When the player counts as overwhelmed, so the director holds its next paced wave: hull below
- * `hullBelow` of its maximum, at least `fires` compartments burning, or (if `heatThrottle`) the
+ * `hullBelow` of what the ship entered the engagement with (so damage carried in from earlier
+ * engagements doesn't count), at least `fires` compartments burning, or (if `heatThrottle`) the
  * heat sink full and systems throttled. Any one is enough.
  */
 export interface HoldBackTolerance {
@@ -261,7 +262,7 @@ function holding(
 ): boolean {
   // Read defensively: a narrow test engagement may run without these systems.
   const { hull, damageControl, heat } = world as Partial<WorldState>;
-  const hullFraction = hull ? hull.integrity / hull.max : 1;
+  const hullFraction = hull && hull.entered > 0 ? hull.integrity / hull.entered : 1;
   const fires = damageControl
     ? Object.values(damageControl.compartments).filter((c) => c.fire > 0).length
     : 0;

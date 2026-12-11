@@ -7,7 +7,7 @@ import { directorTuning } from "./tuning.ts";
 
 const base = createEngagement({ id: "quiet", name: "Quiet", waves: [] }, 1).snapshot();
 /** Our ship after the hit: 62 of 100 hull left. */
-const snapshot: Snapshot = { ...base, hull: { integrity: 62, max: 100 } };
+const snapshot: Snapshot = { ...base, hull: { integrity: 62, max: 100, entered: 100 } };
 
 function hit(time: number, damage: number, extra: Partial<Hit> = {}): DomainEvent {
   return {
