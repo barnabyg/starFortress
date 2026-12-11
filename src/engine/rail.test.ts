@@ -299,13 +299,17 @@ describe("rail batteries on auto", () => {
   });
 
   it("keep a player's assignment until that target is gone, then pick their own again", () => {
-    const engagement = started(auto(frigates("near", 0, 10_000), frigates("far", 10, 15_000)));
+    const engagement = started({
+      ...auto(frigates("near", 0, 10_000), frigates("far", 10, 15_000)),
+      // Frigates fall back when hit, so running both down takes a while: outlast their salvos.
+      startingHull: 10_000,
+    });
     expect(target(engagement, "railFore")).toBe("near-1");
     engagement.drainEvents();
     engagement.submit({ type: "assignWeapon", weapon: "railFore", targetId: "far-1" });
     engagement.advance(1);
     expect(target(engagement, "railFore")).toBe("far-1");
-    engagement.advance(180);
+    engagement.advance(300);
     const events = engagement.drainEvents();
     expect(ofType(events, "shipDestroyed").map((e) => e.contactId)).toEqual(["far-1", "near-1"]);
     const targets = ofType(events, "railFired")

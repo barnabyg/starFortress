@@ -5,6 +5,7 @@ import { compartmentHits } from "./compartmentHits.ts";
 import { damageControl } from "./damageControl.ts";
 import { enemyAttacks } from "./enemyAttacks.ts";
 import { enemyFire } from "./enemyFire.ts";
+import { enemyMovement } from "./enemyMovement.ts";
 import { heat, radiatorHits } from "./heat.ts";
 import { ftl } from "./ftl.ts";
 import { evasion, helm } from "./helm.ts";
@@ -32,6 +33,7 @@ export const systems: readonly System[] = [
   damageControl,
   helm,
   threats,
+  enemyMovement,
   sensors,
   pd,
   rail,
