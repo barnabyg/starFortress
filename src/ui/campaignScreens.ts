@@ -127,13 +127,25 @@ export function mountRefit(
   );
 }
 
-/** Every engagement won. */
-export function mountCampaignComplete(root: HTMLElement, onNewCampaign: () => void): void {
+/** Every engagement won, with the campaign's total score. */
+export function mountCampaignComplete(
+  root: HTMLElement,
+  score: number,
+  onNewCampaign: () => void,
+): void {
   screen(
     root,
     "complete",
     "Campaign complete",
-    [h("p", { class: "campaign-summary" }, "The fortress holds. Every engagement won.")],
+    [
+      h("p", { class: "campaign-summary" }, "The fortress holds. Every engagement won."),
+      h(
+        "p",
+        { class: "campaign-summary" },
+        "Campaign score ",
+        h("span", { class: "mono", "data-testid": "campaign-score" }, String(score)),
+      ),
+    ],
     { label: "Back to title", onClick: onNewCampaign },
   );
 }
