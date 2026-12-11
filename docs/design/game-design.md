@@ -37,7 +37,7 @@ The game runs in real time. An optional **tactical pause** exists on the easiest
 - **Engagement:** one battle, 3–12 minutes. Ends when all threats are destroyed or withdrawn, when the FTL drive finishes spooling and you jump out, or when the ship is lost.
 - **Campaign:** a sequence of engagements with escalating *threat budgets* (§7). Between engagements: a short repair/refit screen (repair what you can, restock ammunition, replace crew partially). Meta-progression (ship upgrades) is out of scope for the first playable version.
 - **Score:** each engagement's end screen shows a score built from hull kept, the result, kills, missiles stopped, speed and ammunition used (a cost), multiplied by difficulty, with a bronze / silver / gold rating of the fight before the multiplier. The campaign keeps a running total of its won and withdrawn engagements and shows it on its final screen.
-- **Loss conditions:** hull integrity reaches zero; reactor containment breach; magazine detonation; crew effectiveness falls to zero (life support failure).
+- **Loss conditions:** hull integrity reaches zero; reactor containment breach; magazine detonation (a magazine fire left burning until its cook-off countdown runs out); crew effectiveness falls to zero (life support failure). The end screen names the cause ("Missile magazine detonated"), and a detonation first plays the major-hit interior cut-scene, which the end screen waits for.
 - **Difficulty** scales the enemy, never the rules: enemy count per wave (capital ships excepted), enemy hit chance and enemy damage, plus how much the refit restores. Easy also allows the tactical pause.
 - **Balance bands are the tuning contract.** Three scripted players are run headlessly over every campaign engagement and difficulty, on a fixed set of seeds, both with a fresh ship and through the whole campaign in sequence with refit. A *passive* player (does nothing) loses engagements 2–5 and finishes engagement 1 below 70 % hull; a *careless* player (sets power once, never steers or sends DC teams) loses from engagement 3 on; a *competent* player wins everything on Easy above 60 % hull, wins everything on Normal at 30–80 % hull (and the whole campaign in sequence), and loses at least once on Hard. Retune through tuning data until the bands pass; change a band only on purpose. The exact bands live with the band tests (`src/scenarios/balanceBands.ts`).
 
@@ -111,11 +111,13 @@ Rail batteries start each engagement on **manual**; switching a battery to **aut
 
 ### 5.8 Damage control
 
-The ship is divided into ~16 **compartments** on a schematic (bridge, reactor, engineering/drive, forward battery, aft battery, missile magazine, four shield generator rooms, four PD clusters, sensors, life support plant, crew decks, hangar).
+The ship is divided into ~17 **compartments** on a schematic (bridge, reactor, engineering/drive, forward battery, aft battery, missile magazine, four shield generator rooms, PD clusters, sensors, life support plant, crew decks, hangar).
+
+The **missile magazine** sits beside the forward battery and under the bridge (joined to both), holds the launchers' missile stock and has a crew of 10; only hits on the bow can strike it. A save from before the magazine existed loads it at full crew and undamaged.
 
 Damage events:
 - **System damage:** a system loses efficiency or goes offline until repaired.
-- **Fire:** grows over time, spreads to adjacent compartments, damages systems, kills crew. Fire in the magazine starts a cook-off countdown.
+- **Fire:** grows over time, spreads to adjacent compartments, damages systems, kills crew. Fire in the magazine starts a **cook-off** countdown (40 s), shown in the magazine's box on the schematic. It runs while the fire burns; putting the fire out by DC team, flooding or venting stops it, and a later fire starts it afresh. If it reaches zero the magazine detonates and the ship is lost. Damage Control calls the start ("Magazine cook-off in forty seconds, Captain."), the final seconds (ten and five) and the fire going out; the lines are in the transcript. The competent scripted captain sends his first DC team to a cooking-off magazine before any other fire.
 - **Hull breach:** the compartment decompresses; crew inside must reach a pressure door.
 
 Responses (each with a cost):
@@ -123,9 +125,11 @@ Responses (each with a cost):
 | Response | Speed | Cost |
 |---|---|---|
 | **DC team** (3–4 teams, move through corridors) | slow | Team may take casualties; team is unavailable elsewhere. |
-| **Inert-gas flood** | medium | Anyone in the compartment not evacuated dies; system there is offline until cleared. |
+| **Inert-gas flood** | medium | Anyone in the compartment not evacuated dies; system there is offline until cleared (by opening the doors, which flooding shuts). Puts the fire out; needs no system shut down. Guarded switch. |
 | **Vent to vacuum** | fast | Compartment unusable until resealed; requires the system in it to be shut down first (e.g. *venting the engine room means taking the drive offline*). Guarded switch. |
 | **Seal pressure doors** | instant | Stops spread, traps anyone inside. |
+
+Flooding or venting the **magazine** also destroys half the stored missiles (rounded up) and takes the launchers offline (weapon status OFFLINE) until the compartment is cleared.
 
 ### 5.9 Trade-off catalogue (design targets)
 
