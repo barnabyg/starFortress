@@ -36,6 +36,7 @@ The game runs in real time. An optional **tactical pause** exists on the easiest
 
 - **Engagement:** one battle, 3–12 minutes. Ends when all threats are destroyed or withdrawn, when the FTL drive finishes spooling and you jump out, or when the ship is lost.
 - **Campaign:** a sequence of engagements with escalating *threat budgets* (§7). Between engagements: a short repair/refit screen (repair what you can, restock ammunition, replace crew partially). Meta-progression (ship upgrades) is out of scope for the first playable version.
+- **Skirmish:** play beyond the campaign, offered on the title screen beside it with the same difficulty choice. A run is a string of rounds; each round is an engagement the threat director (§7) builds from every enemy type it knows (capital ships as set pieces once the budget can carry them), at a threat budget that rises every round, with more overlapping waves as it grows. Between rounds comes the campaign's refit, damage carried over; there the player goes on to the next round or ends the run. A loss, or ending at a refit, ends the run with its total score (the sum of its won and withdrawn rounds); abandoning a round from the in-game menu ends the run too. The end screen shows the run's seed, and the best run score per difficulty is kept locally, apart from campaign progress. Round tuning lives in `skirmishTuning`.
 - **Score:** each engagement's end screen shows a score built from hull kept, the result, kills, missiles stopped, speed and ammunition used (a cost), multiplied by difficulty, with a bronze / silver / gold rating of the fight before the multiplier. The campaign keeps a running total of its won and withdrawn engagements and shows it on its final screen.
 - **Loss conditions:** hull integrity reaches zero; reactor containment breach; magazine detonation (a magazine fire left burning until its cook-off countdown runs out); crew effectiveness falls to zero (life support failure). The end screen names the cause ("Missile magazine detonated"), and a detonation first plays the major-hit interior cut-scene, which the end screen waits for.
 - **Difficulty** scales the enemy, never the rules: enemy count per wave (capital ships excepted), enemy hit chance and enemy damage, plus how much the refit restores. Easy also allows the tactical pause.
@@ -271,7 +272,7 @@ A cut-scene must never cost the player control time. Rules:
 ## 11. Open questions
 
 1. Enemy faction identity and name; is there a story wrapper, or is it pure survival?
-2. Campaign vs endless survival mode (or both)?
+2. ~~Campaign vs endless survival mode (or both)?~~ Both: the campaign, plus skirmish mode (§4) for play beyond it.
 3. Which TTS service for voice generation (licensing for redistribution of generated audio must allow shipping in a game)?
 4. Target input: mouse + keyboard only, or also touch/tablet?
 5. Does the player ever see the ship's exterior outside cut-scenes (e.g. a 3D tactical view toggle), or is the control room the only view?
