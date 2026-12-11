@@ -34,7 +34,7 @@
 - **Guarded switch** — a control for a drastic action (SCRAM, coolant dump, vent, flood, seal, FTL spool) under a striped cover that must be lifted before the switch can be thrown. The damage-control switches act on the selected compartment, and their covers close when the selection changes.
 - **DC team** — a damage-control team of crew that moves between compartments to fight fires and repair systems.
 - **FTL spool** — charging the FTL drive to jump out of an engagement: started and cancelled from the helm, it draws a large constant power and heavy hits set it back. When it completes the ship jumps.
-- **Withdrawal** — an engagement ended by an FTL jump rather than victory or loss. It scores less than a victory and is not rated, but the campaign moves on through the refit as after a win.
+- **Withdrawal** — an engagement ended by an FTL jump rather than victory or loss. It scores less than a victory and is not rated, but the campaign moves on through the refit as after a win; in a skirmish it ends the run.
 - **Spinal lance** — the main gun, fixed along the bow; aimed by rotating the ship.
 - **PD (point defence)** — short-range weapons that kill missiles, drones and fighters.
 - **Rail battery** — a pair of slow-traversing turrets with a fixed arc (fore or aft), firing slugs at one target.
@@ -46,5 +46,5 @@
 - **Shot template** — a reusable camera/timing recipe the cut-scene director applies to an event.
 - **Announcement** — a voice line assembled from fragments and spoken by an officer role (Tactical, Engineering, Damage Control, Helm).
 - **In-game menu** — the pause menu opened with Esc or the Menu button during an engagement: resume, restart the engagement, or abandon to the title screen. Pauses on every difficulty, unlike the tactical pause, and silences all sound while open. Sound is also suspended between battles (end screen, refit, briefing).
-- **Skirmish** — play beyond the campaign: a **run** of **rounds**, each an engagement the threat director builds from every enemy type at a rising threat budget, with a refit between rounds. A loss, or stopping at a refit, ends the run with its **run score**; the best per difficulty is kept locally, apart from campaign progress.
+- **Skirmish** — play beyond the campaign: a **run** of **rounds**, each an engagement the threat director builds from every enemy type at a rising threat budget, with a refit between rounds. A loss, a withdrawal, or stopping at a refit, ends the run with its **run score**; the best per difficulty is kept locally, apart from campaign progress.
 - **Score** — an engagement's points on the end screen, from hull kept, result, kills, missiles stopped, time and ammunition used, multiplied by difficulty. Its **rating** (bronze, silver, gold or none) judges the fight before the multiplier; only a victory is rated. The **campaign score** is the running total of the won and withdrawn engagements' scores.

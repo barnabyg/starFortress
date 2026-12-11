@@ -1,7 +1,7 @@
 /**
  * Skirmish rules: play beyond the campaign. A run is a string of rounds, each an engagement the
  * threat director builds from every enemy type it knows at a budget that rises round by round,
- * with the campaign's refit between rounds. A loss, or stopping at a refit, ends the run; the
+ * with the campaign's refit between rounds. A loss, a withdrawal, or stopping at a refit, ends the run; the
  * best run score per difficulty is kept locally, apart from campaign progress. Pure data in and
  * out; `main.ts` drives the screens.
  */
@@ -95,8 +95,9 @@ export const startSkirmish = (seed: number): SkirmishRun => ({
 });
 
 /**
- * Where the run goes after a finished round. A victory or a withdrawal banks the round's score
- * and goes on through the refit (`report`), as in the campaign; a defeat ends the run with the
+ * Where the run goes after a finished round. A victory banks the round's score and goes on
+ * through the refit (`report`), as in the campaign. A withdrawal banks the round's score and
+ * ends the run, so jumping out every round can't farm score. A defeat ends the run with the
  * score banked before it.
  */
 export function concludeRound(
@@ -111,7 +112,9 @@ export function concludeRound(
   );
   if (!after) return { run, ended: true, report: null };
   const { next, condition, score } = after.progress;
-  return { run: { ...run, round: next, condition, score }, ended: false, report: after.report };
+  const advanced = { ...run, round: next, condition, score };
+  if (snapshot.outcome?.result === "withdrawn") return { run: advanced, ended: true, report: null };
+  return { run: advanced, ended: false, report: after.report };
 }
 
 export const SKIRMISH_STORAGE_KEY = "starFortress.skirmish";

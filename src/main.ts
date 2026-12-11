@@ -212,8 +212,8 @@ function play(progress: CampaignProgress): void {
 }
 
 /**
- * Run a skirmish round. A victory or withdrawal goes to the refit, where the player goes on to
- * the next round or ends the run; a defeat ends the run. Under the test hook every round is the
+ * Run a skirmish round. A victory goes to the refit, where the player goes on to the next round
+ * or ends the run; a withdrawal (its score banked) or a defeat ends the run. Under the test hook every round is the
  * test scenario.
  */
 function playRound(run: SkirmishRun): void {
