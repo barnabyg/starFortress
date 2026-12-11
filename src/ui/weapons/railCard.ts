@@ -13,7 +13,7 @@ import {
 } from "../../engine/index.ts";
 import { h, setText } from "../dom.ts";
 import type { PanelContext } from "../panel.ts";
-import type { WeaponCardDefinition } from "./card.ts";
+import type { WeaponGroupDefinition } from "./card.ts";
 
 type Tone = "ok" | "warn" | "off";
 
@@ -66,83 +66,80 @@ function batteriesBearing(ctx: PanelContext, snapshot: Snapshot): RailBatteryId[
 
 /**
  * Controls for every rail battery at once: the auto-targeting rule and **Assign all**, which
- * points each battery that can bear at the selected contact.
+ * points each battery that can bear at the selected contact. Each battery's controls carry
+ * their own copy.
  */
-export const railControlsCard: WeaponCardDefinition = {
-  id: "rail",
-  create(ctx) {
-    let bearing: RailBatteryId[] = [];
-    const ruleButtons = railRules.map((rule) => {
-      const button = h(
-        "button",
-        {
-          type: "button",
-          class: "rule",
-          "data-rule": rule,
-          "aria-label": `Rail auto rule ${ruleLabels[rule].name}`,
-          title: ruleLabels[rule].name,
-        },
-        ruleLabels[rule].short,
-      );
-      button.addEventListener("click", () => {
-        ctx.submit({ type: "setRailRule", rule });
-      });
-      return button;
-    });
-    const assignAll = h(
+function railSharedControls(ctx: PanelContext): {
+  element: HTMLElement;
+  update(snapshot: Snapshot): void;
+} {
+  let bearing: RailBatteryId[] = [];
+  const ruleButtons = railRules.map((rule) => {
+    const button = h(
       "button",
       {
         type: "button",
         class: "rule",
-        "aria-label": "Assign all rail batteries to selected contact",
+        "data-rule": rule,
+        "aria-label": `Rail auto rule ${ruleLabels[rule].name}`,
+        title: ruleLabels[rule].name,
       },
-      "Assign all",
+      ruleLabels[rule].short,
     );
-    assignAll.addEventListener("click", () => {
-      const targetId = ctx.selection.current();
-      if (targetId === null) return;
-      for (const weapon of bearing) ctx.submit({ type: "assignWeapon", weapon, targetId });
+    button.addEventListener("click", () => {
+      ctx.submit({ type: "setRailRule", rule });
     });
-    const element = h(
+    return button;
+  });
+  const assignAll = h(
+    "button",
+    {
+      type: "button",
+      class: "rule",
+      "aria-label": "Assign all rail batteries to selected contact",
+    },
+    "Assign all",
+  );
+  assignAll.addEventListener("click", () => {
+    const targetId = ctx.selection.current();
+    if (targetId === null) return;
+    for (const weapon of bearing) ctx.submit({ type: "assignWeapon", weapon, targetId });
+  });
+  const element = h(
+    "div",
+    { class: "rules rail-controls" },
+    h("span", { class: "rules-label" }, "All rails"),
+    h(
       "div",
-      { class: "wcard rail-controls", "data-weapon": "rail" },
-      h("span", { class: "nm" }, "Rail batteries"),
-      h("span", { class: "st" }, "AUTO RULE"),
-      h(
-        "div",
-        { class: "rules" },
-        h(
-          "div",
-          { class: "rule-group", role: "group", "aria-label": "Rail auto rule" },
-          ...ruleButtons,
-        ),
-        assignAll,
-      ),
-    );
-    return {
-      element,
-      update(snapshot) {
-        for (const button of ruleButtons) {
-          button.setAttribute("aria-pressed", String(button.dataset.rule === snapshot.rail.rule));
-        }
-        bearing = batteriesBearing(ctx, snapshot);
-        assignAll.disabled = bearing.length === 0;
-      },
-    };
-  },
-};
+      { class: "rule-group", role: "group", "aria-label": "Rail auto rule" },
+      ...ruleButtons,
+    ),
+    assignAll,
+  );
+  return {
+    element,
+    update(snapshot) {
+      for (const button of ruleButtons) {
+        button.setAttribute("aria-pressed", String(button.dataset.rule === snapshot.rail.rule));
+      }
+      bearing = batteriesBearing(ctx, snapshot);
+      assignAll.disabled = bearing.length === 0;
+    },
+  };
+}
 
 /**
- * A rail battery card: status, target and hit chance, slugs, the manual/auto mode and
- * assign/clear controls. On auto, Clear drops a player's assignment and hands back to auto.
+ * A rail battery: status, target and hit chance, slugs; its controls are the manual/auto mode,
+ * assign/clear, and the rule and Assign all shared by every battery. On auto, Clear drops a
+ * player's assignment and hands back to auto.
  */
-export function railCard(id: RailBatteryId): WeaponCardDefinition {
+export function railGroup(id: RailBatteryId): WeaponGroupDefinition {
   return {
     id,
     create(ctx) {
       const name = h("span", { class: "nm" });
       const state = h("span", { class: "st", "data-testid": `${id}-status` });
-      const target = h("span", { class: "mono", "data-testid": `${id}-target` });
+      const target = h("span", { class: "mono tgt", "data-testid": `${id}-target` });
       const slugs = h("span", { class: "st mono", "data-testid": `${id}-slugs` });
       const modeButtons = railModes.map((mode) => {
         const button = h("button", { type: "button", class: "rule", "data-mode": mode });
@@ -161,18 +158,19 @@ export function railCard(id: RailBatteryId): WeaponCardDefinition {
       clear.addEventListener("click", () => {
         ctx.submit({ type: "clearWeaponTarget", weapon: id });
       });
-      const element = h(
+      const shared = railSharedControls(ctx);
+      const element = h("span", { class: "wrow", "data-weapon": id }, name, state, target, slugs);
+      const controls = h(
         "div",
-        { class: "wcard", "data-weapon": id },
-        name,
-        state,
-        target,
-        slugs,
+        { class: "rail-detail", "data-weapon": id },
         h("div", { class: "rules", role: "group" }, ...modeButtons, assign, clear),
+        shared.element,
       );
       return {
-        element,
+        summary: element,
+        controls,
         update(snapshot) {
+          shared.update(snapshot);
           const battery = snapshot.rail.batteries.find((b) => b.id === id);
           if (!battery) return;
           const label = `${battery.label} ×${String(battery.turrets)}`;

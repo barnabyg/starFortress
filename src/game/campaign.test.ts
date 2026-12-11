@@ -154,9 +154,26 @@ describe("campaign progress", () => {
   it("survives a reload", () => {
     const storage = memoryStorage();
     const condition = battered();
-    createCampaignStore(storage).save({ next: 2, condition });
+    createCampaignStore(storage).save({ next: 2, condition, score: 4321 });
 
-    expect(createCampaignStore(storage).load()).toEqual({ next: 2, condition });
+    expect(createCampaignStore(storage).load()).toEqual({ next: 2, condition, score: 4321 });
+  });
+
+  it("saves in version 2, with the campaign's running score", () => {
+    const storage = memoryStorage();
+    createCampaignStore(storage).save({ next: 1, condition: freshCondition(), score: 1500 });
+    const text = storage.getItem("starFortress.campaign");
+    expect(JSON.parse(text ?? "null")).toMatchObject({ version: 2, next: 1, score: 1500 });
+    expect(parseCampaignSave(text)?.score).toBe(1500);
+  });
+
+  it("loads a version-1 save, from before the score was kept, with a score of 0", () => {
+    const fresh = freshCondition();
+    const v1 = JSON.stringify({ version: 1, next: 2, condition: { ...fresh, hull: 70 } });
+    const loaded = parseCampaignSave(v1);
+    expect(loaded?.next).toBe(2);
+    expect(loaded?.condition.hull).toBe(70);
+    expect(loaded?.score).toBe(0);
   });
 
   it("ignores missing or corrupt saves", () => {
@@ -236,7 +253,7 @@ describe("campaign progress", () => {
   it("can be cleared for a new campaign", () => {
     const storage = memoryStorage();
     const store = createCampaignStore(storage);
-    store.save({ next: 1, condition: freshCondition() });
+    store.save({ next: 1, condition: freshCondition(), score: 0 });
     store.clear();
     expect(store.load()).toBeNull();
   });

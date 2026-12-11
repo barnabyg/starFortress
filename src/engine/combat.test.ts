@@ -122,10 +122,28 @@ describe("engagement outcome", () => {
     engagement.advance(60);
     const won = ofType(engagement.drainEvents(), "engagementWon");
     expect(won).toHaveLength(1);
-    expect(won[0]?.stats).toEqual({ kills: 2, intercepts: 2, damageTaken: 0 });
-    expect(engagement.snapshot().outcome).toEqual(
-      expect.objectContaining({ result: "won", time: won[0]?.time }),
+    expect(won[0]?.stats).toEqual(
+      expect.objectContaining({ kills: 2, intercepts: 2, damageTaken: 0, slugsFired: 0 }),
     );
+    expect(engagement.snapshot().outcome).toEqual(
+      expect.objectContaining({ result: "won", time: won[0]?.time, hullKept: 1 }),
+    );
+  });
+
+  it("records the hull kept and the ammunition used", () => {
+    // Too few PD rounds to stop every missile: some get through.
+    const engagement = createEngagement(
+      { ...scenario(salvo(6)), startingHull: 80, hullMax: 100, pdAmmo: 40 },
+      1,
+    );
+    engagement.advance(60);
+    const { outcome, hull } = engagement.snapshot();
+    if (outcome?.result !== "won") throw new Error("expected a win");
+    expect(outcome.stats.pdRoundsFired).toBeCloseTo(40, 6);
+    expect(outcome.stats.slugsFired).toBe(0);
+    // Hull kept is measured against the hull the ship entered with, not its maximum.
+    expect(hull.integrity).toBeLessThan(80);
+    expect(outcome.hullKept).toBeCloseTo(hull.integrity / 80, 6);
   });
 
   it("is lost when hull integrity reaches zero, and the battle stops there", () => {

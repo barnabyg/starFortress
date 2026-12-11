@@ -1,15 +1,19 @@
+/* Sized to its content in the right column; the weapons panel takes what is left. */
+.area > .panel.shields {
+  flex: none;
+}
+
 .shields .shieldctl {
   display: grid;
-  grid-template-columns: 170px 1fr;
+  grid-template-columns: 180px 1fr;
   gap: 12px;
   align-items: center;
-  margin-top: 6px;
 }
 
 .shields .quadrant {
   display: grid;
-  grid-template-columns: repeat(3, 54px);
-  grid-template-rows: repeat(3, 42px);
+  grid-template-columns: repeat(3, 58px);
+  grid-template-rows: repeat(3, 30px);
   gap: 3px;
   justify-content: center;
 }
@@ -29,13 +33,16 @@
 }
 
 .shields .arc .nm {
-  font-size: 9px;
-  letter-spacing: 0.1em;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
   color: #5d9aa8;
 }
 
 .shields .arc .pct {
   font-size: 13px;
+  line-height: 1;
 }
 
 .shields .arc-bow {
@@ -84,14 +91,15 @@
   box-shadow: 0 0 10px rgba(79, 227, 255, 0.45);
 }
 
+/* Compact buttons: the right column's spare height goes to the weapons panel. */
 .shields .actions {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .shields .arc-status {
-  padding: 5px 8px;
+  padding: 3px 8px;
   font-size: 11px;
   letter-spacing: 0.12em;
   text-align: center;
@@ -111,24 +119,10 @@
 }
 
 .shields .btn {
-  padding: 5px 8px;
-  font: inherit;
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text);
-  background: linear-gradient(180deg, #1a2129, #0e1318);
-  border: 1px solid var(--edge);
-  border-radius: 3px;
-  cursor: pointer;
+  padding-block: 3px;
 }
 
 .shields .btn.overload {
   color: var(--amber);
   border-color: var(--amber-dim);
-}
-
-.shields .btn:disabled {
-  opacity: 0.45;
-  cursor: default;
 }

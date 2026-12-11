@@ -29,3 +29,31 @@ export const campaignTuning = {
     hard: { repair: 0.4, restock: 0.4, crew: 0.4 },
   } satisfies Record<Difficulty, { repair: number; restock: number; crew: number }>,
 };
+
+/** Engagement score: what each part of the fight is worth. Starting values; expect to tune. */
+export const scoreTuning = {
+  /** Points for keeping all the hull the ship entered with; scales with the share kept. */
+  hull: 1000,
+  /** Points for winning; a defeat gets none. */
+  victory: 500,
+  /**
+   * Points per enemy craft destroyed and per munition shot down. Kept small: counts grow with
+   * the engagement and the difficulty, and must not drown out how well the ship came through.
+   */
+  kill: 10,
+  intercept: 5,
+  /** Speed bonus: `timeBonus` less `timePenaltyPerSecond` per second taken, never below 0. */
+  timeBonus: 600,
+  timePenaltyPerSecond: 2,
+  /** Points lost per PD round and per rail slug fired. */
+  pdRound: 0.05,
+  slug: 0.5,
+  /** The score before this multiplier is the one rated: harder difficulties score more. */
+  multiplier: { easy: 1, normal: 1.5, hard: 2 } satisfies Record<Difficulty, number>,
+  /** Lowest unmultiplied score for each rating, best first. Only a victory is rated. */
+  ratings: [
+    { rating: "gold", min: 1750 },
+    { rating: "silver", min: 1400 },
+    { rating: "bronze", min: 1000 },
+  ] as const,
+};

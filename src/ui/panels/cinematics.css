@@ -1,7 +1,7 @@
 /* Cinematics strip: a fixed-height row under the helm. */
 .area > .panel.cinematics {
   flex: none;
-  padding: 8px 14px;
+  padding: 5px 14px;
 }
 
 .cinematics .cine {
@@ -16,8 +16,8 @@
 
 .cinematics .cine-option {
   font: inherit;
-  font-size: 10px;
-  letter-spacing: 0.14em;
+  font-size: 11px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--dim);
   background: #0a0e12;

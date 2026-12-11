@@ -165,10 +165,14 @@ export function engagementScenario(
   };
 }
 
-/** Where the campaign stands: the next engagement (0-based) and the ship's condition for it. */
+/**
+ * Where the campaign stands: the next engagement (0-based), the ship's condition for it, and
+ * the running score (the sum of the won engagements' scores).
+ */
 export interface CampaignProgress {
   next: number;
   condition: ShipCondition;
+  score: number;
 }
 
 export type ProgressStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -180,7 +184,7 @@ export interface CampaignStore {
 }
 
 /** The save format this build writes. Bump it and add a migration when the format changes. */
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;
 export const CAMPAIGN_STORAGE_KEY = "starFortress.campaign";
 
 type SaveData = Record<string, unknown>;
@@ -188,9 +192,12 @@ type SaveData = Record<string, unknown>;
 /**
  * Save migrations: `migrations[n]` turns a version-n save into version n + 1. A save is
  * migrated step by step up to the current version, then validated, so old campaigns keep
- * loading. Version 1 is the only version so far: there are none yet.
+ * loading.
  */
-export const saveMigrations: Readonly<Record<number, (save: SaveData) => SaveData>> = {};
+export const saveMigrations: Readonly<Record<number, (save: SaveData) => SaveData>> = {
+  // Version 2 adds the campaign's running score; earlier campaigns start it at 0.
+  1: (save) => ({ ...save, score: 0 }),
+};
 
 const isRecord = (value: unknown): value is SaveData =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -290,11 +297,12 @@ export function parseCampaignSave(
   }
   const { next } = save;
   if (typeof next !== "number" || !Number.isInteger(next) || next < 0) return null;
-  return { next, condition: validCondition(save.condition) };
+  return { next, condition: validCondition(save.condition), score: finite(save.score, 0) };
 }
 
 /**
- * Campaign progress in local storage (format version 1: `{ version, next, condition }`).
+ * Campaign progress in local storage (format version 2: `{ version, next, condition, score }`;
+ * version 1 had no `score`).
  * Older versions are migrated and partial saves completed (`parseCampaignSave`); saves that
  * are missing, corrupt or from a newer build load as null (start afresh).
  */

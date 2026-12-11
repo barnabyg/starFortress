@@ -18,7 +18,7 @@ const needle = (deg: number, length: number): { x2: string; y2: string } => {
  */
 export const helmPanel: PanelDefinition = {
   id: "helm",
-  area: "helm",
+  area: "right",
   create(ctx) {
     const order = (heading: number): void => {
       ctx.submit({ type: "setHeading", heading: normaliseDegrees(Math.round(heading)) });

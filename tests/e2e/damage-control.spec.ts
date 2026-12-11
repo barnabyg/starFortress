@@ -59,6 +59,13 @@ test("venting is refused until the drive is taken off line, then puts the fire o
 test("evacuating a compartment first saves its crew from venting", async ({ page }) => {
   const engineering = page.getByTestId("compartment-engineering");
   await engineering.click();
+  // Evacuate is one of the room's push buttons, not a bare browser button.
+  const look = (testId: string) =>
+    page.getByTestId(testId).evaluate((el) => {
+      const s = getComputedStyle(el);
+      return [s.backgroundImage, s.borderColor, s.fontFamily, s.textTransform].join(" | ");
+    });
+  expect(await look("dc-evacuate")).toBe(await look("drive-offline"));
   await page.getByTestId("dc-evacuate").click();
   await expect(page.getByTestId("dc-evacuate")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("dc-selected")).toContainText(/ 0 crew inside · \d+ out/, {

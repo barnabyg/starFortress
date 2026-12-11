@@ -67,6 +67,7 @@ describe("rail batteries", () => {
     expect(fired.length).toBeGreaterThan(0);
     const spent = fired.reduce((sum, e) => sum + e.slugs, 0);
     expect(battery(engagement.snapshot(), "railFore").slugs).toBe(slugs - spent);
+    expect(engagement.snapshot().stats.slugsFired).toBe(spent);
     // The kill frees the battery.
     expect(battery(engagement.snapshot(), "railFore").targetId).toBeNull();
   });
