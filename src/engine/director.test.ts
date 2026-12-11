@@ -299,3 +299,35 @@ describe("threat director combination rules", () => {
     expect(wavesOf(scenario, 9)).toEqual(wavesOf(scenario, 9));
   });
 });
+
+describe("threat director: jammer then a missile salvo", () => {
+  const scenario = director({
+    budget: 60,
+    roster: [{ enemy: "hornet" }],
+    combinations: ["jammerSalvo"],
+    pacing: [
+      { duration: 20, share: 0.3, waves: 1 },
+      { duration: 20, share: 0.7, waves: 1 },
+    ],
+  });
+
+  it("sends a jammer already jamming us with a missile salvo, together", () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const engagement = createEngagement(scenario, seed, { systems: [threatDirector, threats] });
+      engagement.advance(200);
+      const events = engagement.drainEvents();
+      expect(events.filter((e) => e.type === "combinationSent").map((e) => e.rule)).toEqual([
+        "jammerSalvo",
+      ]);
+      const waves = events.filter((e): e is WaveArrived => e.type === "waveArrived");
+      const jammer = waves.find((w) => w.enemy === "jammer");
+      const salvo = waves.find((w) => w.enemy === "missile");
+      expect(jammer).toBeDefined();
+      expect(salvo).toBeDefined();
+      if (!jammer || !salvo) return;
+      expect(salvo.time).toBe(jammer.time);
+      expect(jammer.range).toBeLessThan(enemyTypes.jammer.jamming.range);
+      expect(spend(waves)).toBeLessThanOrEqual(60);
+    }
+  });
+});

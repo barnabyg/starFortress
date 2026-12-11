@@ -38,6 +38,19 @@ export const combinationRules = {
       { enemy: "missile", count: 8, bearingOffset: 180 },
     ],
   },
+  /**
+   * A jammer, then a missile salvo: the jammer arrives already inside its jamming range, so PD
+   * is thrown off and the plot fills with phantoms just as the salvo comes in beside it.
+   */
+  jammerSalvo: {
+    name: "Jammer and salvo",
+    cost: 18,
+    earliestPhase: 1,
+    parts: [
+      { enemy: "jammer", count: 1, bearingOffset: 0, range: 27_000 },
+      { enemy: "missile", count: 8, bearingOffset: 20 },
+    ],
+  },
 } as const satisfies Record<string, CombinationRule>;
 
 export type CombinationRuleId = keyof typeof combinationRules;
