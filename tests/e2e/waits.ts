@@ -1,11 +1,13 @@
 import { expect, type Page } from "@playwright/test";
 
-/** Engagement clock "mm:ss" in seconds. */
+/**
+ * Engagement clock in seconds of simulation time. Read from the clock's `data-seconds`, not
+ * its whole-second "mm:ss" text, so sub-second waits (e.g. in slow motion) stay precise.
+ */
 export async function clock(page: Page): Promise<number> {
-  const text = (await page.getByTestId("engagement-clock").textContent()) ?? "";
-  const match = /(\d+):(\d+(?:\.\d+)?)/.exec(text);
-  if (!match) throw new Error(`Unreadable clock "${text}"`);
-  return Number(match[1]) * 60 + Number(match[2]);
+  const value = await page.getByTestId("engagement-clock").getAttribute("data-seconds");
+  if (value === null) throw new Error("Engagement clock has no time yet");
+  return Number(value);
 }
 
 /** Wait until the engagement clock reaches `seconds` (simulation time). */

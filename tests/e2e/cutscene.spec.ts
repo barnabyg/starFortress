@@ -35,7 +35,9 @@ test("a close PD intercept plays full-screen in slow motion, and a key press ski
 test("on 'feed only' the intercept plays in the camera feed and the setting is remembered", async ({
   page,
 }) => {
-  await page.goto("/?scenario=e2e-close-intercept&seed=1");
+  // The missile launches 6 s in: a feed scene lasts only 3 s, so the checks below must start
+  // before it plays, or `toBeHidden` would wait the whole scene out.
+  await page.goto("/?scenario=e2e-feed-intercept&seed=1");
   await startCampaign(page);
   await page.getByRole("button", { name: "Cinematics Feed only" }).click();
 
