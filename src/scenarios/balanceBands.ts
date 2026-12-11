@@ -67,7 +67,9 @@ export const freshBands: Readonly<Record<PlayerName, Bands>> = {
   competent: {
     easy: [won(0.6), won(0.6), won(0.6), won(0.6), won(0.6)],
     normal: [won(0.3, 0.8), won(0.3, 0.8), won(0.3, 0.8), won(0.3, 0.8), won(0.3, 0.8)],
-    hard: [won(0.1, 0.5), below(0.4), won(0.2, 0.6), lost, lost],
+    // Hard may beat the competent player on engagements 4 and 5, but needn't: if it wins, it
+    // wins badly.
+    hard: [won(0.1, 0.5), below(0.4), won(0.2, 0.6), below(0.5), below(0.5)],
   },
 };
 

@@ -58,11 +58,16 @@ export const campaign: readonly CampaignEngagement[] = [
       waves: [],
       director: {
         budget: 51,
+        // Salvos small enough that Hard's larger ones don't saturate PD outright.
         roster: [
-          { enemy: "missile", perWave: 12, weight: 3 },
-          { enemy: "hornet", perWave: 10 },
+          { enemy: "missile", perWave: 10, weight: 3 },
+          { enemy: "hornet", perWave: 12 },
         ],
-        setPieces: [{ id: "e2-frigates", enemy: "frigate", count: 2, time: 15 }],
+        // One frigate per set piece, so Hard's escort scaling can't round two frigates up to three.
+        setPieces: [
+          { id: "e2-frigate-a", enemy: "frigate", count: 1, time: 15 },
+          { id: "e2-frigate-b", enemy: "frigate", count: 1, time: 15 },
+        ],
         pacing: [phase(30, 0.35), breather(15), phase(25, 0.37), phase(25, 0.28)],
       },
     },
