@@ -1,0 +1,57 @@
+import type { DeepReadonly, Outcome } from "../engine/index.ts";
+import { scoreTuning, type Difficulty } from "./tuning.ts";
+
+export type Rating = (typeof scoreTuning.ratings)[number]["rating"];
+
+/** One contribution to an engagement's score. */
+export interface ScorePart {
+  id: "hull" | "result" | "kills" | "intercepts" | "time" | "ammo" | "difficulty";
+  points: number;
+}
+
+export interface EngagementScore {
+  total: number;
+  /** The difficulty's multiplier. */
+  multiplier: number;
+  /** Null for a defeat, or a victory below the lowest rating. */
+  rating: Rating | null;
+  /** In display order; their points add up to `total`. */
+  parts: ScorePart[];
+}
+
+/**
+ * An engagement's score from its outcome and the difficulty: hull kept, victory, kills,
+ * missiles stopped and speed score; ammunition used costs. The sum is rated, then multiplied
+ * by the difficulty's multiplier (shown as its own part).
+ */
+export function scoreEngagement(
+  outcome: DeepReadonly<Outcome>,
+  difficulty: Difficulty,
+): EngagementScore {
+  const t = scoreTuning;
+  const { stats } = outcome;
+  const won = outcome.result === "won";
+  const raw: ScorePart[] = [
+    { id: "hull", points: t.hull * outcome.hullKept },
+    { id: "result", points: won ? t.victory : 0 },
+    { id: "kills", points: t.kill * stats.kills },
+    { id: "intercepts", points: t.intercept * stats.intercepts },
+    {
+      id: "time",
+      points: Math.max(0, t.timeBonus - t.timePenaltyPerSecond * outcome.time),
+    },
+    {
+      id: "ammo",
+      points: -(t.pdRound * stats.pdRoundsFired + t.slug * stats.slugsFired),
+    },
+  ];
+  // Whole points (and never -0) per part, so the parts add up exactly.
+  const parts = raw.map((part) => ({ ...part, points: Math.round(part.points) || 0 }));
+  const base = parts.reduce((sum, part) => sum + part.points, 0);
+  const multiplier = t.multiplier[difficulty];
+  const total = Math.round(base * multiplier);
+  // The multiplier's share, so the parts add up to the total.
+  parts.push({ id: "difficulty", points: total - base });
+  const rating = won ? (t.ratings.find((r) => base >= r.min)?.rating ?? null) : null;
+  return { total, multiplier, rating, parts };
+}

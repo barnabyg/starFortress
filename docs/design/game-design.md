@@ -36,6 +36,7 @@ The game runs in real time. An optional **tactical pause** exists on the easiest
 
 - **Engagement:** one battle, 3–12 minutes. Ends when all threats are destroyed or withdrawn, when the FTL drive finishes spooling and you jump out, or when the ship is lost.
 - **Campaign:** a sequence of engagements with escalating *threat budgets* (§7). Between engagements: a short repair/refit screen (repair what you can, restock ammunition, replace crew partially). Meta-progression (ship upgrades) is out of scope for the first playable version.
+- **Score:** each engagement's end screen shows a score built from hull kept, the result, kills, missiles stopped, speed and ammunition used (a cost), multiplied by difficulty, with a bronze / silver / gold rating of the fight before the multiplier. The campaign keeps a running total of its won engagements and shows it on its final screen.
 - **Loss conditions:** hull integrity reaches zero; reactor containment breach; magazine detonation; crew effectiveness falls to zero (life support failure).
 
 ## 5. Ship systems
