@@ -227,6 +227,46 @@ describe("difficulty", () => {
     expect(firstWave("hard")).toBe("waveArrived");
   });
 
+  it("holds the next wave on normal while the heat sink is full and systems are throttled", () => {
+    // One wave, due after the sink has had time to fill.
+    const directed: Scenario = {
+      id: "overheated",
+      name: "Overheated",
+      waves: [],
+      director: {
+        budget: 10,
+        roster: [{ enemy: "hornet" }],
+        setPieces: [],
+        pacing: [
+          { duration: 50, share: 0, waves: 0 },
+          { duration: 10, share: 1, waves: 1 },
+        ],
+      },
+    };
+    const firstWave = (overheat: boolean) => {
+      const scenario = engagementScenario(directed, freshCondition(), "normal");
+      const engagement = createEngagement(
+        overheat ? { ...scenario, reactorMode: "overdrive" } : scenario,
+        1,
+      );
+      if (overheat) {
+        // Overdrive, a heavy bus and retracted radiators fill the sink in under 45 s.
+        engagement.submit({ type: "setBusAllocation", system: "pd", power: 30 });
+        engagement.submit({ type: "setBusAllocation", system: "rail", power: 30 });
+      }
+      engagement.advance(60);
+      expect(engagement.snapshot().heat.throttled).toBe(overheat);
+      return engagement
+        .drainEvents()
+        .find((e) => e.type === "waveHeld" || e.type === "waveArrived");
+    };
+    expect(firstWave(false)?.type).toBe("waveArrived");
+    const held = firstWave(true);
+    expect(held?.type).toBe("waveHeld");
+    expect(held?.type === "waveHeld" && held.heatThrottled).toBe(true);
+    expect(held?.type === "waveHeld" && held.fires).toBeLessThan(3);
+  });
+
   it("does not hold a wave on easy for damage carried in from earlier engagements", () => {
     const directed: Scenario = {
       id: "carried",
