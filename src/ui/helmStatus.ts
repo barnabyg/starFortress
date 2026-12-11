@@ -3,6 +3,7 @@ import {
   normaliseDegrees,
   type DeepReadonly,
   type DriveStatus,
+  type FtlState,
   type HelmState,
   type LanceState,
   type LanceStatus,
@@ -39,6 +40,24 @@ export const driveStatus: Record<DriveStatus, { text: string; tone: Tone }> = {
   unpowered: { text: "DRIVE UNPOWERED", tone: "off" },
   damaged: { text: "DRIVE DAMAGED", tone: "off" },
 };
+
+/** The FTL spool as the helm shows it: `FTL SPOOLING 42% · 52s`, and its progress, 0 to 1. */
+export function ftlReadout(ftl: DeepReadonly<FtlState>): { text: string; fraction: number } {
+  const fraction = Math.min(1, ftl.progress / ftl.spoolTime);
+  switch (ftl.status) {
+    case "idle":
+      return { text: "FTL READY", fraction: 0 };
+    case "jumped":
+      return { text: "FTL JUMPED", fraction: 1 };
+    case "spooling": {
+      const left = Math.ceil(ftl.spoolTime - ftl.progress);
+      return {
+        text: `FTL SPOOLING ${String(Math.floor(fraction * 100))}% · ${String(left)}s`,
+        fraction,
+      };
+    }
+  }
+}
 
 const lanceStatus: Record<LanceStatus, { text: string; tone: Tone }> = {
   unassigned: { text: "HOLD", tone: "warn" },

@@ -11,6 +11,7 @@ import {
   railTuning,
   range,
   type ContactView,
+  type Outcome,
   type PlayerCommand,
   type Scenario,
   type Snapshot,
@@ -61,7 +62,7 @@ export interface BalanceResult {
   /** Campaign engagement, numbered from 1. */
   engagement: number;
   /** Null if the engagement was still running at the time limit. */
-  result: "won" | "lost" | null;
+  result: Outcome["result"] | null;
   /** Hull integrity at the end, as a fraction of its maximum. */
   hull: number;
   /** Simulated seconds the engagement lasted. */
@@ -100,7 +101,8 @@ export function runFresh(
 
 /**
  * Play the whole campaign in order from a fresh ship, carrying its condition through each
- * refit, until the first engagement that is not won. Returns every engagement played.
+ * refit, until the first engagement that is lost or unfinished (a withdrawal moves on, as in the
+ * game). Returns every engagement played.
  */
 export function runCampaign(
   difficulty: Difficulty,
@@ -112,7 +114,8 @@ export function runCampaign(
   for (let engagement = 1; engagement <= campaign.length; engagement++) {
     const played = playEngagement(engagement, condition, difficulty, seed, makePlayer());
     results.push(played.summary);
-    if (played.summary.result !== "won") break;
+    const result = played.summary.result;
+    if (result !== "won" && result !== "withdrawn") break;
     condition = refit(conditionOf(played.snapshot), difficulty).condition;
   }
   return results;

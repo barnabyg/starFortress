@@ -168,7 +168,7 @@
 .power-panel .bus {
   flex: 1 1 0;
   display: grid;
-  grid-template-columns: repeat(11, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr);
   padding: 6px 2px 4px;
   min-height: 0;
