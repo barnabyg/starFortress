@@ -41,6 +41,13 @@ export const scoreTuning = {
   /** Points for withdrawing by FTL jump: well below a victory. A withdrawal gets no speed bonus. */
   withdrawal: 150,
   /**
+   * Fighting on is the reward for the risk: a victory's score before the multiplier never falls
+   * below `victoryFloor`, and a withdrawal's never rises above `withdrawalCap`. Keep the cap
+   * below the floor, so every withdrawal scores below every victory on the same difficulty.
+   */
+  victoryFloor: 500,
+  withdrawalCap: 400,
+  /**
    * Points per enemy craft destroyed and per munition shot down. Kept small: counts grow with
    * the engagement and the difficulty, and must not drown out how well the ship came through.
    */

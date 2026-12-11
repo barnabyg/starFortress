@@ -127,4 +127,24 @@ describe("engagement score", () => {
     expect(score.total).toBeLessThan(victory.total);
     expect(score.rating).toBeNull();
   });
+
+  it("scores the best possible withdrawal below the worst possible victory, on every difficulty", () => {
+    // Best case: full hull, out at once, many kills and missiles stopped, no ammunition spent.
+    const best: Outcome = {
+      ...won(1, 0, { kills: 200, intercepts: 200 }),
+      result: "withdrawn",
+    };
+    // Worst case: a sliver of hull after a long fight, every magazine emptied, nothing killed.
+    const worst = won(0.001, 3_600, { pdRoundsFired: 4_000, slugsFired: 800 });
+    for (const difficulty of ["easy", "normal", "hard"] as const) {
+      const withdrawal = summariseOutcome(best, difficulty).score;
+      const victory = summariseOutcome(worst, difficulty).score;
+      expect(withdrawal.total, difficulty).toBeLessThan(victory.total);
+      // The limits show as their own lines, and the lines still add up.
+      for (const score of [withdrawal, victory]) {
+        expect(score.lines.some((l) => l.id === "limit")).toBe(true);
+        expect(score.lines.reduce((sum, l) => sum + l.points, 0)).toBe(score.total);
+      }
+    }
+  });
 });

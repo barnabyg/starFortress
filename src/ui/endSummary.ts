@@ -46,6 +46,10 @@ export function summariseOutcome(
       label: "Ammunition used",
       value: `${String(Math.round(stats.pdRoundsFired))} rounds · ${String(stats.slugsFired)} slugs`,
     },
+    limit: {
+      label: outcome.result === "withdrawn" ? "Withdrawal cap" : "Victory minimum",
+      value: "",
+    },
     difficulty: {
       label: `${difficultyLabels[difficulty]} difficulty`,
       value: `×${String(score.multiplier)}`,
