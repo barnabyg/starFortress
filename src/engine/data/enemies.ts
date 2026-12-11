@@ -61,6 +61,23 @@ export interface MainGun {
   range: number;
 }
 
+/**
+ * How an enemy manoeuvres. Every type closes on the ship to its `standoffRange`; the
+ * behaviour adds what it does once it is engaging (inside its attack range) or hit.
+ * - `approachAndHold`: closes and holds still (missiles, battleships).
+ * - `orbit`: circles the ship at `speed` m/s while engaging (drones), so PD on every quadrant
+ *   gets work.
+ * - `flankWeakestArc`: while engaging, swings round the ship at `turnRate` degrees per second
+ *   towards the centre of the ship's weakest shield arc (cruisers).
+ * - `fallBackWhenHit`: when hit, backs off `distance` metres (but no further than that past its
+ *   standoff range), then closes again to its standoff range (frigates).
+ */
+export type MovementBehaviour =
+  | { kind: "approachAndHold" }
+  | { kind: "orbit"; speed: number }
+  | { kind: "flankWeakestArc"; turnRate: number }
+  | { kind: "fallBackWhenHit"; distance: number };
+
 /** Enemy types as data. Add a type by adding an entry; tune numbers here, not in rules. */
 export interface EnemyType {
   name: string;
@@ -87,6 +104,7 @@ export interface EnemyType {
   speed: number;
   /** The range at which it stops closing, metres. 0 flies into the hull. */
   standoffRange: number;
+  movement: MovementBehaviour;
   /** Default half-width of a wave's spawn fan, degrees. */
   spawnSpread: number;
   /** Fractional jitter on a wave's spawn range (0.1 = ±10 %). */
@@ -103,9 +121,10 @@ export const enemyTypes = {
     category: "craft",
     hull: 2,
     // Outranges PD a little, so every drone gets a shot or two in before PD can reach it.
-    attack: { kind: "gun", damage: 2, interval: 2, range: 3_000 },
+    attack: { kind: "gun", damage: 1.85, interval: 2, range: 3_000 },
     speed: 300,
     standoffRange: 2_000,
+    movement: { kind: "orbit", speed: 250 },
     spawnSpread: 6,
     rangeJitter: 0.05,
   },
@@ -120,6 +139,7 @@ export const enemyTypes = {
     attack: { kind: "impact", damage: 4 },
     speed: 1_500,
     standoffRange: 0,
+    movement: { kind: "approachAndHold" },
     spawnSpread: 3,
     rangeJitter: 0.03,
   },
@@ -134,6 +154,7 @@ export const enemyTypes = {
     attack: { kind: "salvo", munition: "missile", count: 4, interval: 20, range: 30_000 },
     speed: 150,
     standoffRange: 18_000,
+    movement: { kind: "fallBackWhenHit", distance: 3_000 },
     spawnSpread: 10,
     rangeJitter: 0.05,
   },
@@ -155,6 +176,7 @@ export const enemyTypes = {
     },
     speed: 120,
     standoffRange: 15_000,
+    movement: { kind: "flankWeakestArc", turnRate: 1 },
     spawnSpread: 8,
     rangeJitter: 0.05,
   },
@@ -173,6 +195,7 @@ export const enemyTypes = {
     arrival: "jump",
     speed: 60,
     standoffRange: 20_000,
+    movement: { kind: "approachAndHold" },
     spawnSpread: 4,
     rangeJitter: 0.03,
   },

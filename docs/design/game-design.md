@@ -165,6 +165,8 @@ One adversary faction (name TBD) with a consistent design language: dark, angula
 | Heavy | **Battleship** | jump flash, huge return | Heavy kinetics + telegraphed main-gun charge | Present strongest arc, evade, or lance first |
 | Boss | **Dreadnought** | — | All of the above | Campaign finale |
 
+Every enemy type has a **movement behaviour** in its data, and movement rules use the behaviour, never the enemy kind. Each closes to its standoff range; then drones **orbit** the ship (so every PD quadrant gets work), cruisers **flank** slowly towards the weakest shield arc, frigates **fall back** a set distance when hit and close again, and missiles and battleships **approach and hold**. The plot draws a threat vector ahead of every moving contact.
+
 ## 7. Escalation and the threat director
 
 - Each engagement has a **threat budget**. Each enemy type has a cost. The director spends the budget across **waves** whose timing overlaps.

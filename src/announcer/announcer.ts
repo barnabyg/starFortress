@@ -47,6 +47,12 @@ export interface Announcement {
   readonly issuedAt: number;
   /** Simulation seconds after which the line is no longer worth saying. */
   readonly expiresAt: number;
+  /**
+   * The player's order this line confirms (e.g. `sensorMode`), or null. A confirmation never
+   * expires and is said before other lines of its priority: the player must always hear their
+   * order acknowledged. A newer confirmation of the same order replaces one still waiting.
+   */
+  readonly confirms: string | null;
 }
 
 /** An announcement before the announcer stamps id, text and times. */
@@ -55,6 +61,8 @@ export interface LineDraft {
   fragments: readonly FragmentId[];
   priority: Priority;
   subjectIds?: string[];
+  /** Set for a line acknowledging a player's order; see `Announcement.confirms`. */
+  confirms?: string;
 }
 
 /** Ready-made Damage Control lines for compartment events. */
@@ -229,6 +237,7 @@ const rules: Rules = {
         speaker: "tactical",
         fragments: [`sensors.${last.mode}`, "address.captain"],
         priority: "routine",
+        confirms: "sensorMode",
       },
     ];
   },
@@ -325,7 +334,11 @@ export function createAnnouncer(): Announcer {
       urgency: draft.priority === "routine" ? "calm" : "urgent",
       subjectIds: draft.subjectIds ?? [],
       issuedAt: now,
-      expiresAt: now + announcerTuning.lifetime[draft.priority],
+      expiresAt:
+        draft.confirms === undefined
+          ? now + announcerTuning.lifetime[draft.priority]
+          : Number.POSITIVE_INFINITY,
+      confirms: draft.confirms ?? null,
     };
   };
 
