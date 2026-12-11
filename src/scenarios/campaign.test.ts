@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createEngagement, enemyTypes, type DomainEvent } from "../engine/index.ts";
 import { threatDirector } from "../engine/systems/director.ts";
 import { threats } from "../engine/systems/threats.ts";
-import { engagementScenario, freshCondition } from "../game/campaign.ts";
+import { difficulties, engagementScenario, freshCondition } from "../game/campaign.ts";
 import { passivePlayer, competentPlayer, runFresh, runScripted } from "./balance.ts";
 import { BALANCE_SEEDS } from "./balanceBands.ts";
 import { campaign } from "./campaign.ts";
@@ -87,6 +87,23 @@ describe("campaign data", () => {
       run.advance(600);
       const sent = run.drainEvents().filter((e) => e.type === "combinationSent");
       expect(sent.map((e) => e.rule)).toEqual(["cruiserCrossfire"]);
+    },
+  );
+
+  it.each(BALANCE_SEEDS)(
+    "sends a jammer with a missile salvo in engagement 4 on Normal and Hard (seed %i)",
+    (seed) => {
+      // Easy's smaller paced budget can't pay for the combination.
+      for (const difficulty of difficulties.filter((d) => d !== "easy")) {
+        const scenario = engagementScenario(engagement(4).scenario, freshCondition(), difficulty);
+        const run = createEngagement(scenario, seed, { systems: [threatDirector, threats] });
+        run.advance(600);
+        const sent = run.drainEvents().filter((e) => e.type === "combinationSent");
+        expect(
+          sent.map((e) => e.rule),
+          difficulty,
+        ).toEqual(["jammerSalvo"]);
+      }
     },
   );
 

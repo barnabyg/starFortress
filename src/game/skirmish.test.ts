@@ -56,11 +56,21 @@ describe("skirmish rounds", () => {
       ...(late?.setPieces.map((piece) => piece.enemy) ?? []),
     ]);
     expect([...sent].sort()).toEqual(
-      ["battleship", "cruiser", "destroyer", "frigate", "hornet", "missile", "torpedo"].sort(),
+      [
+        "battleship",
+        "cruiser",
+        "destroyer",
+        "frigate",
+        "hornet",
+        "jammer",
+        "missile",
+        "torpedo",
+      ].sort(),
     );
     expect(late?.setPieces.map((piece) => piece.enemy)).toEqual(["battleship"]);
     expect(skirmishRound(1).director?.setPieces).toEqual([]);
     expect(late?.combinations).toContain("cruiserCrossfire");
+    expect(late?.combinations).toContain("jammerSalvo");
   });
 });
 

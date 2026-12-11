@@ -99,6 +99,32 @@ describe("announcer", () => {
     ]);
   });
 
+  it("has Tactical announce jamming, its end, and phantoms seen through", () => {
+    const announcer = createAnnouncer();
+    const say = (event: DomainEvent) => announcer.announce([event], snapshot({}));
+    const port = { x: -20_000, y: 0 };
+
+    expect(
+      say({ type: "jammingStarted", time: 10, jammerId: "j1", bearing: 270, position: port }),
+    ).toMatchObject([
+      { speaker: "tactical", text: "Jamming to port, Captain.", priority: "urgent" },
+    ]);
+    expect(
+      announcer.announce(
+        [
+          { type: "phantomExposed", time: 12, contactId: "phantom-1", position: port },
+          { type: "phantomExposed", time: 12, contactId: "phantom-2", position: port },
+        ],
+        snapshot({}),
+      ),
+    ).toMatchObject([
+      { speaker: "tactical", text: "False contacts to port, Captain.", priority: "routine" },
+    ]);
+    expect(say({ type: "jammingStopped", time: 20 })).toMatchObject([
+      { speaker: "tactical", text: "Jamming has stopped, Captain.", priority: "routine" },
+    ]);
+  });
+
   it("reports a contact sensors can't yet identify as unknown, with its signature size", () => {
     const cruiser = contact("c1", "cruiser", 45);
     const [line] = createAnnouncer().announce(

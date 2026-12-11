@@ -42,3 +42,18 @@ test("the sensor mode control and the S key switch sensors active and back, and 
   await expect(control).toHaveAttribute("aria-pressed", "false");
   await expect(transcript).toContainText("Sensors back to passive, Captain.");
 });
+
+test("a jammer is called, has its own label, and its phantoms are marked false", async ({
+  page,
+}) => {
+  await page.goto("/?scenario=e2e-jammer&seed=1");
+  await startCampaign(page);
+
+  const plot = page.getByTestId("tactical-plot");
+  await expect(page.getByTestId("transcript")).toContainText("Jamming to starboard, Captain.");
+  await expect(plot.getByTestId("wave-label").filter({ hasText: /^JAMMER ×1/ })).toHaveCount(1, {
+    timeout: 30_000,
+  });
+  await expect(plot.getByTestId("false-glyph").first()).toBeVisible({ timeout: 30_000 });
+  await expect(plot.getByTestId("wave-label").filter({ hasText: /^FALSE ×/ })).not.toHaveCount(0);
+});

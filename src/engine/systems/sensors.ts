@@ -118,6 +118,8 @@ export const sensors: System = {
       clamp(delivered / sensorTuning.fullPower, 0, sensorTuning.maxBoost) * (1 - state.damage);
     state.detectionRange = detectionRange(state.effectiveness, "medium", state.mode);
 
+    // Jamming slows identification (read defensively: narrow test engagements may lack it).
+    const jammedIdentify = (world as Partial<WorldState>).jamming?.identifyFactor ?? 1;
     const ship = world.ship.position;
     const live: Record<string, number> = {};
     for (const contact of world.contacts) {
@@ -145,7 +147,8 @@ export const sensors: System = {
         (Math.max(sensorTuning.identifyFloor, state.effectiveness) *
           sensorTuning.sizeSignature[size] *
           closeness *
-          mode.identify) /
+          mode.identify *
+          jammedIdentify) /
         sensorTuning.identifyTime;
       const progress = Math.min(1, before + rate * dt);
       live[contact.id] = progress;

@@ -11,6 +11,7 @@ describe("enemy threat tiers (design doc §6)", () => {
       frigate: "light",
       destroyer: "light",
       cruiser: "medium",
+      jammer: "medium",
       battleship: "heavy",
     });
   });
@@ -20,11 +21,15 @@ describe("enemy threat tiers (design doc §6)", () => {
   });
 
   it("counts medium tier and up as major warships (cruisers included)", () => {
-    expect(Object.keys(enemyTypes).filter(isMajorWarship)).toEqual(["cruiser", "battleship"]);
+    expect(Object.keys(enemyTypes).filter(isMajorWarship)).toEqual([
+      "cruiser",
+      "jammer",
+      "battleship",
+    ]);
   });
 
   it("treats kinds it does not know as neither", () => {
-    expect(isCapitalShip("jammer")).toBe(false);
-    expect(isMajorWarship("jammer")).toBe(false);
+    expect(isCapitalShip("corvette")).toBe(false);
+    expect(isMajorWarship("corvette")).toBe(false);
   });
 });

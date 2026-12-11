@@ -194,3 +194,28 @@
 .tactical-plot .sensors-active .sensor-ring {
   stroke: rgba(255, 180, 60, 0.45);
 }
+
+/* A jamming phantom that sensors have seen through: dim and struck out until it is removed. */
+.tactical-plot .contact-false .false-ring,
+.tactical-plot .contact-false .false-cross {
+  fill: none;
+  stroke: var(--cyan-dim);
+  stroke-width: 3;
+}
+
+.tactical-plot .contact-false .false-ring {
+  stroke-dasharray: 6 6;
+}
+
+.tactical-plot .contact-false .glyph {
+  filter: none;
+}
+
+.tactical-plot .wave-label.false {
+  fill: var(--cyan-dim);
+}
+
+.tactical-plot .contact-jammer .glyph {
+  fill: var(--red);
+  filter: drop-shadow(0 0 6px var(--red));
+}

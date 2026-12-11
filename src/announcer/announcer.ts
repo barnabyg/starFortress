@@ -306,6 +306,42 @@ const rules: Rules = {
     ];
   },
 
+  /** "Jamming to port, Captain." Where the jammer setting the effects is, once per frame. */
+  jammingStarted(events, { snapshot }) {
+    const last = events.at(-1);
+    if (!last) return [];
+    return [
+      {
+        speaker: "tactical",
+        fragments: ["jamming.detected", relativeSector(snapshot, last.position), "address.captain"],
+        priority: "urgent",
+      },
+    ];
+  },
+
+  /** "Jamming has stopped, Captain." */
+  jammingStopped: (events) =>
+    events.slice(-1).map(() => ({
+      speaker: "tactical",
+      fragments: ["jamming.stopped", "address.captain"],
+      priority: "routine",
+    })),
+
+  /** "False contacts to port, Captain." Phantoms sensors saw through, one line per sector. */
+  phantomExposed(events, { snapshot }) {
+    const located = events.map((e) => ({ e, sector: relativeSector(snapshot, e.position) }));
+    return groupBy(located, ({ sector }) => sector).map((group) => ({
+      speaker: "tactical",
+      fragments: [
+        group.length > 1 ? "jamming.false-contact-many" : "jamming.false-contact",
+        group[0]?.sector ?? "bearing.bow",
+        "address.captain",
+      ],
+      priority: "routine",
+      subjectIds: group.map(({ e }) => e.contactId),
+    }));
+  },
+
   shipDestroyed(events) {
     return groupBy(events, (e) => e.kind).map((group) => ({
       speaker: "tactical",

@@ -131,7 +131,9 @@ const threatRank = (contact: ContactView): number => {
       return 0;
     case "cruiser":
       return 1;
+    // A jammer blinds PD and fills the plot with phantoms: the rails kill it before the drones.
     case "frigate":
+    case "jammer":
       return 2;
     default:
       return 3;
@@ -218,8 +220,8 @@ function captain(style: CaptainStyle): ScriptedPlayer {
     if (missiles) {
       commands.push({ type: "assignWeapon", weapon: "launchers", targetId: missiles.id });
     }
-    // The lance is for warships, not drones.
-    const warships = craft.filter((c) => threatRank(c) < 3);
+    // The lance is for warships, not drones; a jammer is left to the rails.
+    const warships = craft.filter((c) => threatRank(c) < 3 && c.kind !== "jammer");
     const lance = pickTarget(warships, ship, lanceTuning.maxRange, lanceTargetId);
     lanceTargetId = lance?.id ?? null;
     if (lance) {

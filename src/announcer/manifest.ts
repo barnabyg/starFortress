@@ -64,6 +64,8 @@ export const voiceManifest = {
   "subject.destroyer-many": fragment("subject", "enemy destroyers", TAC),
   "subject.cruiser": fragment("subject", "enemy cruiser", TAC),
   "subject.cruiser-many": fragment("subject", "enemy cruisers", TAC),
+  "subject.jammer": fragment("subject", "enemy jammer", TAC),
+  "subject.jammer-many": fragment("subject", "enemy jammers", TAC),
   "subject.battleship": fragment("subject", "enemy battleship", TAC),
   "subject.battleship-many": fragment("subject", "enemy battleships", TAC),
   "subject.contact": fragment("subject", "unknown contact", TAC),
@@ -76,6 +78,12 @@ export const voiceManifest = {
   // Sensor mode switches.
   "sensors.active": fragment("subject", "sensors going active", TAC),
   "sensors.passive": fragment("subject", "sensors back to passive", TAC),
+
+  // Enemy jamming: it starts, it stops, and phantoms that sensors see through.
+  "jamming.detected": fragment("subject", "jamming", TAC),
+  "jamming.stopped": fragment("subject", "jamming has stopped", TAC),
+  "jamming.false-contact": fragment("subject", "false contact", TAC),
+  "jamming.false-contact-many": fragment("subject", "false contacts", TAC),
 
   // Signature size of contacts not yet identified.
   "size.small": fragment("size", "small signature", TAC),

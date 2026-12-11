@@ -96,6 +96,7 @@ export const campaign: readonly CampaignEngagement[] = [
       notes: [
         "Overlapping waves from different bearings: decide what to kill first.",
         "Missile hits start fires. Send DC teams early, or vent if you must.",
+        "A jammer may fill the plot with phantoms and throw PD off: kill it, or go active.",
       ],
     },
     scenario: {
@@ -104,7 +105,7 @@ export const campaign: readonly CampaignEngagement[] = [
       startingFires: { crewDeckA: 0.2 },
       waves: [],
       director: {
-        budget: 79,
+        budget: 76,
         roster: [
           { enemy: "missile", perWave: 11, weight: 3 },
           { enemy: "hornet", perWave: 12 },
@@ -114,8 +115,9 @@ export const campaign: readonly CampaignEngagement[] = [
           { id: "e4-cruiser", enemy: "cruiser", count: 1, time: 20, bearing: 150 },
           { id: "e4-destroyer", enemy: "destroyer", count: 1, time: 110 },
         ],
-        // Build, spike, breathing space, bigger spike.
-        pacing: [phase(15, 0.2), phase(20, 0.25), breather(80), phase(25, 0.55, 2)],
+        // Build, spike, breathing space, bigger spike: a jammer throws PD off as a salvo lands.
+        pacing: [phase(15, 0.2), phase(22, 0.25), breather(82), phase(25, 0.55, 2)],
+        combinations: ["jammerSalvo"],
       },
     },
   },
