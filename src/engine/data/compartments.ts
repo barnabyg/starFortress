@@ -40,6 +40,11 @@ export interface CompartmentSpec {
   /** Enemy hits from these arcs can strike here. */
   exposure: readonly Arc[];
   /**
+   * How likely a hit on an exposed arc strikes here, relative to the arc's other compartments
+   * (default 1): an armoured compartment is struck less often.
+   */
+  hitWeight?: number;
+  /**
    * Holds the launchers' missile stock: a fire here starts a cook-off countdown, and flooding
    * or venting it spoils missiles and takes the launchers offline until it is cleared.
    */
@@ -73,8 +78,9 @@ export const compartments: Readonly<Record<CompartmentId, CompartmentSpec>> = {
     systems: [],
     crew: 10,
     adjacent: ["bridge", "forwardBattery"],
-    // Armoured deep in the hull: no hit strikes it directly, but fire can spread in.
-    exposure: [],
+    // Armoured deep in the hull: only now and then does a hit on the bow get through to it.
+    exposure: ["bow"],
+    hitWeight: 0.2,
     magazine: true,
   },
   pdForward: {

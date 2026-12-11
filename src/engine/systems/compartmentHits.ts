@@ -1,7 +1,7 @@
 import { compartmentIds, compartments, type CompartmentId } from "../data/compartments.ts";
 import type { System } from "../system.ts";
 import { damageControlTuning as t } from "../tuning/damageControl.ts";
-import { heatRisk, ignite, pick } from "./ignition.ts";
+import { heatRisk, ignite, pickWeighted } from "./ignition.ts";
 
 declare module "../combat.ts" {
   interface Hit {
@@ -12,7 +12,7 @@ declare module "../combat.ts" {
 
 /**
  * Hit-resolution stage: each hit that got past the shields strikes a compartment exposed on
- * its arc, damaging the systems there, killing crew and perhaps starting a fire (likelier
+ * its arc (by its hit weight), damaging the systems there, killing crew and perhaps starting a fire (likelier
  * when the heat sink is hot). Ticks after `shields` and before `hull`.
  */
 export const compartmentHits: System = {
@@ -24,9 +24,10 @@ export const compartmentHits: System = {
     const risk = heatRisk(world);
     for (const hit of world.pendingHits) {
       if (hit.damage <= 0) continue;
-      const id = pick(
+      const id = pickWeighted(
         rng,
         compartmentIds.filter((candidate) => compartments[candidate].exposure.includes(hit.arc)),
+        (candidate) => compartments[candidate].hitWeight ?? 1,
       );
       if (!id) continue;
       hit.compartment = id;
