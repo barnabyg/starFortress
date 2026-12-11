@@ -276,7 +276,7 @@ export const enemyTypes = {
       range: 30_000,
       phantomInterval: 3,
       maxPhantoms: 6,
-      pdPenalty: 0.35,
+      pdPenalty: 0.4,
       identifyPenalty: 0.5,
     },
     speed: 140,

@@ -16,6 +16,8 @@
 - **Major warship** — an enemy of medium tier or above (cruisers and capital ships); identifying one is urgent and destroying one is a major event.
 - **Evacuate** — move a compartment's crew out of it, so venting or fire there does not kill them.
 - **Contact** — anything on the tactical plot; may be unidentified, misidentified, or a jamming phantom.
+- **Jammer** — a medium-tier enemy that, while it has the ship in range, puts phantom contacts on the plot, lowers PD effectiveness and slows identification; active sensors reduce all three.
+- **Phantom contact** — a false contact jamming puts on the plot near a real one's bearing. It looks like any unknown contact until sensors see through it; it is then marked **false** and soon removed.
 - **Threat vector** — the line the tactical plot draws ahead of a moving contact along its velocity, showing where it is heading.
 - **Movement behaviour** — how an enemy type manoeuvres, set in its data: approach-and-hold, orbit, flank-to-weakest-arc, fall-back-when-hit or attack run. Movement rules use the behaviour, never the enemy kind.
 - **Attack run** — a movement behaviour (destroyers): a fast run in on one arc ending in a torpedo launch, then a break-off that swings round the ship before the next run.
