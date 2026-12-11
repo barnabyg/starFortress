@@ -33,6 +33,29 @@ function overflowingPanels(page: Page): Promise<string[]> {
 /** Smallest text the control room may show at 1280×720 (CSS pixels). */
 const MIN_FONT_PX = 11;
 
+/**
+ * Smallest rendered height of SVG text (the tactical plot, the DC schematic), CSS pixels. SVG
+ * drawings scale to fit, so their text is judged by the height it is drawn at, not its font size.
+ */
+const MIN_SVG_TEXT_PX = 9;
+
+/** Visible SVG text inside `scope` drawn shorter than `min` CSS pixels. */
+function smallSvgText(page: Page, scope: string, min: number): Promise<string[]> {
+  return page.locator(scope).evaluate((root, least) => {
+    const found: string[] = [];
+    for (const text of root.querySelectorAll<SVGTextElement>("svg text")) {
+      if (text.textContent.trim() === "" || text.getClientRects().length === 0) continue;
+      const style = getComputedStyle(text);
+      if (style.visibility === "hidden" || style.display === "none") continue;
+      const { height } = text.getBoundingClientRect();
+      if (height > 0 && height < least) {
+        found.push(`${text.textContent.trim().slice(0, 24)} (${height.toFixed(1)}px)`);
+      }
+    }
+    return found;
+  }, min);
+}
+
 for (const { width, height, minPlotWidth, minSchematicHeight } of sizes) {
   test(`at ${String(width)}x${String(height)} the centre panels get room and no panel overflows`, async ({
     page,
@@ -85,3 +108,23 @@ test("at 1280x720 no visible text in the control room is smaller than the minimu
   }, MIN_FONT_PX);
   expect(small).toEqual([]);
 });
+
+/*
+ * At 1280×720 every SVG label in the room must be legible. At 1024×768 only the plot's: the
+ * damage-control schematic is drawn under 80 px tall there, too small for labels at this size.
+ */
+for (const { width, height, scope } of [
+  { width: 1280, height: 720, scope: ".room" },
+  { width: 1024, height: 768, scope: ".tactical-plot" },
+]) {
+  test(`at ${String(width)}x${String(height)} no SVG text in ${scope} is drawn too small`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/?scenario=e2e-fire&seed=1");
+    await startCampaign(page);
+    await untilClock(page, 3);
+    await page.getByTestId("compartment-engineering").click();
+    expect(await smallSvgText(page, scope, MIN_SVG_TEXT_PX)).toEqual([]);
+  });
+}

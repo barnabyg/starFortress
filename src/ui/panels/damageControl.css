@@ -37,27 +37,20 @@
   stroke-width: 1.2;
 }
 
+/* Schematic units: 15 keeps every label at least 9 CSS pixels tall at 1280×720. */
 .dc-room text {
   text-anchor: middle;
-  font-size: 11px;
+  font-size: 15px;
   fill: #4f9aa8;
 }
 
-.dc-room .dc-name {
-  font-size: 12px;
-}
-
 .dc-room .dc-crew {
-  text-anchor: start;
-  font-size: 10px;
   fill: #3c6a74;
 }
 
-/* Pressure-door marker, shown alongside fire and damage. */
+/* Pressure-door marker, shown alongside fire and damage, in place of the crew. */
 .dc-room .dc-doors {
-  font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.08em;
 }
 
 .dc-room[data-doors="sealed"] .dc-doors {
@@ -153,7 +146,7 @@
 
 .dc-team text {
   text-anchor: middle;
-  font: bold 11px var(--mono);
+  font: bold 15px var(--mono);
   fill: var(--cyan);
 }
 
@@ -362,5 +355,27 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+}
+
+/*
+ * Short windows (1280×720 and the like) at the mid width: the team list moves under the
+ * selected compartment, beside the switches, and the switch faces get shorter, so the schematic
+ * gets the height its labels need to stay legible.
+ */
+@media (max-height: 800px) {
+  @container (400px <= width < 620px) {
+    .dc-panel .dc-controls {
+      grid-template-areas:
+        "target vent flood seal"
+        "teams vent flood seal";
+      grid-template-rows: auto 1fr;
+      row-gap: 2px;
+      margin-top: 6px;
+    }
+
+    .dc-panel .dc-switch .guarded {
+      height: 44px;
+    }
   }
 }
