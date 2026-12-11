@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contact, identified, snapshot } from "../announcer/testing.ts";
 import type { VoicePlayback } from "../announcer/voice/playback.ts";
+import { createEngagement } from "../engine/index.ts";
 import { createComms } from "./comms.ts";
 
 /** Playback that "speaks" until the test says the line is finished. */
@@ -76,5 +77,29 @@ describe("comms", () => {
 
     expect(voice.stops()).toBe(1);
     expect(voice.said.at(-1)).toBe("Missile inbound off the bow, Captain.");
+  });
+
+  it("the Helm officer calls the FTL spool, halfway, the final seconds and the jump", async () => {
+    const voice = manualPlayback();
+    const comms = createComms(voice.playback);
+    const engagement = createEngagement({ id: "ftl", name: "FTL", waves: [], ftlSpoolTime: 30 }, 1);
+    engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
+    engagement.submit({ type: "setBusAllocation", system: "rail", power: 0 });
+    engagement.submit({ type: "startFtlSpool" });
+    const helm: string[] = [];
+    while (!engagement.snapshot().outcome) {
+      engagement.advance(0.1);
+      comms.update(engagement.snapshot(), engagement.drainEvents());
+      for (const line of comms.transcript()) {
+        if (line.speaker === "helm" && !helm.includes(line.text)) helm.push(line.text);
+      }
+      await voice.finish();
+    }
+    expect(helm).toEqual([
+      "Spooling the FTL drive, Captain.",
+      "FTL spool at fifty percent, Captain.",
+      "Stand by to jump, Captain.",
+      "Jumping now, Captain.",
+    ]);
   });
 });

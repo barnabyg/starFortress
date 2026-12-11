@@ -83,6 +83,13 @@ export const damageControl = {
   },
 };
 
+/** A one-fragment Helm report to the Captain. */
+const helm = (fragment: FragmentId, priority: Priority): LineDraft => ({
+  speaker: "helm",
+  fragments: [fragment, "address.captain"],
+  priority,
+});
+
 type EventOf<K extends DomainEvent["type"]> = Extract<DomainEvent, { type: K }>;
 
 interface RuleContext {
@@ -222,6 +229,13 @@ const rules: Rules = {
       damageControl.fire(group[0]?.compartment ?? ""),
     );
   },
+
+  /** "Spooling the FTL drive, Captain." */
+  ftlSpoolStarted: () => [helm("helm.ftl-spooling", "routine")],
+  ftlSpoolHalfway: () => [helm("helm.ftl-halfway", "routine")],
+  ftlSpoolFinalSeconds: () => [helm("helm.ftl-final", "urgent")],
+  /** Critical, so it is said (and transcribed) on the frame the engagement ends. */
+  ftlJumped: () => [helm("helm.ftl-jump", "critical")],
 
   /** "Cannot vent engineering, the drive still running, Captain." Once per compartment. */
   ventRefused(events) {

@@ -34,6 +34,15 @@ describe("end screen summary", () => {
     expect(lost("hullDestroyed").reason).toBe("Hull integrity lost");
     expect(lost("containmentBreach").reason).toBe("Reactor containment breached");
   });
+
+  it("a withdrawal says the ship jumped out", () => {
+    const summary = summariseOutcome(
+      { result: "withdrawn", time: 95, stats, hullKept: 0.8 },
+      "normal",
+    );
+    expect(summary.title).toBe("Withdrawn");
+    expect(summary.reason).toBe("FTL jump: the ship withdrew from the engagement");
+  });
 });
 
 describe("engagement score", () => {
@@ -100,6 +109,22 @@ describe("engagement score", () => {
       points: 0,
     });
     expect(score.total).toBe(100);
+    expect(score.rating).toBeNull();
+  });
+
+  it("scores a withdrawal lower than a victory with the same stats, with no rating", () => {
+    const stats = { kills: 6, intercepts: 10, pdRoundsFired: 1000, slugsFired: 20 };
+    const victory = summariseOutcome(won(0.9, 100, stats), "normal").score;
+    const { score } = summariseOutcome({ ...won(0.9, 100, stats), result: "withdrawn" }, "normal");
+    // Withdrawing earns a token 150 for the result and no speed bonus: fleeing fast is no merit.
+    expect(score.lines.find((l) => l.id === "result")).toEqual({
+      id: "result",
+      label: "Withdrawn",
+      value: "",
+      points: 150,
+    });
+    expect(score.lines.find((l) => l.id === "time")?.points).toBe(0);
+    expect(score.total).toBeLessThan(victory.total);
     expect(score.rating).toBeNull();
   });
 });

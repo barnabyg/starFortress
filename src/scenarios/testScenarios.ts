@@ -233,4 +233,23 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /**
+   * A quiet start with an 8 s FTL spool: spool the drive and jump out before the only wave,
+   * far in the future, arrives. Ends as a withdrawal.
+   */
+  "e2e-ftl": {
+    id: "e2e-ftl",
+    name: "Engagement 01",
+    ftlSpoolTime: 8,
+    waves: [
+      {
+        id: "t-later",
+        enemy: "frigate",
+        count: 1,
+        bearing: 0,
+        range: 45_000,
+        startTime: 600,
+      },
+    ],
+  },
 };

@@ -85,3 +85,41 @@
   border-color: var(--red-dim);
   box-shadow: 0 0 10px rgba(255, 59, 48, 0.3);
 }
+
+/* FTL spool: a small guarded switch beside the drive switch, its progress on the row below. */
+.helm .helm-row .guarded {
+  width: 96px;
+  height: 28px;
+}
+
+.helm .helm-row .guard-switch {
+  inset: 3px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.helm-ftl .ftl-text {
+  font-size: 11px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.helm-ftl .bar {
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+  background: #0a0e12;
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.helm-ftl .fill {
+  height: 100%;
+  width: 0;
+  background: #b48cff;
+}
+
+.helm-ftl.spooling .ftl-text {
+  color: #b48cff;
+}

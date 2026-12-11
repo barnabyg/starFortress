@@ -20,8 +20,9 @@ export interface EngagementScore {
 }
 
 /**
- * An engagement's score from its outcome and the difficulty: hull kept, victory, kills,
- * missiles stopped and speed score; ammunition used costs. The sum is rated, then multiplied
+ * An engagement's score from its outcome and the difficulty: hull kept, the result (victory,
+ * or a smaller award for a withdrawal), kills, missiles stopped and speed score (none for a
+ * withdrawal: jumping out early is no merit); ammunition used costs. The sum is rated, then multiplied
  * by the difficulty's multiplier (shown as its own part).
  */
 export function scoreEngagement(
@@ -31,14 +32,15 @@ export function scoreEngagement(
   const t = scoreTuning;
   const { stats } = outcome;
   const won = outcome.result === "won";
+  const withdrawn = outcome.result === "withdrawn";
   const raw: ScorePart[] = [
     { id: "hull", points: t.hull * outcome.hullKept },
-    { id: "result", points: won ? t.victory : 0 },
+    { id: "result", points: won ? t.victory : withdrawn ? t.withdrawal : 0 },
     { id: "kills", points: t.kill * stats.kills },
     { id: "intercepts", points: t.intercept * stats.intercepts },
     {
       id: "time",
-      points: Math.max(0, t.timeBonus - t.timePenaltyPerSecond * outcome.time),
+      points: withdrawn ? 0 : Math.max(0, t.timeBonus - t.timePenaltyPerSecond * outcome.time),
     },
     {
       id: "ammo",
