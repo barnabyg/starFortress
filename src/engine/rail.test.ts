@@ -6,6 +6,11 @@ import {
   type Scenario,
   type Snapshot,
   type WaveSpec,
+  enemyTypes,
+  type EnemyType,
+  type EnemyTypeId,
+  railHitChance,
+  railTuning,
 } from "./index.ts";
 
 /** Manual batteries (fire only where assigned); `auto` for the auto-targeting tests. */
@@ -236,7 +241,13 @@ describe("rail batteries on auto", () => {
   });
 
   it("pick a new target when theirs is destroyed", () => {
-    const engagement = started(auto(frigates("near", 0, 10_000), frigates("far", 10, 15_000)));
+    const engagement = started({
+      ...auto(frigates("near", 0, 10_000), frigates("far", 10, 15_000)),
+      // Frigates fall back when hit, so running both down takes a while: outlast their salvos.
+      startingHull: 10_000,
+    });
+    // Radiators out, or one battery overheats before both frigates are down.
+    engagement.submit({ type: "setRadiators", extended: true });
     expect(target(engagement, "railFore")).toBe("near-1");
     engagement.advance(180);
     const events = engagement.drainEvents();
@@ -304,6 +315,7 @@ describe("rail batteries on auto", () => {
       // Frigates fall back when hit, so running both down takes a while: outlast their salvos.
       startingHull: 10_000,
     });
+    engagement.submit({ type: "setRadiators", extended: true });
     expect(target(engagement, "railFore")).toBe("near-1");
     engagement.drainEvents();
     engagement.submit({ type: "assignWeapon", weapon: "railFore", targetId: "far-1" });
@@ -334,5 +346,37 @@ describe("rail batteries on auto", () => {
     engagement.advance(3);
     expect(target(engagement, "railFore")).toBeNull();
     expect(ofType(engagement.drainEvents(), "railFired")).toEqual([]);
+  });
+});
+
+/**
+ * The rails' role: the main anti-ship weapon. They must reach every warship that can reach us
+ * and hit it reliably where it holds, while drones stay PD's job. A balance retune must find
+ * difficulty elsewhere rather than break this.
+ */
+describe("rail batteries' role", () => {
+  const warships = (Object.keys(enemyTypes) as EnemyTypeId[]).filter(
+    (kind) => enemyTypes[kind].category === "craft" && enemyTypes[kind].tier !== "swarm",
+  );
+
+  it("reach as far as any warship's weapons", () => {
+    for (const kind of warships) {
+      const type: EnemyType = enemyTypes[kind];
+      const weapon = "range" in type.attack ? type.attack.range : 0;
+      const reach = Math.max(weapon, type.mainGun?.range ?? 0);
+      expect(railTuning.maxRange, kind).toBeGreaterThanOrEqual(reach);
+    }
+  });
+
+  it("hit a warship at least half the time where it holds", () => {
+    for (const kind of warships) {
+      expect(railHitChance(kind, enemyTypes[kind].standoffRange), kind).toBeGreaterThanOrEqual(0.5);
+    }
+  });
+
+  it("can hit a drone up close, but far less reliably than a warship", () => {
+    const drone = railHitChance("hornet", enemyTypes.hornet.standoffRange);
+    expect(drone).toBeGreaterThanOrEqual(0.15);
+    expect(drone).toBeLessThan(railHitChance("frigate", enemyTypes.hornet.standoffRange) / 3);
   });
 });

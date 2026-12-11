@@ -14,7 +14,7 @@ export const campaignTuning = {
    * enemy data unchanged, so seeded test scenarios play the same on it.
    */
   enemyFire: {
-    easy: { hitChance: 0.8, damage: 0.8 },
+    easy: { hitChance: 0.8, damage: 0.75 },
     normal: { hitChance: 1, damage: 1 },
     hard: { hitChance: 1, damage: 1.25 },
   } satisfies Record<Difficulty, EnemyFireFactors>,

@@ -21,7 +21,7 @@ export const railTuning = {
   /** Slugs per battery magazine, unless the scenario says otherwise. */
   slugsPerBattery: 400,
   /** Beyond this range, metres, the batteries do not fire. */
-  maxRange: 25_000,
+  maxRange: 35_000,
   /** Hit chance against a frigate-sized target at point-blank and at `maxRange`. */
   hitChanceNear: 0.9,
   hitChanceFar: 0.2,
@@ -31,7 +31,7 @@ export const railTuning = {
    */
   autoHitFactor: 0.75,
   /** Hit chance multiplier by target type (size and agility); unlisted types use 1. */
-  targetFactor: { hornet: 0.12, missile: 0.1, torpedo: 0.15 } as Partial<
+  targetFactor: { hornet: 0.18, missile: 0.1, torpedo: 0.15 } as Partial<
     Record<EnemyTypeId, number>
   >,
   /** Heat added to the sink per slug fired, HU. */
