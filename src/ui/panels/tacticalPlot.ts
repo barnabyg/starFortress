@@ -43,6 +43,27 @@ const glyphPaths: Record<Exclude<PlotGlyph, "unknown">, string> = {
     "M-40,-16 L34,-16 L46,0 L34,16 L-40,16 L-30,0 Z M-50,-26 L50,-26 M-50,26 L50,26 M-10,-6 L20,-6 L20,6 L-10,6 Z",
 };
 
+/** Our own missile: a slim dart with a split tail, unlike the solid enemy missile arrowhead. */
+const OWN_MISSILE_PATH = "M0,-16 L5,4 L9,12 L0,7 L-9,12 L-5,4 Z";
+
+/** Our missiles in flight, each pointing along its track. */
+function ownMissiles(snapshot: Snapshot): SVGGElement[] {
+  return snapshot.launchers.inFlight.map((missile) => {
+    const p = toPlot(missile.position);
+    const heading = Math.atan2(missile.velocity.x, missile.velocity.y) * (180 / Math.PI);
+    return s(
+      "g",
+      {
+        class: "own-missile",
+        "data-testid": "own-missile",
+        "data-target": missile.targetId,
+        transform: `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${heading.toFixed(1)})`,
+      },
+      s("path", { d: OWN_MISSILE_PATH }),
+    );
+  });
+}
+
 /** Radius of the unknown-contact marker by size class, SVG units. */
 const unknownRadius: Record<SizeClass, number> = { small: 12, medium: 18, large: 24, capital: 30 };
 
@@ -166,6 +187,7 @@ export const tacticalPlot: PanelDefinition = {
     const pdLayer = s("g", { class: "pd-lines" });
     const railLayer = s("g", { class: "rail-lines" });
     const contactLayer = s("g", { class: "contacts" });
+    const ownMissileLayer = s("g", { class: "own-missiles" });
     const labelLayer = s("g", { class: "labels" });
     const ship = shipGlyph();
     const bands = shieldBands();
@@ -181,6 +203,7 @@ export const tacticalPlot: PanelDefinition = {
       helm.element,
       mainGuns.element,
       contactLayer,
+      ownMissileLayer,
       bands.element,
       ship,
       labelLayer,
@@ -318,6 +341,7 @@ export const tacticalPlot: PanelDefinition = {
           view.root.classList.toggle("selected", id === selection.current());
         }
         railLayer.replaceChildren(...railLines(snapshot, visible));
+        ownMissileLayer.replaceChildren(...ownMissiles(snapshot));
 
         const lines = snapshot.pd.mounts.flatMap((mount) => {
           const target = visible.find((c) => c.id === mount.targetId);

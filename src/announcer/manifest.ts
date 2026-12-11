@@ -65,6 +65,10 @@ export const voiceManifest = {
   "subject.contact": fragment("subject", "unknown contact", TAC),
   "subject.contact-many": fragment("subject", "unknown contacts", TAC),
 
+  // Our own missile launches.
+  "launch.missile-away": fragment("subject", "missile away", TAC),
+  "launch.missiles-away": fragment("subject", "missiles away", TAC),
+
   // Sensor mode switches.
   "sensors.active": fragment("subject", "sensors going active", TAC),
   "sensors.passive": fragment("subject", "sensors back to passive", TAC),
@@ -103,6 +107,7 @@ export const voiceManifest = {
   "system.shieldStern": fragment("system", "the stern shields", DC),
   "system.pd": fragment("system", "point defence", DC),
   "system.rail": fragment("system", "the rail guns", DC),
+  "system.launchers": fragment("system", "the missile launchers", DC),
   "system.lance": fragment("system", "the lance", DC),
   "system.drive": fragment("system", "the drive", DC),
   "system.sensors": fragment("system", "sensors", DC),

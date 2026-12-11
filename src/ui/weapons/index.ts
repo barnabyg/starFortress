@@ -1,5 +1,6 @@
 import type { WeaponGroupDefinition } from "./card.ts";
 import { lanceGroup } from "./lanceCard.ts";
+import { launcherGroup } from "./launcherCard.ts";
 import { pdGroup } from "./pdCard.ts";
 import { railGroup } from "./railCard.ts";
 
@@ -11,5 +12,6 @@ export const weaponGroups: readonly WeaponGroupDefinition[] = [
   lanceGroup,
   railGroup("railFore"),
   railGroup("railAft"),
+  launcherGroup,
   pdGroup,
 ];

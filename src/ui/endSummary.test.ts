@@ -2,13 +2,28 @@ import { describe, expect, it } from "vitest";
 import type { CombatStats, Outcome } from "../engine/index.ts";
 import { summariseOutcome } from "./endSummary.ts";
 
-const stats = { kills: 7, intercepts: 5, damageTaken: 42.4, pdRoundsFired: 0, slugsFired: 0 };
+const stats = {
+  kills: 7,
+  intercepts: 5,
+  damageTaken: 42.4,
+  pdRoundsFired: 0,
+  slugsFired: 0,
+  missilesFired: 0,
+};
 
 const won = (hullKept: number, time: number, over: Partial<CombatStats> = {}): Outcome => ({
   result: "won",
   time,
   hullKept,
-  stats: { kills: 0, intercepts: 0, damageTaken: 0, pdRoundsFired: 0, slugsFired: 0, ...over },
+  stats: {
+    kills: 0,
+    intercepts: 0,
+    damageTaken: 0,
+    pdRoundsFired: 0,
+    slugsFired: 0,
+    missilesFired: 0,
+    ...over,
+  },
 });
 
 describe("end screen summary", () => {
@@ -63,6 +78,17 @@ describe("engagement score", () => {
     ]);
     expect(score.total).toBe(2925);
     expect(score.rating).toBe("gold");
+  });
+
+  it("counts our missiles launched in the ammunition used", () => {
+    // −(1000 × 0.05 + 20 × 0.5 + 4 × 2.5) = −70.
+    const outcome = won(1, 100, { pdRoundsFired: 1000, slugsFired: 20, missilesFired: 4 });
+    expect(summariseOutcome(outcome, "normal").score.lines.find((l) => l.id === "ammo")).toEqual({
+      id: "ammo",
+      label: "Ammunition used",
+      value: "1000 rounds · 20 slugs · 4 missiles",
+      points: -70,
+    });
   });
 
   it("scores a clean win clearly higher than a narrow win on the same engagement", () => {

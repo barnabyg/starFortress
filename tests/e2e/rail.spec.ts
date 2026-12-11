@@ -68,7 +68,7 @@ test("auto rail batteries split two frigates and kill both with no assignments",
   await expect(page.getByRole("dialog", { name: "Victory" })).toBeVisible({ timeout: 75_000 });
 });
 
-test("Assign all points every rail battery that bears at the selected contact", async ({
+test("Assign all points every rail battery that bears, and the launchers, at the selected contact", async ({
   page,
 }) => {
   await page.goto("/?scenario=e2e-frigates&seed=1");
@@ -77,7 +77,7 @@ test("Assign all points every rail battery that bears at the selected contact", 
   await page.getByRole("tab", { name: "Rail fwd ×2" }).click();
 
   const assignAll = page.getByRole("button", {
-    name: "Assign all rail batteries to selected contact",
+    name: "Assign all rails and launchers to selected contact",
   });
   await expect(assignAll).toBeDisabled();
   await page.getByRole("button", { name: /^Select .* t-frigates-2$/ }).click();
@@ -88,6 +88,7 @@ test("Assign all points every rail battery that bears at the selected contact", 
     // A player's assignment: no AUTO prefix.
     await expect(page.getByTestId(`${id}-status`)).not.toHaveText(/AUTO/);
   }
+  await expect(page.getByTestId("launchers-target")).toHaveText(/^TGT \S+ T-FRIGATES-2 · /);
   // On manual (the default), Clear stands the battery down.
   await page.getByRole("button", { name: "Clear Rail fwd target" }).click();
   await expect(page.getByTestId("railFore-status")).toHaveText("HOLD");

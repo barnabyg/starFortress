@@ -22,8 +22,8 @@ export const campaignTuning = {
   ftlSpoolTime: { easy: 60, normal: 90, hard: 120 } satisfies Record<Difficulty, number>,
   /**
    * Refit between engagements, as fractions of what was lost: `repair` hull and compartment
-   * damage, `restock` PD rounds and rail slugs, `crew` replacement crew. DC teams always return
-   * to full strength.
+   * damage, `restock` PD rounds, rail slugs and missiles, `crew` replacement crew. DC teams
+   * always return to full strength.
    */
   refit: {
     easy: { repair: 0.85, restock: 0.85, crew: 0.85 },
@@ -56,9 +56,10 @@ export const scoreTuning = {
   /** Speed bonus: `timeBonus` less `timePenaltyPerSecond` per second taken, never below 0. */
   timeBonus: 600,
   timePenaltyPerSecond: 2,
-  /** Points lost per PD round and per rail slug fired. */
+  /** Points lost per PD round, rail slug and ship missile fired. */
   pdRound: 0.05,
   slug: 0.5,
+  missile: 2.5,
   /** The score before this multiplier is the one rated: harder difficulties score more. */
   multiplier: { easy: 1, normal: 1.5, hard: 2 } satisfies Record<Difficulty, number>,
   /** Lowest unmultiplied score for each rating, best first. Only a victory is rated. */

@@ -18,7 +18,10 @@ export interface WeaponGroup {
   update(snapshot: Snapshot, events: readonly DomainEvent[]): void;
 }
 
-/** One weapon group in the weapons panel: the spinal lance, one rail battery, or the PD. */
+/**
+ * One weapon group in the weapons panel: the spinal lance, one rail battery, the missile
+ * launchers, or the PD.
+ */
 export interface WeaponGroupDefinition {
   readonly id: string;
   create(ctx: PanelContext): WeaponGroup;

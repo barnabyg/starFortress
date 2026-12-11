@@ -62,6 +62,7 @@ const systemLabels: Record<CompartmentSystemId, string> = {
   shieldStern: "SHIELD STERN",
   pd: "PD",
   rail: "RAIL",
+  launchers: "LAUNCHERS",
   lance: "LANCE",
   drive: "DRIVE",
   sensors: "SENSORS",
