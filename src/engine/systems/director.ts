@@ -8,6 +8,8 @@ export interface RosterEntry {
   enemy: EnemyTypeId;
   /** Most of this type the director sends in the engagement; no cap if absent. */
   cap?: number;
+  /** Most of this type in one wave, e.g. a missile salvo sized for what PD can stop. */
+  perWave?: number;
   /** Relative chance the director picks this type for a wave (default 1). */
   weight?: number;
 }
@@ -68,6 +70,8 @@ export interface DirectorState {
   setPiecesReleased: string[];
   /** Waves the director has released so far. */
   wavesReleased: number;
+  /** The enemy type of the last paced wave; null before the first. */
+  lastPaced: EnemyTypeId | null;
 }
 
 declare module "../model.ts" {
@@ -120,6 +124,7 @@ export const threatDirector: System = {
       sent: {},
       setPiecesReleased: [],
       wavesReleased: 0,
+      lastPaced: null,
     };
   },
 
@@ -166,8 +171,9 @@ export const threatDirector: System = {
       }
       const left = schedule.slice(state.nextWave - 1).filter((w) => w.phase === wave.phase).length;
       const waveBudget = state.banked / left;
-      const choice = pick(spec.roster, waveBudget, state.sent, rng);
+      const choice = pick(spec.roster, waveBudget, state, rng);
       if (!choice) continue;
+      state.lastPaced = choice.enemy;
       const count = waveCount(choice, waveBudget, state.sent);
       state.banked -= enemyTypes[choice.enemy].cost * count;
       const id = `${scenario.id}-d${String(state.wavesReleased + 1)}`;
@@ -180,21 +186,28 @@ export const threatDirector: System = {
 };
 
 /**
- * A roster entry for a wave, by weighted chance: one the wave budget affords, whose cap isn't
- * reached and which can spend at least `minimumSpend` of the budget. Failing that, any it
- * affords whose cap isn't reached.
+ * A roster entry for a wave, by weighted chance, from those the wave budget affords and whose
+ * cap isn't reached. The director mixes the roster: it prefers a type other than the last
+ * paced wave's, and one that can spend at least `minimumSpend` of the wave budget, in that
+ * order, while any such type is left.
  */
 function pick(
   roster: readonly RosterEntry[],
   budget: number,
-  sent: DirectorState["sent"],
+  state: DirectorState,
   rng: Rng,
 ): RosterEntry | undefined {
+  const { sent } = state;
+  const prefer = (entries: RosterEntry[], keep: (entry: RosterEntry) => boolean) => {
+    const kept = entries.filter(keep);
+    return kept.length > 0 ? kept : entries;
+  };
   const affordable = roster.filter((entry) => waveSpend(entry, budget, sent) > 0);
-  const filling = affordable.filter(
+  const fresh = prefer(affordable, (entry) => entry.enemy !== state.lastPaced);
+  const candidates = prefer(
+    fresh,
     (entry) => waveSpend(entry, budget, sent) >= budget * directorTuning.minimumSpend - EPSILON,
   );
-  const candidates = filling.length > 0 ? filling : affordable;
   const total = candidates.reduce((sum, entry) => sum + (entry.weight ?? 1), 0);
   let roll = rng.range(0, total);
   for (const entry of candidates) {
@@ -209,7 +222,11 @@ function waveCount(entry: RosterEntry, budget: number, sent: DirectorState["sent
   const capLeft = (entry.cap ?? Infinity) - (sent[entry.enemy] ?? 0);
   return Math.max(
     0,
-    Math.min(Math.floor(budget / enemyTypes[entry.enemy].cost + EPSILON), capLeft),
+    Math.min(
+      Math.floor(budget / enemyTypes[entry.enemy].cost + EPSILON),
+      capLeft,
+      entry.perWave ?? Infinity,
+    ),
   );
 }
 

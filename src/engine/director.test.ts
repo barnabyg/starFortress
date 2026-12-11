@@ -105,6 +105,31 @@ describe("threat director", () => {
     }
   });
 
+  it("sends no more of a type in one wave than its roster entry allows", () => {
+    const scenario = director({
+      budget: 40,
+      roster: [{ enemy: "missile", perWave: 6 }],
+      pacing: [{ duration: 60, share: 1, waves: 2 }],
+    });
+    const waves = wavesOf(scenario, 1);
+    expect(waves.map((w) => w.count)).toEqual([6, 6]);
+  });
+
+  it("mixes the roster: no type twice running while another would do", () => {
+    const scenario = director({
+      budget: 60,
+      roster: [{ enemy: "hornet", weight: 5 }, { enemy: "missile" }],
+      pacing: [{ duration: 60, share: 1, waves: 6 }],
+    });
+    for (const seed of [1, 2, 3, 4]) {
+      const kinds = wavesOf(scenario, seed).map((w) => w.enemy);
+      expect(kinds).toHaveLength(6);
+      kinds.slice(1).forEach((kind, i) => {
+        expect(kind).not.toBe(kinds[i]);
+      });
+    }
+  });
+
   it("gives the same waves for the same seed, and different bearings for different seeds", () => {
     const strip = (w: WaveArrived) => ({ ...w });
     expect(wavesOf(director(), 7).map(strip)).toEqual(wavesOf(director(), 7).map(strip));

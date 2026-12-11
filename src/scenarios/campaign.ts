@@ -1,4 +1,4 @@
-import type { EnemyTypeId, Scenario, WaveSpec } from "../engine/index.ts";
+import type { Scenario, ThreatDirectorSpec } from "../engine/index.ts";
 
 /** What the briefing screen tells the player before an engagement. */
 export interface Briefing {
@@ -8,44 +8,22 @@ export interface Briefing {
   notes: readonly string[];
 }
 
-/** One engagement of the campaign: its scenario, threat budget and briefing. */
+/** One engagement of the campaign: its scenario (threats chosen by the director) and briefing. */
 export interface CampaignEngagement {
   scenario: Scenario;
-  /** Points the threat director may spend on enemies here (see `threatCost`). */
-  threatBudget: number;
   briefing: Briefing;
 }
 
-/**
- * Threat-budget cost of one enemy of each type. Scripted missile salvos cost per missile;
- * a frigate's own salvos are part of its cost.
- */
-export const threatCost: Readonly<Record<EnemyTypeId, number>> = {
-  hornet: 1,
-  missile: 1,
-  frigate: 8,
-  cruiser: 15,
-  battleship: 40,
-};
+type Phase = ThreatDirectorSpec["pacing"][number];
 
-/** Threat points a scenario's waves spend. */
-export function threatSpend(scenario: Scenario): number {
-  return scenario.waves.reduce((sum, wave) => sum + threatCost[wave.enemy] * wave.count, 0);
-}
-
-const wave = (
-  id: string,
-  enemy: EnemyTypeId,
-  count: number,
-  bearing: number,
-  range: number,
-  startTime: number,
-): WaveSpec => ({ id, enemy, count, bearing, range, startTime });
+/** A pacing phase: `waves` waves in `duration` seconds, spending `share` of the paced budget. */
+const phase = (duration: number, share: number, waves = 1): Phase => ({ duration, share, waves });
+/** A breathing space: no waves for `duration` seconds. */
+const breather = (duration: number): Phase => ({ duration, share: 0, waves: 0 });
 
 /** The campaign in play order: each engagement teaches one thing, then they combine. */
 export const campaign: readonly CampaignEngagement[] = [
   {
-    threatBudget: 30,
     briefing: {
       summary: "Hornet drone swarms are probing the picket line.",
       notes: [
@@ -56,15 +34,17 @@ export const campaign: readonly CampaignEngagement[] = [
     scenario: {
       id: "engagement-1",
       name: "Engagement 01",
-      waves: [
-        wave("e1-w1", "hornet", 8, 40, 45_000, 2),
-        wave("e1-w2", "hornet", 10, 236, 52_000, 40),
-        wave("e1-w3", "hornet", 10, 130, 50_000, 80),
-      ],
+      waves: [],
+      director: {
+        budget: 26,
+        roster: [{ enemy: "hornet" }],
+        setPieces: [],
+        // One swarm at a time, so PD is never split.
+        pacing: [phase(50, 0.3), phase(50, 0.37), phase(50, 0.33)],
+      },
     },
   },
   {
-    threatBudget: 45,
     briefing: {
       summary: "A missile frigate is leading a strike group onto the fortress.",
       notes: [
@@ -75,16 +55,19 @@ export const campaign: readonly CampaignEngagement[] = [
     scenario: {
       id: "engagement-2",
       name: "Engagement 02",
-      waves: [
-        wave("e2-w1", "missile", 10, 70, 40_000, 3),
-        wave("e2-w2", "frigate", 2, 20, 45_000, 15),
-        wave("e2-w3", "missile", 11, 300, 40_000, 60),
-        wave("e2-w4", "hornet", 8, 160, 40_000, 90),
-      ],
+      waves: [],
+      director: {
+        budget: 46,
+        roster: [
+          { enemy: "missile", perWave: 11, weight: 3 },
+          { enemy: "hornet", perWave: 9 },
+        ],
+        setPieces: [{ id: "e2-frigates", enemy: "frigate", count: 2, time: 15 }],
+        pacing: [phase(30, 0.35), breather(15), phase(25, 0.37), phase(25, 0.28)],
+      },
     },
   },
   {
-    threatBudget: 60,
     briefing: {
       summary: "An enemy cruiser is closing with drone escorts.",
       notes: [
@@ -95,16 +78,19 @@ export const campaign: readonly CampaignEngagement[] = [
     scenario: {
       id: "engagement-3",
       name: "Engagement 03",
-      waves: [
-        wave("e3-w1", "cruiser", 1, 60, 42_000, 3),
-        wave("e3-w2", "hornet", 11, 300, 40_000, 20),
-        wave("e3-w3", "frigate", 2, 120, 45_000, 60),
-        wave("e3-w4", "hornet", 11, 200, 40_000, 100),
-      ],
+      waves: [],
+      director: {
+        budget: 54,
+        roster: [
+          { enemy: "hornet", perWave: 12, weight: 2 },
+          { enemy: "frigate", cap: 2 },
+        ],
+        setPieces: [{ id: "e3-cruiser", enemy: "cruiser", count: 1, time: 3 }],
+        pacing: [phase(35, 0.3), phase(35, 0.41), phase(35, 0.29)],
+      },
     },
   },
   {
-    threatBudget: 90,
     briefing: {
       summary: "Several strike groups converge at once. Expect fires below decks.",
       notes: [
@@ -116,18 +102,24 @@ export const campaign: readonly CampaignEngagement[] = [
       id: "engagement-4",
       name: "Engagement 04",
       startingFires: { crewDeckA: 0.2 },
-      waves: [
-        wave("e4-w1", "frigate", 2, 30, 45_000, 3),
-        wave("e4-w2", "missile", 9, 200, 38_000, 10),
-        wave("e4-w3", "cruiser", 1, 270, 42_000, 20),
-        wave("e4-w4", "hornet", 12, 120, 40_000, 25),
-        wave("e4-w5", "missile", 11, 330, 38_000, 70),
-        wave("e4-w6", "frigate", 1, 160, 45_000, 80),
-      ],
+      waves: [],
+      director: {
+        budget: 81,
+        roster: [
+          { enemy: "missile", perWave: 11, weight: 3 },
+          { enemy: "hornet", perWave: 12 },
+        ],
+        setPieces: [
+          { id: "e4-frigates", enemy: "frigate", count: 2, time: 3 },
+          { id: "e4-cruiser", enemy: "cruiser", count: 1, time: 20 },
+          { id: "e4-frigate", enemy: "frigate", count: 1, time: 140 },
+        ],
+        // Build, spike, breathing space, bigger spike.
+        pacing: [phase(15, 0.2), phase(20, 0.25), breather(80), phase(25, 0.55, 2)],
+      },
     },
   },
   {
-    threatBudget: 130,
     briefing: {
       summary: "A battleship is jumping in with its escorts. This is the big one.",
       notes: [
@@ -138,14 +130,21 @@ export const campaign: readonly CampaignEngagement[] = [
     scenario: {
       id: "engagement-5",
       name: "Engagement 05",
-      waves: [
-        wave("e5-w1", "frigate", 2, 80, 45_000, 3),
-        wave("e5-w2", "hornet", 12, 280, 40_000, 10),
-        wave("e5-w3", "battleship", 1, 0, 36_000, 30),
-        wave("e5-w4", "cruiser", 1, 190, 42_000, 40),
-        wave("e5-w5", "missile", 10, 120, 38_000, 60),
-        wave("e5-w6", "hornet", 12, 30, 40_000, 70),
-      ],
+      waves: [],
+      director: {
+        budget: 107,
+        roster: [
+          { enemy: "hornet", perWave: 12, weight: 3 },
+          { enemy: "missile", perWave: 10 },
+        ],
+        setPieces: [
+          { id: "e5-frigates", enemy: "frigate", count: 2, time: 3 },
+          { id: "e5-battleship", enemy: "battleship", count: 1, time: 30, bearing: 0 },
+          { id: "e5-cruiser", enemy: "cruiser", count: 1, time: 140 },
+        ],
+        // Build, spike, breathing space, bigger spike.
+        pacing: [phase(20, 0.35), breather(40), phase(30, 0.3), breather(40), phase(20, 0.35)],
+      },
     },
   },
 ];
