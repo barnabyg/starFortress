@@ -3,9 +3,15 @@ import type { System } from "../system.ts";
 
 export type LossCause = "hullDestroyed" | "containmentBreach" | "crewLost";
 
+interface OutcomeBase {
+  time: number;
+  stats: CombatStats;
+  /** Share of the hull integrity the ship entered the engagement with that it still has, 0-1. */
+  hullKept: number;
+}
+
 export type Outcome =
-  | { result: "won"; time: number; stats: CombatStats }
-  | { result: "lost"; cause: LossCause; time: number; stats: CombatStats };
+  ({ result: "won" } & OutcomeBase) | ({ result: "lost"; cause: LossCause } & OutcomeBase);
 
 declare module "../model.ts" {
   interface WorldState {
@@ -33,6 +39,9 @@ export const outcome: System = {
   tick({ world, scenario, emit }) {
     if (world.outcome) return;
     const stats = { ...world.stats };
+    // Hull is never repaired mid-engagement, so what it entered with is what is left plus losses.
+    const entered = world.hull.integrity + stats.damageTaken;
+    const hullKept = entered > 0 ? world.hull.integrity / entered : 0;
     const cause: LossCause | null =
       world.hull.integrity <= 0
         ? "hullDestroyed"
@@ -42,7 +51,7 @@ export const outcome: System = {
             ? "crewLost"
             : null;
     if (cause) {
-      world.outcome = { result: "lost", cause, time: world.time, stats };
+      world.outcome = { result: "lost", cause, time: world.time, stats, hullKept };
       emit({ type: "engagementLost", cause, stats });
       return;
     }
@@ -50,7 +59,7 @@ export const outcome: System = {
     const allArrived =
       scenario.waves.length > 0 && scenario.waves.every((w) => world.wavesArrived.includes(w.id));
     if (allArrived && world.contacts.length === 0) {
-      world.outcome = { result: "won", time: world.time, stats };
+      world.outcome = { result: "won", time: world.time, stats, hullKept };
       emit({ type: "engagementWon", stats });
     }
   },

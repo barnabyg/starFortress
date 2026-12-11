@@ -103,6 +103,7 @@ export const pd: System = {
       if (state.ammo <= 0) return;
       const fired = Math.min(rounds, state.ammo);
       state.ammo = Math.max(0, state.ammo - fired);
+      world.stats.pdRoundsFired += fired;
       addHeat(world, fired * pdTuning.heatPerRound);
       const target = targets[i % targets.length];
       if (target === undefined) return;

@@ -27,3 +27,4 @@
 - **Shot template** — a reusable camera/timing recipe the cut-scene director applies to an event.
 - **Announcement** — a voice line assembled from fragments and spoken by an officer role (Tactical, Engineering, Damage Control, Helm).
 - **In-game menu** — the pause menu opened with Esc or the Menu button during an engagement: resume, restart the engagement, or abandon to the title screen. Pauses on every difficulty, unlike the tactical pause, and silences all sound while open. Sound is also suspended between battles (end screen, refit, briefing).
+- **Score** — an engagement's points on the end screen, from hull kept, result, kills, missiles stopped, time and ammunition used, multiplied by difficulty. Its **rating** (bronze, silver, gold or none) judges the fight before the multiplier; only a victory is rated. The **campaign score** is the running total of the won engagements' scores.

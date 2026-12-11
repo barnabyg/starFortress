@@ -12,6 +12,8 @@ test("winning an engagement leads through the refit to the next briefing, and pr
 
   const end = page.getByRole("dialog", { name: "Victory" });
   await expect(end).toBeVisible({ timeout: 30_000 });
+  await expect(end.getByTestId("score-total")).toHaveText(/^\d+$/);
+  await expect(end.getByTestId("score-breakdown")).toContainText("Hull kept");
   await end.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "Refit" })).toBeVisible();

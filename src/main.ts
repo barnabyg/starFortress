@@ -17,6 +17,7 @@ import {
   type CampaignProgress,
 } from "./game/campaign.ts";
 import { createDifficultySetting, tacticalPauseAllowed } from "./game/difficulty.ts";
+import { scoreEngagement } from "./game/score.ts";
 import { createSession } from "./game/session.ts";
 import { browserStorage } from "./settings.ts";
 import { campaign, type CampaignEngagement } from "./scenarios/campaign.ts";
@@ -96,7 +97,7 @@ function title(): void {
     onStart: () => {
       startSound();
       store.clear();
-      brief({ next: 0, condition: freshCondition() });
+      brief({ next: 0, condition: freshCondition(), score: 0 });
     },
     onContinue: () => {
       startSound();
@@ -112,7 +113,7 @@ function brief(progress: CampaignProgress): void {
   const engagement = engagements[progress.next];
   if (!engagement) {
     store.clear();
-    mountCampaignComplete(app, title);
+    mountCampaignComplete(app, progress.score, title);
     return;
   }
   store.save(progress);
@@ -171,7 +172,7 @@ function play(progress: CampaignProgress): void {
     setAudioSuspended(true);
     if (outcome.result === "lost") {
       // Retry replays the engagement from the condition the ship entered it in.
-      mountEndScreen(app, outcome, [
+      mountEndScreen(app, outcome, level, [
         {
           label: "Retry",
           onClick: () => {
@@ -182,10 +183,15 @@ function play(progress: CampaignProgress): void {
       return;
     }
     const after = refit(conditionOf(snapshot), level);
-    const next: CampaignProgress = { next: progress.next + 1, condition: after.condition };
+    // Only the winning attempt scores: a lost engagement is retried, not banked.
+    const next: CampaignProgress = {
+      next: progress.next + 1,
+      condition: after.condition,
+      score: progress.score + scoreEngagement(outcome, level).total,
+    };
     const following = engagements[next.next];
     store.save(next);
-    mountEndScreen(app, outcome, [
+    mountEndScreen(app, outcome, level, [
       {
         label: "Continue",
         onClick: () => {
