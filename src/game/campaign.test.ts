@@ -169,6 +169,36 @@ describe("difficulty", () => {
     expect(hard).toBeGreaterThan(normal * 1.1);
   });
 
+  it("gives the threat director less to spend on easy and more on hard, capital ships aside", () => {
+    const directed: Scenario = {
+      id: "dd",
+      name: "DD",
+      waves: [],
+      director: {
+        budget: 80,
+        roster: [{ enemy: "hornet", perWave: 8 }],
+        setPieces: [
+          { id: "bb", enemy: "battleship", count: 1, time: 10 },
+          { id: "f", enemy: "frigate", count: 4, time: 5 },
+        ],
+        pacing: [{ duration: 30, share: 1, waves: 2 }],
+      },
+    };
+    const at = (difficulty: Difficulty) =>
+      engagementScenario(directed, freshCondition(), difficulty).director;
+    // Normal: 40 battleship + 32 frigates + 8 paced.
+    expect(at("normal")).toEqual(directed.director);
+    const easy = at("easy");
+    const hard = at("hard");
+    expect(easy?.setPieces.map((p) => p.count)).toEqual([1, 3]);
+    expect(hard?.setPieces.map((p) => p.count)).toEqual([1, 5]);
+    // Easy: 40 + 24 + 6; hard: 40 + 40 + 10.
+    expect(easy?.budget).toBe(70);
+    expect(hard?.budget).toBe(90);
+    expect(easy?.roster[0]?.perWave).toBe(6);
+    expect(hard?.roster[0]?.perWave).toBe(10);
+  });
+
   it("never removes a lone capital ship", () => {
     const lone: Scenario = {
       ...drones,

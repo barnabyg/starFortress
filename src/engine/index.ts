@@ -16,6 +16,14 @@ export type {
 export type { SensorMode, SensorState } from "./systems/sensors.ts";
 export { sensorTuning } from "./tuning/sensors.ts";
 export {
+  setPieceCost,
+  type PacingPhase,
+  type RosterEntry,
+  type SetPiece,
+  type ThreatDirectorSpec,
+} from "./systems/director.ts";
+export { directorTuning } from "./tuning/director.ts";
+export {
   damageTypeOf,
   enemyTypes,
   sizeClassOf,

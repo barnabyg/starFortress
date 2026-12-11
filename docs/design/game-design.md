@@ -174,10 +174,12 @@ Every enemy type has a **movement behaviour** in its data, and movement rules us
 
 ## 7. Escalation and the threat director
 
-- Each engagement has a **threat budget**. Each enemy type has a cost. The director spends the budget across **waves** whose timing overlaps.
+- Each engagement has a **threat budget**. Each enemy type has a cost (in the enemy data, next to the type). The director spends the budget across **waves** whose timing overlaps.
+- **Director inputs:** an engagement is described as a threat budget, an allowed **roster** (enemy types, each with an optional cap for the engagement, a per-wave limit and a weight), **set pieces** (waves pinned to a time, used for capital-ship arrivals and other scripted beats; paid for out of the budget first) and a **pacing profile** (phases in order, each a duration, a share of the remaining budget and a number of waves; a phase with no waves is a breathing space). The director spreads a phase's waves through it, picks each wave's enemy type and bearing with the engagement's seeded random stream, mixes the roster (no type twice running while another will do) and carries unspent budget forward. The same seed always gives the same battle. Scenarios may still list timed waves, alone or alongside the director (test scenarios do).
+- **Difficulty** scales the paced budget, per-wave limits and set-piece escorts; capital ships are never added or removed.
 - **Combination rules** make overlaps produce dilemmas rather than just more HP: e.g. *jammer + missile salvo* (PD accuracy falls exactly when it matters), *carrier + destroyers* (escort screen), *boarding tender during a fire* (DC teams stretched), *cruiser on one arc + bombers on the opposite arc*.
 - **Tuning to bands:** threat budgets and wave sizes are tuned against the balance bands (§4), not by feel alone. Missile waves are sized around what boosted PD can stop, so a captain who powers PD up takes a few leaks and one who doesn't is overwhelmed.
-- **Pacing curve:** build → spike → breathing space → bigger spike. The director watches player state (hull, fires, heat) and holds back the next wave if the player is drowning on early levels; on hard levels it does not.
+- **Pacing curve:** build → spike → breathing space → bigger spike, set by each engagement's pacing profile. The campaign's later engagements run longer than the early ones. *(Not yet built:)* the director watches player state (hull, fires, heat) and holds back the next wave if the player is drowning on early levels; on hard levels it does not.
 - **Early engagements** teach one system each (drones → PD; cruiser → shield arcs; fire → damage control; carrier → lance + rotation). By engagement 6–8, two concurrent threats are normal; by the late campaign, three or more.
 
 ## 8. Presentation

@@ -6,6 +6,13 @@ declare module "../model.ts" {
   interface WorldState {
     /** IDs of waves that have been released. */
     wavesArrived: string[];
+    /**
+     * Waves due to arrive: the scenario's timed waves, plus each wave the threat director
+     * releases as it releases it.
+     */
+    scheduledWaves: WaveSpec[];
+    /** True while the threat director still has waves to release. */
+    wavesToCome: boolean;
   }
   interface DomainEventMap {
     waveArrived: {
@@ -25,16 +32,18 @@ declare module "../model.ts" {
   }
 }
 
-/** Releases scenario waves on schedule; `enemyMovement` flies them. */
+/** Brings in scheduled waves on time and leaves flying them to `enemyMovement`. */
 export const threats: System = {
   id: "threats",
 
-  init(world) {
+  init(world, scenario) {
     world.wavesArrived = [];
+    world.scheduledWaves = structuredClone(scenario.waves);
+    world.wavesToCome = false;
   },
 
-  tick({ world, scenario, rng, emit }) {
-    for (const wave of scenario.waves) {
+  tick({ world, rng, emit }) {
+    for (const wave of world.scheduledWaves) {
       if (world.time < wave.startTime || world.wavesArrived.includes(wave.id)) continue;
       world.wavesArrived.push(wave.id);
       const type = enemyTypes[wave.enemy];

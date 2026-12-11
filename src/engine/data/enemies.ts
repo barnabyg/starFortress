@@ -115,6 +115,10 @@ export interface EnemyType {
   speed: number;
   /** The range at which it stops closing, metres. 0 flies into the hull. */
   standoffRange: number;
+  /** Threat-budget points one costs the threat director; a launcher's own munitions are included. */
+  cost: number;
+  /** Distance from the ship at which the threat director releases its waves, metres. */
+  spawnRange: number;
   movement: MovementBehaviour;
   /** Default half-width of a wave's spawn fan, degrees. */
   spawnSpread: number;
@@ -135,6 +139,8 @@ export const enemyTypes = {
     attack: { kind: "gun", damage: 1.85, interval: 2, range: 3_000 },
     speed: 300,
     standoffRange: 2_000,
+    cost: 1,
+    spawnRange: 42_000,
     movement: { kind: "orbit", speed: 250 },
     spawnSpread: 6,
     rangeJitter: 0.05,
@@ -150,6 +156,8 @@ export const enemyTypes = {
     attack: { kind: "impact", damage: 4 },
     speed: 1_500,
     standoffRange: 0,
+    cost: 1,
+    spawnRange: 38_000,
     movement: { kind: "approachAndHold" },
     spawnSpread: 3,
     rangeJitter: 0.03,
@@ -168,6 +176,8 @@ export const enemyTypes = {
     speed: 700,
     standoffRange: 0,
     movement: { kind: "approachAndHold" },
+    cost: 2,
+    spawnRange: 38_000,
     spawnSpread: 3,
     rangeJitter: 0.03,
   },
@@ -182,6 +192,8 @@ export const enemyTypes = {
     attack: { kind: "salvo", munition: "missile", count: 4, interval: 20, range: 30_000 },
     speed: 150,
     standoffRange: 18_000,
+    cost: 8,
+    spawnRange: 45_000,
     movement: { kind: "fallBackWhenHit", distance: 3_000 },
     spawnSpread: 10,
     rangeJitter: 0.05,
@@ -200,6 +212,8 @@ export const enemyTypes = {
     speed: 450,
     standoffRange: 6_000,
     movement: { kind: "attackRun", runRange: 24_000, turnRate: 1.5 },
+    cost: 10,
+    spawnRange: 45_000,
     spawnSpread: 8,
     rangeJitter: 0.05,
   },
@@ -221,6 +235,8 @@ export const enemyTypes = {
     },
     speed: 120,
     standoffRange: 15_000,
+    cost: 15,
+    spawnRange: 42_000,
     movement: { kind: "flankWeakestArc", turnRate: 1 },
     spawnSpread: 8,
     rangeJitter: 0.05,
@@ -240,6 +256,8 @@ export const enemyTypes = {
     arrival: "jump",
     speed: 60,
     standoffRange: 20_000,
+    cost: 40,
+    spawnRange: 36_000,
     movement: { kind: "approachAndHold" },
     spawnSpread: 4,
     rangeJitter: 0.03,

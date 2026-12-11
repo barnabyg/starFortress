@@ -9,11 +9,14 @@ import {
   dcTeamIds,
   isCapitalShip,
   railBatteryIds,
+  setPieceCost,
   type CompartmentId,
   type DcTeamId,
+  type EnemyTypeId,
   type RailBatteryId,
   type Scenario,
   type Snapshot,
+  type ThreatDirectorSpec,
 } from "../engine/index.ts";
 import { scoreEngagement } from "./score.ts";
 import { campaignTuning, type Difficulty } from "./tuning.ts";
@@ -170,13 +173,29 @@ export function engagementScenario(
   return {
     ...carried,
     ...scenario,
-    waves: scenario.waves.map((wave) => {
-      // Capital ships are set pieces: difficulty changes how many escorts come, not them.
-      const capital = isCapitalShip(wave.enemy);
-      const count = capital ? wave.count : Math.max(1, Math.round(wave.count * scale));
-      return { ...wave, count };
-    }),
+    waves: scenario.waves.map((wave) => ({ ...wave, count: scaledCount(wave, scale) })),
+    ...(scenario.director && { director: scaledDirector(scenario.director, scale) }),
   };
+}
+
+/** Capital ships are set pieces: difficulty changes how many escorts come, not them. */
+const scaledCount = (wave: { enemy: EnemyTypeId; count: number }, scale: number): number =>
+  isCapitalShip(wave.enemy) ? wave.count : Math.max(1, Math.round(wave.count * scale));
+
+/**
+ * A director with its set pieces' escorts, its paced budget and its per-wave limits scaled for
+ * difficulty.
+ */
+function scaledDirector(spec: ThreatDirectorSpec, scale: number): ThreatDirectorSpec {
+  const setPieces = spec.setPieces.map((piece) => ({ ...piece, count: scaledCount(piece, scale) }));
+  const roster = spec.roster.map((entry) =>
+    entry.perWave === undefined
+      ? entry
+      : { ...entry, perWave: Math.max(1, Math.round(entry.perWave * scale)) },
+  );
+  const paced = Math.max(0, spec.budget - setPieceCost(spec));
+  const budget = setPieceCost({ ...spec, setPieces }) + Math.round(paced * scale);
+  return { ...spec, roster, setPieces, budget };
 }
 
 /**

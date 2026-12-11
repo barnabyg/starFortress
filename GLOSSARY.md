@@ -2,7 +2,11 @@
 
 - **Engagement** — one battle, from first contact until victory, withdrawal (FTL jump) or loss.
 - **Wave** — a group of threats the threat director releases together; waves within an engagement may overlap.
-- **Threat budget** — the points the threat director may spend on enemies in an engagement.
+- **Threat budget** — the points the threat director may spend on enemies in an engagement; each enemy type has a **threat cost**.
+- **Threat director** — the engine system that spends an engagement's threat budget: it releases set pieces on time and picks the other waves' enemy types and bearings, phase by phase, with the engagement's seeded random stream.
+- **Roster** — the enemy types the threat director may send in an engagement, each with an optional cap (for the whole engagement) and per-wave limit.
+- **Set piece** — a wave pinned to a time in an engagement's description, such as a capital ship's arrival; paid for out of the threat budget.
+- **Pacing profile** — an engagement's phases (duration, share of the budget, number of waves) giving build, spike, breathing space and bigger spike.
 - **Refit** — the step between engagements that partly repairs damage, restocks ammunition and replaces crew; the rest carries over.
 - **Balance band** — the outcome and final-hull range a scripted player (passive, careless or competent) must reach in each campaign engagement and difficulty; the bands are the tuning contract, checked headlessly.
 - **Threat tier** — an enemy type's weight class (swarm, munition, light, medium, heavy, boss), as in the design doc's roster.
