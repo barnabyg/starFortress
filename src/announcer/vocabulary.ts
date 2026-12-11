@@ -34,6 +34,12 @@ export function subjectFragment(kind: string, count = 1): FragmentId {
   return count > 1 ? "subject.contact-many" : "subject.contact";
 }
 
+/** "launching torpedoes": a launch of a munition kind, generic for kinds not yet voiced. */
+export function launchFragment(munitionKind: string): FragmentId {
+  const id = `state.launching-${munitionKind}`;
+  return isFragmentId(id) ? id : "state.launching";
+}
+
 const SIZES: Readonly<Record<SizeClass, FragmentId>> = {
   small: "size.small",
   medium: "size.medium",

@@ -11,9 +11,14 @@ export const shieldTuning = {
   /**
    * Fraction of a hit stopped per unit of arc strength, by damage type. The stopped fraction is
    * `min(1, strength × factor)`: energy is stopped outright at full strength, missile warheads
-   * are blunted, kinetic rounds partly bleed through to the hull.
+   * are blunted, kinetic rounds partly bleed through to the hull, torpedoes pierce furthest.
    */
-  blockPerStrength: { energy: 1, missile: 0.7, kinetic: 0.6 } satisfies Record<DamageType, number>,
+  blockPerStrength: {
+    energy: 1,
+    missile: 0.7,
+    kinetic: 0.6,
+    torpedo: 0.4,
+  } satisfies Record<DamageType, number>,
 
   /** Extra strength an overload adds at once, on top of the arc's normal strength. */
   overloadBonus: 0.5,
