@@ -45,7 +45,7 @@ export function createDirector(options: DirectorOptions): Director {
   };
 
   const plan = (request: ShotRequest, display: PresentationPlan["display"]): PresentationPlan => {
-    const { shot, priority, entityIds, subjectKind, focus, time, caption, subtitle } = request;
+    const { shot, priority, entityIds, subjectKind, focus, time, arc, caption, subtitle } = request;
     const duration =
       display === "fullScreen"
         ? (shotDuration.fullScreenByShot[shot] ?? shotDuration.fullScreen)
@@ -58,6 +58,7 @@ export function createDirector(options: DirectorOptions): Director {
       subjectKind,
       focus,
       time,
+      ...(arc ? { arc } : {}),
       caption,
       subtitle,
       duration,

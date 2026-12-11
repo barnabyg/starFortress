@@ -1,4 +1,4 @@
-import type { EnemyTypeId, Vec2 } from "../engine/index.ts";
+import type { Arc, EnemyTypeId, Vec2 } from "../engine/index.ts";
 
 /**
  * Shot templates by id. Later tickets add their own (e.g. `capitalArrival`) with
@@ -8,6 +8,7 @@ export interface ShotTemplateMap {
   pdIntercept: true;
   enemyDestroyed: true;
   capitalArrival: true;
+  hullHit: true;
 }
 export type ShotTemplateId = keyof ShotTemplateMap;
 
@@ -36,6 +37,8 @@ export interface PresentationPlan {
   focus: Vec2;
   /** Simulation time of the event. */
   time: number;
+  /** For a hit on us: the side it struck, where the interior shot opens the breach. */
+  arc?: Arc;
   /** Camera overlay text, e.g. "PD CLUSTER 1 · INTERCEPT RANGE 38 m · T+03:49.3". */
   caption: string;
   subtitle: Subtitle;

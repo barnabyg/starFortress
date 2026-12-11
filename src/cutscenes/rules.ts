@@ -1,4 +1,12 @@
-import { enemyTypes, isMajorWarship, type DomainEvent, type Snapshot } from "../engine/index.ts";
+import { voiceManifest } from "../announcer/manifest.ts";
+import { compartmentFragment } from "../announcer/vocabulary.ts";
+import {
+  compartments,
+  enemyTypes,
+  isMajorWarship,
+  type DomainEvent,
+  type Snapshot,
+} from "../engine/index.ts";
 import type { PresentationPlan } from "./plan.ts";
 import { directorTuning, shotPriority } from "./tuning.ts";
 import { clockLabel, numberWords } from "./words.ts";
@@ -101,5 +109,49 @@ const capitalArrival: ShotRule = (event) => {
   };
 };
 
+const SIDES = {
+  bow: "the bow",
+  stern: "the stern",
+  port: "the port side",
+  starboard: "the starboard side",
+} as const;
+
+/** Where a hit landed, as Damage Control says it: "the forward battery", or the side. */
+function hitLocation(event: Extract<DomainEvent, { type: "hitTaken" }>): string {
+  return event.compartment
+    ? voiceManifest[compartmentFragment(event.compartment)].text
+    : SIDES[event.arc];
+}
+
+/**
+ * A heavy hit on us (`majorHitDamage` of hull or more, after shields): the interior shot,
+ * lights failing and air going out through the breach. Lighter hits get no scene.
+ */
+const hullHit: ShotRule = (event, snapshot) => {
+  if (event.type !== "hitTaken" || event.damage < directorTuning.majorHitDamage) return undefined;
+  const percent = Math.round((100 * snapshot.hull.integrity) / Math.max(1, snapshot.hull.max));
+  const where = event.compartment ? compartments[event.compartment].label : event.arc;
+  return {
+    shot: "hullHit",
+    major: true,
+    priority: shotPriority.majorHit,
+    entityIds: [event.sourceId],
+    subjectKind: event.sourceKind,
+    focus: { ...snapshot.ship.position },
+    time: event.time,
+    arc: event.arc,
+    caption: `INT CAM · ${where.toUpperCase()} · ${event.arc.toUpperCase()} ARC · HULL ${String(percent)}% · ${clockLabel(event.time)}`,
+    subtitle: {
+      speaker: "Damage Control",
+      text: `Heavy hit — ${hitLocation(event)}! We're venting atmosphere. Hull at ${numberWords(percent)} percent.`,
+    },
+  };
+};
+
 /** Every shot template's trigger. Add one line per new template. */
-export const shotRules: readonly ShotRule[] = [pdIntercept, enemyDestroyed, capitalArrival];
+export const shotRules: readonly ShotRule[] = [
+  pdIntercept,
+  enemyDestroyed,
+  capitalArrival,
+  hullHit,
+];
