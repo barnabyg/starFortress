@@ -4,6 +4,7 @@ import {
   range,
   timeToImpact,
   type DeepReadonly,
+  type SensorMode,
   type SizeClass,
   type Snapshot,
   type Vec2,
@@ -17,7 +18,7 @@ import {
   type PlotGlyph,
 } from "../contactLabels.ts";
 import type { PanelDefinition } from "../panel.ts";
-import { h, s, setText } from "../dom.ts";
+import { h, isTextField, s, setText } from "../dom.ts";
 import { helmOverlay } from "../plot/helmOverlay.ts";
 import { mainGunOverlay } from "../plot/mainGunOverlay.ts";
 import { shieldBands } from "../plot/shieldBands.ts";
@@ -173,7 +174,10 @@ function refreshGlyph(marker: ContactMarker, contact: PlotContact): void {
   marker.root.setAttribute("aria-label", `Select ${contactName(contact)} ${contact.id}`);
 }
 
-/** Centre panel: range rings, sensor reach, the ship at the centre, and detected contacts. */
+/**
+ * Centre panel: range rings, sensor reach, the ship at the centre, and detected contacts. Its
+ * title bar holds the sensor mode switch (also the S key).
+ */
 export const tacticalPlot: PanelDefinition = {
   id: "tactical-plot",
   area: "centre",
@@ -205,6 +209,23 @@ export const tacticalPlot: PanelDefinition = {
       labelLayer,
     );
     const sensorLabel = h("span", { "data-testid": "sensor-range" });
+    const modeButton = h(
+      "button",
+      {
+        type: "button",
+        class: "btn sensor-mode",
+        "aria-pressed": "false",
+        "aria-label": "Sensors passive",
+        title: "Switch sensors passive / active (S)",
+        "data-testid": "sensor-mode",
+      },
+      "Passive",
+    );
+    let mode: SensorMode = "passive";
+    const toggleMode = (): void => {
+      ctx.submit({ type: "setSensorMode", mode: mode === "active" ? "passive" : "active" });
+    };
+    modeButton.addEventListener("click", toggleMode);
     const element = h(
       "section",
       { class: "panel tactical-plot", "aria-label": "Tactical plot" },
@@ -217,6 +238,8 @@ export const tacticalPlot: PanelDefinition = {
           { class: "label" },
           `Range ${PLOT_RANGE / 1000} km · North-up · Sensors `,
           sensorLabel,
+          " ",
+          modeButton,
         ),
       ),
       h("div", { class: "screen plot-screen", "data-testid": "tactical-plot" }, svg),
@@ -224,6 +247,20 @@ export const tacticalPlot: PanelDefinition = {
 
     const contacts = new Map<string, ContactMarker>();
     const labels = new Map<string, SVGTextElement>();
+
+    const onKey = (event: KeyboardEvent): void => {
+      if (!element.isConnected) {
+        // The control room was torn down (e.g. retry): stop listening.
+        document.removeEventListener("keydown", onKey);
+        return;
+      }
+      if (event.code !== "KeyS" || event.repeat) return;
+      if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      if (isTextField(event.target)) return;
+      event.preventDefault();
+      toggleMode();
+    };
+    document.addEventListener("keydown", onKey);
 
     return {
       element,
@@ -234,6 +271,15 @@ export const tacticalPlot: PanelDefinition = {
         const sensorRange = snapshot.sensors.detectionRange;
         sensorRing.setAttribute("r", (Math.min(sensorRange, PLOT_RANGE * 1.05) * K).toFixed(1));
         setText(sensorLabel, `${Math.round(sensorRange / 1000)} km`);
+        if (snapshot.sensors.mode !== mode) {
+          mode = snapshot.sensors.mode;
+          const active = mode === "active";
+          modeButton.setAttribute("aria-pressed", String(active));
+          modeButton.setAttribute("aria-label", `Sensors ${mode}`);
+          setText(modeButton, active ? "Active" : "Passive");
+          element.dataset.sensorMode = mode;
+          svg.classList.toggle("sensors-active", active);
+        }
         bands.update(snapshot.ship.heading, snapshot.shields.arcs);
         helm.update(snapshot);
         mainGuns.update(snapshot);

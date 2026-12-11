@@ -176,3 +176,18 @@
 .tactical-plot .wave-label.unknown {
   fill: var(--amber);
 }
+
+.tactical-plot .sensor-mode {
+  margin-left: 6px;
+  padding: 2px 8px;
+}
+
+.tactical-plot .sensor-mode[aria-pressed="true"] {
+  color: var(--amber);
+  border-color: var(--amber);
+  text-shadow: 0 0 8px rgba(255, 180, 60, 0.6);
+}
+
+.tactical-plot .sensors-active .sensor-ring {
+  stroke: rgba(255, 180, 60, 0.45);
+}

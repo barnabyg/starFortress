@@ -58,6 +58,19 @@ describe("announcer", () => {
     expect(texts).toContain("Enemy cruiser off the starboard bow, Captain.");
   });
 
+  it("has Tactical announce each sensor mode switch", () => {
+    const announcer = createAnnouncer();
+    const lines = (mode: "passive" | "active") =>
+      announcer.announce([{ type: "sensorModeChanged", mode, time: 10 }], snapshot({}));
+
+    expect(lines("active")).toMatchObject([
+      { speaker: "tactical", text: "Sensors going active, Captain.", priority: "routine" },
+    ]);
+    expect(lines("passive")).toMatchObject([
+      { speaker: "tactical", text: "Sensors back to passive, Captain.", priority: "routine" },
+    ]);
+  });
+
   it("reports a contact sensors can't yet identify as unknown, with its signature size", () => {
     const cruiser = contact("c1", "cruiser", 45);
     const [line] = createAnnouncer().announce(

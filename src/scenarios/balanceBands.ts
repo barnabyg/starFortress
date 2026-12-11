@@ -25,6 +25,12 @@ import { campaign } from "./campaign.ts";
  */
 export const BALANCE_SEEDS = [1, 2, 4, 5] as const;
 
+/**
+ * Per-test limit for headless runs. One seed of a whole campaign takes 1–3 s locally but
+ * several times that on a CI runner, past Vitest's 5 s default.
+ */
+const SIMULATION_TIMEOUT_MS = 30_000;
+
 /** What one engagement must end in. Hull is a fraction of maximum; a loss counts as 0. */
 export interface Band {
   result?: "won" | "lost";
@@ -104,12 +110,16 @@ export function describeFreshBands(engagement: number): void {
       for (const difficulty of difficulties) {
         const band = freshBands[name][difficulty][engagement - 1];
         if (!band) throw new Error(`No ${name} band for engagement ${String(engagement)}`);
-        it(`${name} player on ${difficulty}: ${JSON.stringify(band)}`, () => {
-          for (const seed of BALANCE_SEEDS) {
-            const r = runFresh(engagement, difficulty, seed, players[name]);
-            expectInBand(r, band, `seed ${String(seed)}: ${percent(r)}`);
-          }
-        });
+        for (const seed of BALANCE_SEEDS) {
+          it(
+            `${name} player on ${difficulty}, seed ${String(seed)}: ${JSON.stringify(band)}`,
+            () => {
+              const r = runFresh(engagement, difficulty, seed, players[name]);
+              expectInBand(r, band, `seed ${String(seed)}: ${percent(r)}`);
+            },
+            SIMULATION_TIMEOUT_MS,
+          );
+        }
       }
     }
   });
@@ -120,23 +130,27 @@ export function describeSequenceBands(difficulty: Difficulty): void {
   describe(`balance bands: campaign in sequence on ${difficulty}`, () => {
     for (const name of Object.keys(players) as PlayerName[]) {
       const band = sequenceBands[name][difficulty];
-      it(`${name} player: ${JSON.stringify(band)}`, () => {
-        for (const seed of BALANCE_SEEDS) {
-          const results = runCampaign(difficulty, seed, players[name]);
-          const label = `seed ${String(seed)}: ${results.map(percent).join(", ")}`;
-          const last = results[results.length - 1];
-          if ("losesBy" in band) {
-            expect(last?.result, label).toBe("lost");
-            expect(last?.engagement, label).toBeLessThanOrEqual(band.losesBy);
-          } else {
-            expect(
-              results.map((r) => r.result),
-              label,
-            ).toEqual(campaign.map(() => "won"));
-            for (const r of results) expect(r.hull, label).toBeGreaterThan(band.hullAbove);
-          }
-        }
-      });
+      for (const seed of BALANCE_SEEDS) {
+        it(
+          `${name} player, seed ${String(seed)}: ${JSON.stringify(band)}`,
+          () => {
+            const results = runCampaign(difficulty, seed, players[name]);
+            const label = `seed ${String(seed)}: ${results.map(percent).join(", ")}`;
+            const last = results[results.length - 1];
+            if ("losesBy" in band) {
+              expect(last?.result, label).toBe("lost");
+              expect(last?.engagement, label).toBeLessThanOrEqual(band.losesBy);
+            } else {
+              expect(
+                results.map((r) => r.result),
+                label,
+              ).toEqual(campaign.map(() => "won"));
+              for (const r of results) expect(r.hull, label).toBeGreaterThan(band.hullAbove);
+            }
+          },
+          SIMULATION_TIMEOUT_MS,
+        );
+      }
     }
   });
 }

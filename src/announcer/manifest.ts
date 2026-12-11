@@ -67,6 +67,10 @@ export const voiceManifest = {
   "launch.missile-away": fragment("subject", "missile away", TAC),
   "launch.missiles-away": fragment("subject", "missiles away", TAC),
 
+  // Sensor mode switches.
+  "sensors.active": fragment("subject", "sensors going active", TAC),
+  "sensors.passive": fragment("subject", "sensors back to passive", TAC),
+
   // Signature size of contacts not yet identified.
   "size.small": fragment("size", "small signature", TAC),
   "size.medium": fragment("size", "medium signature", TAC),

@@ -213,6 +213,19 @@ const rules: Rules = {
     });
   },
 
+  /** "Sensors going active, Captain." Only the last switch in a frame counts. */
+  sensorModeChanged(events) {
+    const last = events.at(-1);
+    if (!last) return [];
+    return [
+      {
+        speaker: "tactical",
+        fragments: [`sensors.${last.mode}`, "address.captain"],
+        priority: "routine",
+      },
+    ];
+  },
+
   shipDestroyed(events) {
     return groupBy(events, (e) => e.kind).map((group) => ({
       speaker: "tactical",
