@@ -7,6 +7,7 @@ type Tone = "ok" | "warn" | "off";
 
 const statusLabels: Record<LauncherStatus, { text: string; tone: Tone }> = {
   unassigned: { text: "HOLD", tone: "warn" },
+  offline: { text: "OFFLINE", tone: "off" },
   unpowered: { text: "UNPOWERED", tone: "off" },
   empty: { text: "NO MISSILES", tone: "off" },
   outOfRange: { text: "OUT OF RANGE", tone: "warn" },

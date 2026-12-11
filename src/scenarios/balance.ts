@@ -233,7 +233,10 @@ function captain(style: CaptainStyle): ScriptedPlayer {
       commands.push({ type: "dumpCoolant" });
     }
     if (!style.fightsFires) return commands;
-    const fires = Object.values(snapshot.damageControl.compartments).filter((c) => c.fire > 0);
+    // A magazine cooking off comes first: it loses the ship outright.
+    const fires = Object.values(snapshot.damageControl.compartments)
+      .filter((c) => c.fire > 0)
+      .sort((a, b) => Number(b.cookOff !== null) - Number(a.cookOff !== null));
     fires.forEach((fire, i) => {
       const teamId = dcTeamIds[i];
       const team = snapshot.damageControl.teams.find((t) => t.id === teamId);

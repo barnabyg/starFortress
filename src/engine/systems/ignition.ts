@@ -19,14 +19,14 @@ export function heatRisk(world: WorldState): number {
   return clamp((fraction - t.heatFireThreshold) / (1 - t.heatFireThreshold), 0, 1);
 }
 
-/** Start a fire in a compartment (not in a vented or already burning one). */
+/** Start a fire in a compartment (not in a vented, flooded or already burning one). */
 export function ignite(
   { world, emit }: Pick<SystemContext, "world" | "emit">,
   id: CompartmentId,
   cause: FireCause,
 ): void {
   const compartment = world.damageControl.compartments[id];
-  if (compartment.vented || compartment.fire > 0) return;
+  if (compartment.vented || compartment.flooded || compartment.fire > 0) return;
   compartment.fire = t.fireStartIntensity;
   emit({ type: "fireStarted", compartment: id, cause });
 }
