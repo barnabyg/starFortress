@@ -106,6 +106,11 @@ export type ContactView = Omit<Contact, "kind"> & {
   kind: EnemyTypeId | null;
   identified: boolean;
   sizeClass: SizeClass;
+  /**
+   * True for a jamming phantom that sensors have seen through: it is marked false on the plot
+   * until it is removed. Absent for real contacts and phantoms not yet seen through.
+   */
+  falseContact?: boolean;
 };
 
 /** The world as the player sees it: ground truth except for unidentified contacts. */

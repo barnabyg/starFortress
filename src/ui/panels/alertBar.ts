@@ -39,6 +39,8 @@ export const alertBar: PanelDefinition = {
         setText(condition, `CONDITION ${snapshot.alert.toUpperCase()}`);
         condition.dataset.condition = snapshot.alert;
         setText(clock, formatClock(snapshot.time));
+        // The exact simulation time, for end-to-end tests that time sub-second spans.
+        clock.dataset.seconds = snapshot.time.toFixed(3);
         const percent = Math.ceil((snapshot.hull.integrity / snapshot.hull.max) * 100);
         setText(hull, `${String(percent)}%`);
         hull.className = `big mono ${percent > 60 ? "glow-c" : percent > 30 ? "glow-a" : "glow-r"}`;

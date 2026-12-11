@@ -3,7 +3,11 @@ import type { Comms } from "../game/comms.ts";
 import { h, setText } from "./dom.ts";
 import "./transcript.css";
 
-const LABEL: Readonly<Record<Speaker, string>> = { tactical: "TAC", damageControl: "DC" };
+const LABEL: Readonly<Record<Speaker, string>> = {
+  tactical: "TAC",
+  damageControl: "DC",
+  helm: "HELM",
+};
 
 /**
  * The announcer transcript ticker (last lines, newest at the bottom, colour-coded by speaker)

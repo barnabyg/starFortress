@@ -297,6 +297,7 @@ export const rail: System = {
       battery.reload = 0;
       const slugs = Math.min(battery.turrets, battery.slugs);
       battery.slugs -= slugs;
+      world.stats.slugsFired += slugs;
       addHeat(world, slugs * railTuning.heatPerSlug);
       let hits = 0;
       for (let n = 0; n < slugs; n++) if (rng.next() < battery.hitChance) hits += 1;

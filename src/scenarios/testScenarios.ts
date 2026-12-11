@@ -41,6 +41,25 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /**
+   * A jammer to starboard, already jamming: Tactical calls it, phantoms appear beside it and
+   * are soon marked false.
+   */
+  "e2e-jammer": {
+    id: "e2e-jammer",
+    name: "Engagement 01",
+    waves: [
+      {
+        id: "t-jammer",
+        enemy: "jammer",
+        count: 1,
+        bearing: 90,
+        range: 20_000,
+        startTime: 0.2,
+        spread: 0,
+      },
+    ],
+  },
   /** A lone frigate off the starboard bow, inside the fore rail arc, for weapon assignment. */
   "e2e-frigate": {
     id: "e2e-frigate",
@@ -51,7 +70,7 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
         enemy: "frigate",
         count: 1,
         bearing: 30,
-        range: 25_000,
+        range: 20_000,
         startTime: 0.2,
         spread: 0,
       },
@@ -96,6 +115,26 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /**
+   * A destroyer off the starboard quarter starting its attack run, close enough to launch
+   * torpedoes within seconds. PD is empty, so nothing is shot down.
+   */
+  "e2e-destroyer": {
+    id: "e2e-destroyer",
+    name: "Engagement 01",
+    pdAmmo: 0,
+    waves: [
+      {
+        id: "t-destroyer",
+        enemy: "destroyer",
+        count: 1,
+        bearing: 120,
+        range: 10_000,
+        startTime: 0.2,
+        spread: 0,
+      },
+    ],
+  },
   /** A battleship jumps in to starboard (capital-arrival scene), then charges her main gun. */
   "e2e-battleship": {
     id: "e2e-battleship",
@@ -106,7 +145,8 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
         enemy: "battleship",
         count: 1,
         bearing: 90,
-        range: 30_000,
+        // Just inside main-gun range, so the charge starts within seconds.
+        range: 27_000,
         startTime: 0.5,
         spread: 0,
       },
@@ -143,7 +183,7 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
         id: "t-salvo",
         enemy: "missile",
         // Enough that the default (half-strength) starboard shield can't save the hull.
-        count: 5,
+        count: 10,
         bearing: 95,
         range: 9_000,
         startTime: 0.5,
@@ -173,6 +213,26 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
     name: "Engagement 01",
     radiatorsExtended: true,
     startingFires: { engineering: 0.5 },
+    waves: [],
+  },
+  /**
+   * The missile magazine already burning, a frigate far off for the launchers and no other
+   * danger: the cook-off countdown runs, and flooding the magazine stops it.
+   */
+  "e2e-magazine-fire": {
+    id: "e2e-magazine-fire",
+    name: "Engagement 01",
+    radiatorsExtended: true,
+    startingFires: { magazine: 0.3 },
+    waves: [{ id: "t-far", enemy: "frigate", count: 1, bearing: 0, range: 40_000, startTime: 0 }],
+  },
+  /** The magazine burning with seconds left on its countdown: the ship is lost to a cook-off. */
+  "e2e-magazine-detonation": {
+    id: "e2e-magazine-detonation",
+    name: "Engagement 01",
+    radiatorsExtended: true,
+    startingFires: { magazine: 0.3 },
+    cookOffLeft: 4,
     waves: [],
   },
   /**
@@ -206,7 +266,7 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
     ],
   },
   /**
-   * One missile launched 600 m out: full-power PD kills it ~220 m from the hull, a close
+   * One missile launched 900 m out: full-power PD kills it ~220 m from the hull, a close
    * intercept that plays full-screen. A far-off late wave keeps the engagement from ending.
    */
   "e2e-close-intercept": {
@@ -218,7 +278,7 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
         enemy: "missile",
         count: 1,
         bearing: 95,
-        range: 600,
+        range: 900,
         startTime: 1,
         spread: 0,
       },
@@ -229,6 +289,53 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
         bearing: 270,
         range: 40_000,
         startTime: 3_600,
+      },
+    ],
+  },
+  /**
+   * `e2e-close-intercept` with the missile launched 6 s in rather than 1 s. A camera-feed scene
+   * lasts only 3 s of real time, so a test watching for one must already be waiting when it
+   * fires; the 1 s launch can be over before a loaded runner gets past the briefing.
+   */
+  "e2e-feed-intercept": {
+    id: "e2e-feed-intercept",
+    name: "Engagement 01",
+    waves: [
+      {
+        id: "t-close",
+        enemy: "missile",
+        count: 1,
+        bearing: 95,
+        range: 900,
+        startTime: 6,
+        spread: 0,
+      },
+      {
+        id: "t-later",
+        enemy: "hornet",
+        count: 1,
+        bearing: 270,
+        range: 40_000,
+        startTime: 3_600,
+      },
+    ],
+  },
+  /**
+   * A quiet start with an 8 s FTL spool: spool the drive and jump out before the only wave,
+   * far in the future, arrives. Ends as a withdrawal.
+   */
+  "e2e-ftl": {
+    id: "e2e-ftl",
+    name: "Engagement 01",
+    ftlSpoolTime: 8,
+    waves: [
+      {
+        id: "t-later",
+        enemy: "frigate",
+        count: 1,
+        bearing: 0,
+        range: 45_000,
+        startTime: 600,
       },
     ],
   },

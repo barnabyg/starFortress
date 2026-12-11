@@ -1,7 +1,7 @@
 import { damageContact } from "../combat.ts";
 import { enemyTypes } from "../data/enemies.ts";
 import { range } from "../geometry.ts";
-import type { Contact } from "../model.ts";
+import type { Contact, WorldState } from "../model.ts";
 import type { System } from "../system.ts";
 import { pdTuning } from "../tuning/pd.ts";
 import { systemPerformance } from "./systemPerformance.ts";
@@ -82,7 +82,9 @@ export const pd: System = {
     const ship = world.ship.position;
     state.effectiveness =
       Math.min(pdTuning.maxBoost, Math.max(0, world.power.bus.pd.delivered / pdTuning.fullPower)) *
-      systemPerformance(world, "pd");
+      systemPerformance(world, "pd") *
+      // Jamming throws PD fire off (read defensively: narrow test engagements may lack it).
+      ((world as Partial<WorldState>).jamming?.pdFactor ?? 1);
     for (const mount of state.mounts) mount.targetId = null;
     if (state.effectiveness <= 0 || state.ammo <= 0) return;
 
@@ -103,6 +105,7 @@ export const pd: System = {
       if (state.ammo <= 0) return;
       const fired = Math.min(rounds, state.ammo);
       state.ammo = Math.max(0, state.ammo - fired);
+      world.stats.pdRoundsFired += fired;
       addHeat(world, fired * pdTuning.heatPerRound);
       const target = targets[i % targets.length];
       if (target === undefined) return;

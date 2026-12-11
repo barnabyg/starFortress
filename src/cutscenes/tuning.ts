@@ -20,7 +20,7 @@ export const directorTuning = {
    * scene: a missile through a weak shield or a battleship main-gun round, not drone fire,
    * shield-blunted warheads or cruiser beams.
    */
-  majorHitDamage: 5,
+  majorHitDamage: 4,
 } as const;
 
 /** Event priorities: higher wins a frame and pre-empts a playing feed scene. */
@@ -33,6 +33,8 @@ export const shotPriority = {
   /** A hit on us of at least `majorHitDamage`. */
   majorHit: 3,
   capitalArrival: 4,
+  /** The magazine cooked off: the ship is lost, so it beats every other scene. */
+  magazineDetonation: 5,
 } as const;
 
 /** Real-time length of each shot, seconds. */

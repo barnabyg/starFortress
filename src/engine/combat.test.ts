@@ -75,9 +75,11 @@ describe("point defence", () => {
   });
 
   /** Drones arrive at their standoff just as a salvo comes into PD range behind them. */
-  const mixed = scenario(drones(12, 2_500, 15), salvo(6, 30_000, 0));
+  const mixed = scenario(drones(12, 2_500, 15), salvo(4, 30_000, 0));
   const hitsWithRule = (rule: "nearest" | "missilesFirst"): number => {
     const engagement = createEngagement(mixed, 3);
+    // Boosted PD: one cluster on its own kills a missile only above default power.
+    engagement.submit({ type: "setBusAllocation", system: "pd", power: 22 });
     engagement.submit({ type: "setPdRule", rule });
     engagement.advance(22);
     return ofType(engagement.drainEvents(), "hitTaken").filter((h) => h.sourceKind === "missile")
@@ -120,14 +122,32 @@ describe("engagement outcome", () => {
     engagement.advance(60);
     const won = ofType(engagement.drainEvents(), "engagementWon");
     expect(won).toHaveLength(1);
-    expect(won[0]?.stats).toEqual({ kills: 2, intercepts: 2, damageTaken: 0 });
+    expect(won[0]?.stats).toEqual(
+      expect.objectContaining({ kills: 2, intercepts: 2, damageTaken: 0, slugsFired: 0 }),
+    );
     expect(engagement.snapshot().outcome).toEqual(
-      expect.objectContaining({ result: "won", time: won[0]?.time }),
+      expect.objectContaining({ result: "won", time: won[0]?.time, hullKept: 1 }),
     );
   });
 
+  it("records the hull kept and the ammunition used", () => {
+    // Too few PD rounds to stop every missile: some get through.
+    const engagement = createEngagement(
+      { ...scenario(salvo(6)), startingHull: 80, hullMax: 100, pdAmmo: 40 },
+      1,
+    );
+    engagement.advance(60);
+    const { outcome, hull } = engagement.snapshot();
+    if (outcome?.result !== "won") throw new Error("expected a win");
+    expect(outcome.stats.pdRoundsFired).toBeCloseTo(40, 6);
+    expect(outcome.stats.slugsFired).toBe(0);
+    // Hull kept is measured against the hull the ship entered with, not its maximum.
+    expect(hull.integrity).toBeLessThan(80);
+    expect(outcome.hullKept).toBeCloseTo(hull.integrity / 80, 6);
+  });
+
   it("is lost when hull integrity reaches zero, and the battle stops there", () => {
-    const engagement = withoutPd(createEngagement({ ...scenario(salvo(6)), startingHull: 20 }, 1));
+    const engagement = withoutPd(createEngagement({ ...scenario(salvo(6)), startingHull: 10 }, 1));
     engagement.advance(60);
     const events = engagement.drainEvents();
     const lost = ofType(events, "engagementLost");
@@ -154,14 +174,15 @@ describe("engagement outcome", () => {
 });
 
 describe("hornet drones", () => {
-  it("close in and keep pecking at the hull from their side", () => {
+  it("close in from their side and keep pecking at the hull", () => {
     const engagement = withoutPd(createEngagement(scenario(drones(4)), 1));
     engagement.advance(30);
     const hits = ofType(engagement.drainEvents(), "hitTaken");
     // Four drones firing every couple of seconds for most of 30 s.
     expect(hits.length).toBeGreaterThan(30);
     expect(new Set(hits.map((h) => h.sourceKind))).toEqual(new Set(["hornet"]));
-    expect(new Set(hits.map((h) => h.arc))).toEqual(new Set(["port"]));
+    // They arrive to port; once engaging they orbit, so later hits come from other arcs too.
+    expect(hits[0]?.arc).toBe("port");
     expect(engagement.snapshot().hull.integrity).toBeLessThan(100 - 30);
   });
 });

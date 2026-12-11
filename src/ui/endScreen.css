@@ -31,6 +31,11 @@
   text-shadow: 0 0 16px rgba(89, 255, 138, 0.6);
 }
 
+.end-screen[data-result="withdrawn"] .end-title {
+  color: var(--cyan);
+  text-shadow: 0 0 16px rgba(79, 227, 255, 0.6);
+}
+
 .end-screen[data-result="lost"] .end-title {
   color: var(--red);
   text-shadow: 0 0 16px rgba(255, 59, 48, 0.7);
@@ -53,6 +58,53 @@
   font-size: 20px;
   color: var(--amber);
   text-align: right;
+}
+
+.end-screen .end-score {
+  margin: 0 auto 28px;
+  width: max-content;
+}
+
+.end-screen .end-score-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 16px;
+}
+
+.end-screen .end-score-total {
+  font-size: 32px;
+  color: var(--amber);
+}
+
+.end-screen .end-score-rating[data-rating="gold"] {
+  color: #ffd24a;
+}
+
+.end-screen .end-score-rating[data-rating="silver"] {
+  color: #d8dee6;
+}
+
+.end-screen .end-score-rating[data-rating="bronze"] {
+  color: #d08a4a;
+}
+
+.end-screen .end-score-lines {
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+.end-screen .end-score-lines th,
+.end-screen .end-score-lines td {
+  padding: 2px 12px;
+  font-weight: 400;
+}
+
+.end-screen .end-score-lines .points {
+  text-align: right;
+  color: var(--amber);
 }
 
 .end-screen .retry {

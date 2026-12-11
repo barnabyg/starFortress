@@ -7,8 +7,8 @@
  * urgency x take, at `clipPath(...)`. Adding a phrase means adding an entry here.
  */
 
-/** Officer roles with a voice in the first playable. Engineering and Helm come later. */
-export type Speaker = "tactical" | "damageControl";
+/** Officer roles with a voice in the first playable. Engineering comes later. */
+export type Speaker = "tactical" | "damageControl" | "helm";
 
 /** Calm for routine reports, urgent for critical ones. Each fragment is recorded in both. */
 export type Urgency = "calm" | "urgent";
@@ -41,8 +41,10 @@ export interface FragmentEntry {
 }
 
 const BOTH: readonly Speaker[] = ["tactical", "damageControl"];
+const ALL: readonly Speaker[] = ["tactical", "damageControl", "helm"];
 const TAC: readonly Speaker[] = ["tactical"];
 const DC: readonly Speaker[] = ["damageControl"];
+const HELM: readonly Speaker[] = ["helm"];
 
 function fragment(slot: Slot, text: string, speakers: readonly Speaker[]): FragmentEntry {
   return { slot, text, speakers, urgencies: ["calm", "urgent"], takes: 3 };
@@ -54,14 +56,34 @@ export const voiceManifest = {
   "subject.hornet-many": fragment("subject", "enemy drones", TAC),
   "subject.missile": fragment("subject", "missile inbound", TAC),
   "subject.missile-many": fragment("subject", "missiles inbound", TAC),
+  "subject.torpedo": fragment("subject", "torpedo inbound", TAC),
+  "subject.torpedo-many": fragment("subject", "torpedoes inbound", TAC),
   "subject.frigate": fragment("subject", "enemy frigate", TAC),
   "subject.frigate-many": fragment("subject", "enemy frigates", TAC),
+  "subject.destroyer": fragment("subject", "enemy destroyer", TAC),
+  "subject.destroyer-many": fragment("subject", "enemy destroyers", TAC),
   "subject.cruiser": fragment("subject", "enemy cruiser", TAC),
   "subject.cruiser-many": fragment("subject", "enemy cruisers", TAC),
+  "subject.jammer": fragment("subject", "enemy jammer", TAC),
+  "subject.jammer-many": fragment("subject", "enemy jammers", TAC),
   "subject.battleship": fragment("subject", "enemy battleship", TAC),
   "subject.battleship-many": fragment("subject", "enemy battleships", TAC),
   "subject.contact": fragment("subject", "unknown contact", TAC),
   "subject.contact-many": fragment("subject", "unknown contacts", TAC),
+
+  // Our own missile launches.
+  "launch.missile-away": fragment("subject", "missile away", TAC),
+  "launch.missiles-away": fragment("subject", "missiles away", TAC),
+
+  // Sensor mode switches.
+  "sensors.active": fragment("subject", "sensors going active", TAC),
+  "sensors.passive": fragment("subject", "sensors back to passive", TAC),
+
+  // Enemy jamming: it starts, it stops, and phantoms that sensors see through.
+  "jamming.detected": fragment("subject", "jamming", TAC),
+  "jamming.stopped": fragment("subject", "jamming has stopped", TAC),
+  "jamming.false-contact": fragment("subject", "false contact", TAC),
+  "jamming.false-contact-many": fragment("subject", "false contacts", TAC),
 
   // Signature size of contacts not yet identified.
   "size.small": fragment("size", "small signature", TAC),
@@ -83,12 +105,28 @@ export const voiceManifest = {
   "state.destroyed": fragment("state", "destroyed", TAC),
   "state.jumped-in": fragment("state", "dropping out of FTL", TAC),
   "state.main-gun-charging": fragment("state", "charging her main gun", TAC),
+  "state.attack-run": fragment("state", "starting an attack run", TAC),
+  "state.launching-torpedo": fragment("state", "launching torpedoes", TAC),
+  "state.launching": fragment("state", "launching", TAC),
 
   // Damage Control subjects.
   "dc.hit": fragment("subject", "we're hit", DC),
   "dc.hull": fragment("subject", "hull integrity at", DC),
   "dc.fire": fragment("subject", "fire in", DC),
   "dc.cannot-vent": fragment("subject", "cannot vent", DC),
+  "dc.cook-off": fragment("subject", "magazine cook-off in", DC),
+  "dc.magazine-fire-out": fragment("subject", "magazine fire is out", DC),
+
+  // Seconds left on a countdown (the magazine cook-off): every value its tuning can call.
+  "seconds.60": fragment("state", "sixty seconds", DC),
+  "seconds.45": fragment("state", "forty-five seconds", DC),
+  "seconds.40": fragment("state", "forty seconds", DC),
+  "seconds.30": fragment("state", "thirty seconds", DC),
+  "seconds.20": fragment("state", "twenty seconds", DC),
+  "seconds.15": fragment("state", "fifteen seconds", DC),
+  "seconds.10": fragment("state", "ten seconds", DC),
+  "seconds.5": fragment("state", "five seconds", DC),
+  "seconds.unknown": fragment("state", "moments", DC),
 
   // Ship systems, by bus line (and the reactor): what stops a compartment being vented.
   "system.shieldBow": fragment("system", "the bow shields", DC),
@@ -97,11 +135,13 @@ export const voiceManifest = {
   "system.shieldStern": fragment("system", "the stern shields", DC),
   "system.pd": fragment("system", "point defence", DC),
   "system.rail": fragment("system", "the rail guns", DC),
+  "system.launchers": fragment("system", "the missile launchers", DC),
   "system.lance": fragment("system", "the lance", DC),
   "system.drive": fragment("system", "the drive", DC),
   "system.sensors": fragment("system", "sensors", DC),
   "system.lifeSupport": fragment("system", "life support", DC),
   "system.damageControl": fragment("system", "damage-control gear", DC),
+  "system.ftl": fragment("system", "the FTL drive", DC),
   "system.reactor": fragment("system", "the reactor", DC),
   "system.unknown": fragment("system", "a system", DC),
   "conjunction.and": fragment("conjunction", "and", DC),
@@ -139,7 +179,13 @@ export const voiceManifest = {
   "compartment.hangar": fragment("compartment", "the hangar", DC),
   "compartment.unknown": fragment("compartment", "an unmarked compartment", DC),
 
-  "address.captain": fragment("address", "Captain", BOTH),
+  // Helm: the FTL spool, from starting it to the jump.
+  "helm.ftl-spooling": fragment("subject", "spooling the FTL drive", HELM),
+  "helm.ftl-halfway": fragment("subject", "FTL spool at fifty percent", HELM),
+  "helm.ftl-final": fragment("subject", "stand by to jump", HELM),
+  "helm.ftl-jump": fragment("subject", "jumping now", HELM),
+
+  "address.captain": fragment("address", "Captain", ALL),
 } as const satisfies Record<string, FragmentEntry>;
 
 export type FragmentId = keyof typeof voiceManifest;

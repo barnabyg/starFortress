@@ -44,4 +44,18 @@ describe("contact labels on the tactical plot", () => {
     expect(plotGlyph(missile)).toBe("missile");
     expect(groupLabel([missile], origin)).toBe("SALVO ×1 · 270° · TTI 00:10");
   });
+
+  it("an identified jammer shows its own glyph and plot label", () => {
+    const jammer = contact({ kind: "jammer", identified: true, sizeClass: "medium" });
+    expect(plotGlyph(jammer)).toBe("jammer");
+    expect(contactName(jammer)).toBe("Jammer");
+    expect(groupLabel([jammer], origin)).toBe("JAMMER ×1 · 090° · 30 km");
+  });
+
+  it("a phantom seen through is marked false", () => {
+    const phantom = contact({ id: "phantom-1", identified: true, falseContact: true });
+    expect(plotGlyph(phantom)).toBe("false");
+    expect(contactName(phantom)).toBe("False contact");
+    expect(groupLabel([phantom], origin)).toBe("FALSE ×1 · 090° · 30 km");
+  });
 });

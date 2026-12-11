@@ -7,7 +7,7 @@ import { panels } from "./panels/index.ts";
 import { createContactSelection } from "./selection.ts";
 import "./controlRoom.css";
 
-const AREAS: readonly PanelArea[] = ["alert", "left", "centre", "right", "bottom", "helm"];
+const AREAS: readonly PanelArea[] = ["alert", "left", "centre", "right", "bottom"];
 
 /**
  * Lays out every registered panel and feeds them the session's frames. Returns a function that

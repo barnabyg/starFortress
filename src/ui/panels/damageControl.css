@@ -37,27 +37,20 @@
   stroke-width: 1.2;
 }
 
+/* Schematic units: 15 keeps every label at least 9 CSS pixels tall at 1280×720. */
 .dc-room text {
   text-anchor: middle;
-  font-size: 11px;
+  font-size: 15px;
   fill: #4f9aa8;
 }
 
-.dc-room .dc-name {
-  font-size: 12px;
-}
-
 .dc-room .dc-crew {
-  text-anchor: start;
-  font-size: 10px;
   fill: #3c6a74;
 }
 
-/* Pressure-door marker, shown alongside fire and damage. */
+/* Pressure-door marker, shown alongside fire and damage, in place of the crew. */
 .dc-room .dc-doors {
-  font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.08em;
 }
 
 .dc-room[data-doors="sealed"] .dc-doors {
@@ -103,6 +96,20 @@
   fill: var(--dim);
 }
 
+.dc-room[data-state="flooded"] rect {
+  fill: #0d1a0a;
+  stroke: #7fa860;
+  stroke-dasharray: 4 2;
+}
+
+.dc-room[data-state="flooded"] text {
+  fill: #9fc480;
+}
+
+.dc-room[data-doors="flooded"] .dc-doors {
+  fill: #b5e08c;
+}
+
 .dc-room.sealed rect {
   stroke-width: 3;
 }
@@ -139,7 +146,7 @@
 
 .dc-team text {
   text-anchor: middle;
-  font: bold 11px var(--mono);
+  font: bold 15px var(--mono);
   fill: var(--cyan);
 }
 
@@ -173,8 +180,8 @@
 .dc-panel .dc-controls {
   flex: none;
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto auto;
-  grid-template-areas: "teams target vent seal";
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "teams target vent flood seal";
   align-items: center;
   gap: 6px 12px;
   margin-top: 8px;
@@ -183,10 +190,10 @@
 
 @container (width < 620px) {
   .dc-panel .dc-controls {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
     grid-template-areas:
-      "target vent seal"
-      "teams teams teams";
+      "target vent flood seal"
+      "teams teams teams teams";
     gap: 6px 8px;
   }
 }
@@ -231,16 +238,20 @@
 }
 
 .dc-panel .dc-evacuate {
-  margin-top: 4px;
+  align-self: start;
+  margin-top: 2px;
 }
 
 .dc-panel .dc-evacuate[aria-pressed="true"] {
   color: var(--amber);
+  border-color: var(--amber-dim);
+  text-shadow: 0 0 8px rgba(255, 180, 60, 0.6);
+  box-shadow: inset 0 0 10px rgba(255, 180, 60, 0.15);
 }
 
 .dc-panel .dc-refused {
   max-width: var(--dc-switch-width);
-  font-size: 10px;
+  font-size: 11px;
   text-align: center;
   color: #e0503a;
 }
@@ -264,6 +275,10 @@
   grid-area: vent;
 }
 
+.dc-panel .dc-flood {
+  grid-area: flood;
+}
+
 .dc-panel .dc-seal {
   grid-area: seal;
 }
@@ -275,7 +290,8 @@
 }
 
 .dc-panel .dc-switch .label {
-  font-size: 9px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
 }
 
 /* The plate names the compartment the switch acts on. */
@@ -292,6 +308,74 @@
 }
 
 .dc-panel .dc-switch .guard-switch {
-  font-size: 10px;
-  letter-spacing: 0.04em;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+/*
+ * Narrowest (1024 px windows): the three switches take a row of their own, without plates (the
+ * selected compartment is named just below), and the evacuate button sits beside its name.
+ */
+@container (width < 400px) {
+  .dc-panel .dc-controls {
+    grid-template-columns: repeat(3, auto);
+    grid-template-areas:
+      "vent flood seal"
+      "target target target"
+      "teams teams teams";
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .dc-panel .dc-switch {
+    --dc-switch-width: 88px;
+    padding-top: 2px;
+  }
+
+  .dc-panel .dc-plate {
+    display: none;
+  }
+
+  .dc-panel .dc-target {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 8px;
+    row-gap: 0;
+  }
+
+  .dc-panel .dc-target .dc-evacuate {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    margin-top: 0;
+  }
+
+  .dc-panel .dc-selected,
+  .dc-panel .dc-requirement {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+/*
+ * Short windows (1280×720 and the like) at the mid width: the team list moves under the
+ * selected compartment, beside the switches, and the switch faces get shorter, so the schematic
+ * gets the height its labels need to stay legible.
+ */
+@media (max-height: 800px) {
+  @container (400px <= width < 620px) {
+    .dc-panel .dc-controls {
+      grid-template-areas:
+        "target vent flood seal"
+        "teams vent flood seal";
+      grid-template-rows: auto 1fr;
+      row-gap: 2px;
+      margin-top: 6px;
+    }
+
+    .dc-panel .dc-switch .guarded {
+      height: 44px;
+    }
+  }
 }

@@ -10,7 +10,7 @@ export const lanceTuning = {
   /** Damage one shot deals, weapon damage units (a cruiser has 25). */
   damage: 40,
   /** Beyond this range, metres, the lance does not fire. */
-  maxRange: 45_000,
+  maxRange: 30_000,
   /** The bow must be within this many degrees of the target to fire. */
   axisTolerance: 2,
   /** Heat added to the sink per shot, HU. */

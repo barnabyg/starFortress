@@ -2,27 +2,49 @@
 
 - **Engagement** — one battle, from first contact until victory, withdrawal (FTL jump) or loss.
 - **Wave** — a group of threats the threat director releases together; waves within an engagement may overlap.
-- **Threat budget** — the points the threat director may spend on enemies in an engagement.
+- **Threat budget** — the points the threat director may spend on enemies in an engagement; each enemy type has a **threat cost**.
+- **Threat director** — the engine system that spends an engagement's threat budget: it releases set pieces on time and picks the other waves' enemy types and bearings, phase by phase, with the engagement's seeded random stream.
+- **Roster** — the enemy types the threat director may send in an engagement, each with an optional cap (for the whole engagement) and per-wave limit.
+- **Set piece** — a wave pinned to a time in an engagement's description, such as a capital ship's arrival; paid for out of the threat budget.
+- **Pacing profile** — an engagement's phases (duration, share of the budget, number of waves) giving build, spike, breathing space and bigger spike.
+- **Hold-back** — the threat director holding its next wave while the player is overwhelmed (hull, fires, heat throttle past the difficulty's tolerance); Easy and Normal only.
+- **Combination rule** — threats the threat director sends together as one dilemma, defined as data with a name, budget cost and earliest phase (e.g. cruiser crossfire: a cruiser with a missile salvo on the opposite arc).
 - **Refit** — the step between engagements that partly repairs damage, restocks ammunition and replaces crew; the rest carries over.
+- **Balance band** — the outcome and final-hull range a scripted player (passive, careless or competent) must reach in each campaign engagement and difficulty; the bands are the tuning contract, checked headlessly.
 - **Threat tier** — an enemy type's weight class (swarm, munition, light, medium, heavy, boss), as in the design doc's roster.
 - **Capital ship** — an enemy of heavy tier or above (e.g. the battleship); arrives as a set piece.
 - **Major warship** — an enemy of medium tier or above (cruisers and capital ships); identifying one is urgent and destroying one is a major event.
 - **Evacuate** — move a compartment's crew out of it, so venting or fire there does not kill them.
 - **Contact** — anything on the tactical plot; may be unidentified, misidentified, or a jamming phantom.
+- **Jammer** — a medium-tier enemy that, while it has the ship in range, puts phantom contacts on the plot, lowers PD effectiveness and slows identification; active sensors reduce all three.
+- **Phantom contact** — a false contact jamming puts on the plot near a real one's bearing. It looks like any unknown contact until sensors see through it; it is then marked **false** and soon removed.
+- **Threat vector** — the line the tactical plot draws ahead of a moving contact along its velocity, showing where it is heading.
+- **Movement behaviour** — how an enemy type manoeuvres, set in its data: approach-and-hold, orbit, flank-to-weakest-arc, fall-back-when-hit or attack run. Movement rules use the behaviour, never the enemy kind.
+- **Attack run** — a movement behaviour (destroyers): a fast run in on one arc ending in a torpedo launch, then a break-off that swings round the ship before the next run.
+- **Sensor mode** — **passive** (the default: listen only) or **active** (emit: longer detection range and faster identification, but enemy shots land more often and hit harder because every enemy knows where we are). Switched from the tactical plot or with the S key.
 - **Arc** — one of the four shield quadrants: bow, stern, port, starboard.
 - **Bus** — the ship's power distribution network; split into port and starboard trunks.
 - **Brown-out** — demand exceeding reactor output plus battery; systems drop in the player's priority order.
 - **Compartment** — a section of the ship on the damage-control schematic; the unit of fire, breach, crew and venting.
 - **Seal** — shut a compartment's pressure doors, so fire cannot spread into or out of it and DC teams cannot pass through it.
 - **Vent** — open a compartment to space: puts its fire out and kills the crew still inside. Refused while any of its systems runs. A vented compartment is sealed; opening its doors again repressurises it.
-- **Guarded switch** — a control for a drastic action (SCRAM, coolant dump, vent, seal) under a striped cover that must be lifted before the switch can be thrown. The damage-control switches act on the selected compartment, and their covers close when the selection changes.
+- **Flood** — fill a compartment with inert gas: puts its fire out and kills the crew still inside, without shutting its systems down first; its systems are offline until the gas is cleared by opening its doors (flooding shuts them).
+- **Missile magazine** — the compartment beside the forward battery that holds the launchers' missile stock. Flooding or venting it destroys half the missiles and takes the launchers offline until it is cleared.
+- **Cook-off** — the countdown a fire in the missile magazine starts; if the fire still burns when it runs out, the magazine detonates and the ship is lost (**magazine detonation**).
+- **Guarded switch** — a control for a drastic action (SCRAM, coolant dump, vent, flood, seal, FTL spool) under a striped cover that must be lifted before the switch can be thrown. The damage-control switches act on the selected compartment, and their covers close when the selection changes.
 - **DC team** — a damage-control team of crew that moves between compartments to fight fires and repair systems.
+- **FTL spool** — charging the FTL drive to jump out of an engagement: started and cancelled from the helm, it draws a large constant power and heavy hits set it back. When it completes the ship jumps.
+- **Withdrawal** — an engagement ended by an FTL jump rather than victory or loss. It scores less than a victory and is not rated, but the campaign moves on through the refit as after a win; in a skirmish it ends the run.
 - **Spinal lance** — the main gun, fixed along the bow; aimed by rotating the ship.
 - **PD (point defence)** — short-range weapons that kill missiles, drones and fighters.
 - **Rail battery** — a pair of slow-traversing turrets with a fixed arc (fore or aft), firing slugs at one target.
+- **Missile launchers** — two tubes firing our own long-range anti-ship missiles from a finite magazine at a target the player assigns; each missile flies to its target and can be shot down, miss or strike.
+- **Weapon group** — one row of the weapons panel: the spinal lance, one rail battery, the missile launchers, or the PD cannons. Selecting a group shows its controls.
 - **Auto mode** — a weapon picks its own targets by a rule (rails: nearest, or most dangerous by threat tier); a player's assignment overrides it until that target is gone. Rail batteries start on **manual** and fire only where assigned; on auto they hit less often than at a target the player assigned.
 - **Cut-scene** — a short real-time 3D cinematic of a specific simulation event.
 - **Camera feed** — the picture-in-picture inset on the tactical plot that shows minor cut-scenes without leaving the control room.
 - **Shot template** — a reusable camera/timing recipe the cut-scene director applies to an event.
 - **Announcement** — a voice line assembled from fragments and spoken by an officer role (Tactical, Engineering, Damage Control, Helm).
 - **In-game menu** — the pause menu opened with Esc or the Menu button during an engagement: resume, restart the engagement, or abandon to the title screen. Pauses on every difficulty, unlike the tactical pause, and silences all sound while open. Sound is also suspended between battles (end screen, refit, briefing).
+- **Skirmish** — play beyond the campaign: a **run** of **rounds**, each an engagement the threat director builds from every enemy type at a rising threat budget, with a refit between rounds. A loss, a withdrawal, or stopping at a refit, ends the run with its **run score**; the best per difficulty is kept locally, apart from campaign progress.
+- **Score** — an engagement's points on the end screen, from hull kept, result, kills, missiles stopped, time and ammunition used, multiplied by difficulty. Its **rating** (bronze, silver, gold or none) judges the fight before the multiplier; only a victory is rated. The **campaign score** is the running total of the won and withdrawn engagements' scores.

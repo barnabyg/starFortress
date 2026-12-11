@@ -2,17 +2,19 @@
   position: relative;
   width: 100vw;
   height: 100vh;
-  padding: 14px;
+  padding: 10px;
   display: grid;
   /* Side columns scale with the window. As minmax() they always took their maximum (grid grows
      fixed tracks before 1fr ones), leaving the plot and damage control under 100px at 1024. */
   grid-template-columns: clamp(340px, 27vw, 430px) minmax(0, 1fr) clamp(340px, 28vw, 450px);
-  grid-template-rows: 74px minmax(0, 1fr) minmax(200px, 300px);
+  grid-template-rows: 64px minmax(0, 1fr) minmax(200px, 300px);
+  /* The right column stacks weapons, shields, helm and cinematics, each sized to its content
+     but the weapons panel, so it does not follow the centre's row split. */
   grid-template-areas:
     "alert alert alert"
     "left centre right"
-    "left bottom helm";
-  gap: 12px;
+    "left bottom right";
+  gap: 10px;
   background: radial-gradient(ellipse at 50% 40%, #121a22 0%, var(--bg) 70%);
 }
 
@@ -83,7 +85,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .area > .panel {
@@ -105,6 +107,18 @@
 .area-bottom {
   grid-area: bottom;
 }
-.area-helm {
-  grid-area: helm;
+
+/* Short windows (1280×720 and the like): the right column stacks four panels whose content
+   barely fits, and Linux font metrics need ~30px more than Windows. Tighter panel padding,
+   title spacing and gaps there give the weapons panel room on every platform. */
+@media (max-height: 800px) {
+  .area-right {
+    gap: 6px;
+  }
+  .area-right > .panel {
+    padding: 7px 12px;
+  }
+  .area-right > .panel .title {
+    margin-bottom: 6px;
+  }
 }

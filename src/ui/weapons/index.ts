@@ -1,16 +1,17 @@
-import type { WeaponCardDefinition } from "./card.ts";
-import { lanceCard } from "./lanceCard.ts";
-import { pdCard } from "./pdCard.ts";
-import { railCard, railControlsCard } from "./railCard.ts";
+import type { WeaponGroupDefinition } from "./card.ts";
+import { lanceGroup } from "./lanceCard.ts";
+import { launcherGroup } from "./launcherCard.ts";
+import { pdGroup } from "./pdCard.ts";
+import { railGroup } from "./railCard.ts";
 
 /**
- * Weapon cards, top to bottom, as in the mock-up (lance, rail, missiles, PD...). Add one line
+ * Weapon groups, top to bottom, as in the mock-up (lance, rail, missiles, PD...). Add one line
  * per weapon ticket.
  */
-export const weaponCards: readonly WeaponCardDefinition[] = [
-  lanceCard,
-  railControlsCard,
-  railCard("railFore"),
-  railCard("railAft"),
-  pdCard,
+export const weaponGroups: readonly WeaponGroupDefinition[] = [
+  lanceGroup,
+  railGroup("railFore"),
+  railGroup("railAft"),
+  launcherGroup,
+  pdGroup,
 ];

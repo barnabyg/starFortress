@@ -12,8 +12,11 @@ import {
 /** A contact as the plot receives it in a snapshot. */
 export type PlotContact = DeepReadonly<ContactView>;
 
-/** Plot glyph: the type's own once identified, a generic unknown marker before. */
-export type PlotGlyph = EnemyType["glyph"] | "unknown";
+/**
+ * Plot glyph: the type's own once identified, a generic unknown marker before, and a false
+ * marker for a jamming phantom that sensors have seen through.
+ */
+export type PlotGlyph = EnemyType["glyph"] | "unknown" | "false";
 
 /** Compass bearing as three digits and a degree sign, e.g. `045°`. */
 export const formatBearing = (n: number): string =>
@@ -26,12 +29,18 @@ export function formatTti(seconds: number): string {
   return `${String(Math.floor(whole / 60)).padStart(2, "0")}:${String(whole % 60).padStart(2, "0")}`;
 }
 
-export const plotGlyph = (contact: PlotContact): PlotGlyph =>
-  contact.kind === null ? "unknown" : enemyTypes[contact.kind].glyph;
+export const plotGlyph = (contact: PlotContact): PlotGlyph => {
+  if (contact.falseContact === true) return "false";
+  return contact.kind === null ? "unknown" : enemyTypes[contact.kind].glyph;
+};
 
-/** Long name for tooltips: the type name, or `Unknown contact, <size>`. */
-export const contactName = (contact: PlotContact): string =>
-  contact.kind === null ? `Unknown contact, ${contact.sizeClass}` : enemyTypes[contact.kind].name;
+/** Long name for tooltips: the type name, `False contact`, or `Unknown contact, <size>`. */
+export const contactName = (contact: PlotContact): string => {
+  if (contact.falseContact === true) return "False contact";
+  return contact.kind === null
+    ? `Unknown contact, ${contact.sizeClass}`
+    : enemyTypes[contact.kind].name;
+};
 
 const centroid = (group: readonly PlotContact[]): Vec2 => ({
   x: group.reduce((sum, c) => sum + c.position.x, 0) / group.length,
@@ -48,9 +57,11 @@ export function groupLabel(group: readonly PlotContact[], origin: DeepReadonly<V
   if (!first) return "";
   const at = centroid(group);
   const name =
-    first.kind === null
-      ? `UNKNOWN ${first.sizeClass.toUpperCase()}`
-      : enemyTypes[first.kind].plotLabel;
+    first.falseContact === true
+      ? "FALSE"
+      : first.kind === null
+        ? `UNKNOWN ${first.sizeClass.toUpperCase()}`
+        : enemyTypes[first.kind].plotLabel;
   const where = `${name} ×${group.length} · ${formatBearing(bearing(origin, at))}`;
   if (first.kind !== null && enemyTypes[first.kind].category === "munition") {
     const tti = Math.min(...group.map((c) => timeToImpact(c.position, c.velocity, origin)));

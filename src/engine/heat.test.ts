@@ -140,7 +140,7 @@ describe("weapon heat", () => {
   const drones: Scenario = {
     id: "drones",
     name: "Drones",
-    waves: [{ id: "w", enemy: "hornet", count: 6, bearing: 90, range: 4_000, startTime: 0 }],
+    waves: [{ id: "w", enemy: "hornet", count: 6, bearing: 90, range: 2_400, startTime: 0 }],
   };
 
   it("PD fire adds heat", () => {

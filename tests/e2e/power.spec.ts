@@ -11,7 +11,8 @@ const startEngagement = async (page: Page): Promise<void> => {
 test("moving a bus slider changes the demand readout", async ({ page }) => {
   await startEngagement(page);
   const demand = page.getByTestId("bus-demand");
-  // Default sliders sum to 90 PU; the idle drive draws only its 4 PU attitude reserve.
+  // Default sliders sum to 93 PU; the idle drive draws only its 4 PU attitude reserve and the
+  // idle launchers nothing.
   await expect(demand).toHaveText("86");
 
   await page.getByTestId("bus-slider-pd").fill("30");

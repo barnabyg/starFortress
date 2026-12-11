@@ -12,6 +12,8 @@ import {
   isMajorWarship,
   relativeBearing,
   type DomainEvent,
+  type EnemyType,
+  type EnemyTypeId,
   type Snapshot,
   type Vec2,
 } from "../engine/index.ts";
@@ -22,7 +24,9 @@ import {
   bearingFragment,
   compartmentFragment,
   hullFragment,
+  launchFragment,
   locationFragment,
+  secondsFragment,
   sizeFragment,
   subjectFragment,
   systemListFragments,
@@ -47,6 +51,12 @@ export interface Announcement {
   readonly issuedAt: number;
   /** Simulation seconds after which the line is no longer worth saying. */
   readonly expiresAt: number;
+  /**
+   * The player's order this line confirms (e.g. `sensorMode`), or null. A confirmation never
+   * expires and is said before other lines of its priority: the player must always hear their
+   * order acknowledged. A newer confirmation of the same order replaces one still waiting.
+   */
+  readonly confirms: string | null;
 }
 
 /** An announcement before the announcer stamps id, text and times. */
@@ -55,6 +65,8 @@ export interface LineDraft {
   fragments: readonly FragmentId[];
   priority: Priority;
   subjectIds?: string[];
+  /** Set for a line acknowledging a player's order; see `Announcement.confirms`. */
+  confirms?: string;
 }
 
 /** Ready-made Damage Control lines for compartment events. */
@@ -82,6 +94,20 @@ export const damageControl = {
     };
   },
 };
+
+/** "Magazine cook-off in ten seconds, Captain." Critical: it loses the ship. */
+const cookOffLine = (seconds: number): LineDraft => ({
+  speaker: "damageControl",
+  fragments: ["dc.cook-off", secondsFragment(seconds), "address.captain"],
+  priority: "critical",
+});
+
+/** A one-fragment Helm report to the Captain. */
+const helm = (fragment: FragmentId, priority: Priority): LineDraft => ({
+  speaker: "helm",
+  fragments: [fragment, "address.captain"],
+  priority,
+});
 
 type EventOf<K extends DomainEvent["type"]> = Extract<DomainEvent, { type: K }>;
 
@@ -120,6 +146,9 @@ function groupBy<T>(items: readonly T[], key: (item: T) => string): T[][] {
 const isMunition = (kind: string): boolean =>
   (enemyTypes as Readonly<Record<string, { category: string } | undefined>>)[kind]?.category ===
   "munition";
+
+const isLaunchCalled = (kind: EnemyTypeId): boolean =>
+  (enemyTypes as Readonly<Record<string, EnemyType | undefined>>)[kind]?.launchCalled === true;
 
 const rules: Rules = {
   /** Sensors know only the size: "Unknown contact off the bow, large signature, Captain." */
@@ -195,6 +224,124 @@ const rules: Rules = {
     }));
   },
 
+  /**
+   * "Enemy destroyer to port starting an attack run, Captain." Only for contacts on the plot;
+   * one not yet identified is an unknown contact.
+   */
+  attackRunStarted(events, { snapshot }) {
+    return events.flatMap((e) => {
+      const contact = snapshot.contacts.find((c) => c.id === e.contactId);
+      if (!contact?.detected) return [];
+      return [
+        {
+          speaker: "tactical",
+          fragments: [
+            subjectFragment(contact.kind ?? "contact"),
+            relativeSector(snapshot, contact.position),
+            "state.attack-run",
+            "address.captain",
+          ],
+          priority: "urgent",
+          subjectIds: [e.contactId],
+        },
+      ];
+    });
+  },
+
+  /**
+   * "Enemy destroyer to port launching torpedoes, Captain." Only munitions whose data says
+   * their launch is called, and only from launchers on the plot; one line per launcher.
+   */
+  munitionLaunched(events, { snapshot }) {
+    const called = events.filter((e) => e.launcherId !== null && isLaunchCalled(e.kind));
+    return groupBy(called, (e) => e.launcherId ?? "").flatMap((group) => {
+      const [first] = group;
+      const launcher = snapshot.contacts.find((c) => c.id === first?.launcherId);
+      if (!first || !launcher?.detected) return [];
+      return [
+        {
+          speaker: "tactical",
+          fragments: [
+            subjectFragment(launcher.kind ?? "contact"),
+            relativeSector(snapshot, launcher.position),
+            launchFragment(first.kind),
+            "address.captain",
+          ],
+          priority: "critical",
+          subjectIds: [launcher.id, ...group.map((e) => e.munitionId)],
+        },
+      ];
+    });
+  },
+
+  /** Our launchers fired: "Missiles away to starboard, Captain." One line per target. */
+  missilesLaunched(events, { snapshot }) {
+    return groupBy(events, (e) => e.targetId).map((group) => {
+      const count = group.reduce((sum, e) => sum + e.count, 0);
+      const first = group[0];
+      if (!first) throw new Error("empty group");
+      return {
+        speaker: "tactical",
+        fragments: [
+          count > 1 ? "launch.missiles-away" : "launch.missile-away",
+          relativeSector(snapshot, first.targetPosition),
+          "address.captain",
+        ],
+        priority: "routine",
+      };
+    });
+  },
+
+  /** "Sensors going active, Captain." Only the last switch in a frame counts. */
+  sensorModeChanged(events) {
+    const last = events.at(-1);
+    if (!last) return [];
+    return [
+      {
+        speaker: "tactical",
+        fragments: [`sensors.${last.mode}`, "address.captain"],
+        priority: "routine",
+        confirms: "sensorMode",
+      },
+    ];
+  },
+
+  /** "Jamming to port, Captain." Where the jammer setting the effects is, once per frame. */
+  jammingStarted(events, { snapshot }) {
+    const last = events.at(-1);
+    if (!last) return [];
+    return [
+      {
+        speaker: "tactical",
+        fragments: ["jamming.detected", relativeSector(snapshot, last.position), "address.captain"],
+        priority: "urgent",
+      },
+    ];
+  },
+
+  /** "Jamming has stopped, Captain." */
+  jammingStopped: (events) =>
+    events.slice(-1).map(() => ({
+      speaker: "tactical",
+      fragments: ["jamming.stopped", "address.captain"],
+      priority: "routine",
+    })),
+
+  /** "False contacts to port, Captain." Phantoms sensors saw through, one line per sector. */
+  phantomExposed(events, { snapshot }) {
+    const located = events.map((e) => ({ e, sector: relativeSector(snapshot, e.position) }));
+    return groupBy(located, ({ sector }) => sector).map((group) => ({
+      speaker: "tactical",
+      fragments: [
+        group.length > 1 ? "jamming.false-contact-many" : "jamming.false-contact",
+        group[0]?.sector ?? "bearing.bow",
+        "address.captain",
+      ],
+      priority: "routine",
+      subjectIds: group.map(({ e }) => e.contactId),
+    }));
+  },
+
   shipDestroyed(events) {
     return groupBy(events, (e) => e.kind).map((group) => ({
       speaker: "tactical",
@@ -222,6 +369,23 @@ const rules: Rules = {
       damageControl.fire(group[0]?.compartment ?? ""),
     );
   },
+
+  /** "Magazine cook-off in forty seconds, Captain.", then the final seconds. */
+  cookOffStarted: (events) => events.slice(-1).map((e) => cookOffLine(e.seconds)),
+  cookOffCountdown: (events) => events.slice(-1).map((e) => cookOffLine(e.seconds)),
+  cookOffStopped: (events) =>
+    events.slice(-1).map(() => ({
+      speaker: "damageControl",
+      fragments: ["dc.magazine-fire-out", "address.captain"],
+      priority: "urgent",
+    })),
+
+  /** "Spooling the FTL drive, Captain." */
+  ftlSpoolStarted: () => [helm("helm.ftl-spooling", "routine")],
+  ftlSpoolHalfway: () => [helm("helm.ftl-halfway", "routine")],
+  ftlSpoolFinalSeconds: () => [helm("helm.ftl-final", "urgent")],
+  /** Critical, so it is said (and transcribed) on the frame the engagement ends. */
+  ftlJumped: () => [helm("helm.ftl-jump", "critical")],
 
   /** "Cannot vent engineering, the drive still running, Captain." Once per compartment. */
   ventRefused(events) {
@@ -280,7 +444,11 @@ export function createAnnouncer(): Announcer {
       urgency: draft.priority === "routine" ? "calm" : "urgent",
       subjectIds: draft.subjectIds ?? [],
       issuedAt: now,
-      expiresAt: now + announcerTuning.lifetime[draft.priority],
+      expiresAt:
+        draft.confirms === undefined
+          ? now + announcerTuning.lifetime[draft.priority]
+          : Number.POSITIVE_INFINITY,
+      confirms: draft.confirms ?? null,
     };
   };
 

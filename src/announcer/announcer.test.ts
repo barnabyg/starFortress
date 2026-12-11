@@ -20,6 +20,24 @@ describe("announcer", () => {
     });
   });
 
+  it("has Tactical announce our missile launches, with the target's bearing", () => {
+    const launch = (count: number): DomainEvent => ({
+      type: "missilesLaunched",
+      time: 10,
+      targetId: "f1",
+      count,
+      targetPosition: { x: 30_000, y: 0 },
+    });
+    const [salvo] = createAnnouncer().announce([launch(2)], snapshot());
+    expect(salvo).toMatchObject({
+      speaker: "tactical",
+      fragments: ["launch.missiles-away", "bearing.starboard", "address.captain"],
+      text: "Missiles away to starboard, Captain.",
+    });
+    const [last] = createAnnouncer().announce([launch(1)], snapshot());
+    expect(last?.text).toBe("Missile away to starboard, Captain.");
+  });
+
   it("calls a real cruiser's detection and identification from Tactical", () => {
     const engagement = createEngagement(
       {
@@ -38,6 +56,73 @@ describe("announcer", () => {
     }
     expect(texts).toContain("Unknown contact off the starboard bow, large signature, Captain.");
     expect(texts).toContain("Enemy cruiser off the starboard bow, Captain.");
+  });
+
+  it("calls a destroyer's attack run and its torpedo launch from Tactical", () => {
+    const engagement = createEngagement(
+      {
+        id: "destroyer",
+        name: "Destroyer",
+        waves: [
+          { id: "d", enemy: "destroyer", count: 1, bearing: 90, range: 30_000, startTime: 0 },
+        ],
+      },
+      1,
+    );
+    engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
+    const announcer = createAnnouncer();
+    const lines: { text: string; priority: string }[] = [];
+    for (let frame = 0; frame < 900; frame++) {
+      engagement.advance(0.1);
+      lines.push(...announcer.announce(engagement.drainEvents(), engagement.snapshot()));
+    }
+    const texts = lines.map((l) => l.text);
+    expect(texts).toContain("Enemy destroyer to starboard starting an attack run, Captain.");
+    expect(lines).toContainEqual(
+      expect.objectContaining({
+        text: "Enemy destroyer to starboard launching torpedoes, Captain.",
+        priority: "critical",
+      }),
+    );
+  });
+
+  it("has Tactical announce each sensor mode switch", () => {
+    const announcer = createAnnouncer();
+    const lines = (mode: "passive" | "active") =>
+      announcer.announce([{ type: "sensorModeChanged", mode, time: 10 }], snapshot({}));
+
+    expect(lines("active")).toMatchObject([
+      { speaker: "tactical", text: "Sensors going active, Captain.", priority: "routine" },
+    ]);
+    expect(lines("passive")).toMatchObject([
+      { speaker: "tactical", text: "Sensors back to passive, Captain.", priority: "routine" },
+    ]);
+  });
+
+  it("has Tactical announce jamming, its end, and phantoms seen through", () => {
+    const announcer = createAnnouncer();
+    const say = (event: DomainEvent) => announcer.announce([event], snapshot({}));
+    const port = { x: -20_000, y: 0 };
+
+    expect(
+      say({ type: "jammingStarted", time: 10, jammerId: "j1", bearing: 270, position: port }),
+    ).toMatchObject([
+      { speaker: "tactical", text: "Jamming to port, Captain.", priority: "urgent" },
+    ]);
+    expect(
+      announcer.announce(
+        [
+          { type: "phantomExposed", time: 12, contactId: "phantom-1", position: port },
+          { type: "phantomExposed", time: 12, contactId: "phantom-2", position: port },
+        ],
+        snapshot({}),
+      ),
+    ).toMatchObject([
+      { speaker: "tactical", text: "False contacts to port, Captain.", priority: "routine" },
+    ]);
+    expect(say({ type: "jammingStopped", time: 20 })).toMatchObject([
+      { speaker: "tactical", text: "Jamming has stopped, Captain.", priority: "routine" },
+    ]);
   });
 
   it("reports a contact sensors can't yet identify as unknown, with its signature size", () => {
@@ -105,6 +190,33 @@ describe("announcer", () => {
     expect(lines[0]).toMatchObject({ speaker: "damageControl", priority: "urgent" });
   });
 
+  it("has Damage Control call a magazine fire's cook-off countdown and its end", () => {
+    const at = (event: DomainEvent) => createAnnouncer().announce([event], snapshot());
+    const [started] = at({
+      type: "cookOffStarted",
+      time: 10,
+      compartment: "magazine",
+      seconds: 40,
+    });
+    expect(started).toMatchObject({
+      speaker: "damageControl",
+      fragments: ["dc.cook-off", "seconds.40", "address.captain"],
+      text: "Magazine cook-off in forty seconds, Captain.",
+      priority: "critical",
+    });
+    const [final] = at({ type: "cookOffCountdown", time: 40, compartment: "magazine", seconds: 5 });
+    expect(final).toMatchObject({
+      text: "Magazine cook-off in five seconds, Captain.",
+      priority: "critical",
+    });
+    const [stopped] = at({ type: "cookOffStopped", time: 20, compartment: "magazine" });
+    expect(stopped).toMatchObject({
+      speaker: "damageControl",
+      text: "Magazine fire is out, Captain.",
+      priority: "urgent",
+    });
+  });
+
   it("names engine compartments by their spoken names", () => {
     const fire = (compartment: string): DomainEvent =>
       ({ type: "fireStarted", time: 10, compartment, cause: "hit" }) as DomainEvent;
@@ -128,7 +240,7 @@ describe("announcer", () => {
     expect(lines[0]).toMatchObject({
       speaker: "damageControl",
       priority: "urgent",
-      text: "Cannot vent the forward battery, the rail guns still running, Captain.",
+      text: "Cannot vent the forward battery, the rail guns and the missile launchers still running, Captain.",
     });
 
     const refused: DomainEvent = {

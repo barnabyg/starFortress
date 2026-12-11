@@ -1,7 +1,8 @@
 /**
  * Shared combat vocabulary: how our weapons damage enemies and how enemy fire reaches us.
  *
- * Our weapons -> enemies: call `damageContact` from any weapon system (PD, rail, lance). It
+ * Our weapons -> enemies: call `damageContact` from any weapon system (PD, rail, lance,
+ * launchers). It
  * removes destroyed contacts, counts kills and emits `shipDestroyed` / `munitionIntercepted`.
  *
  * Enemies -> us: attacks call `queueHit`, which puts a `Hit` on `world.pendingHits`. Systems
@@ -79,6 +80,12 @@ export interface CombatStats {
   intercepts: number;
   /** Hull integrity lost. */
   damageTaken: number;
+  /** PD rounds fired (fractional: clusters fire continuously). */
+  pdRoundsFired: number;
+  /** Rail slugs fired. */
+  slugsFired: number;
+  /** Ship missiles launched. */
+  missilesFired: number;
 }
 
 declare module "./model.ts" {
@@ -115,7 +122,14 @@ declare module "./model.ts" {
 /** Fresh combat state; called by the `hull` system's init. */
 export function initCombat(world: WorldState): void {
   world.pendingHits = [];
-  world.stats = { kills: 0, intercepts: 0, damageTaken: 0 };
+  world.stats = {
+    kills: 0,
+    intercepts: 0,
+    damageTaken: 0,
+    pdRoundsFired: 0,
+    slugsFired: 0,
+    missilesFired: 0,
+  };
 }
 
 /** Damage below this is rounding noise: the target is dead. */

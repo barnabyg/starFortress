@@ -3,7 +3,8 @@
  * - `gun`: fires every `interval` seconds while inside `range` (drones, later frigates' guns).
  * - `impact`: hits once on reaching the hull and is used up (missiles, torpedoes).
  * - `salvo`: launches `count` munitions every `interval` seconds while inside `range`
- *   (frigates). The munitions are new contacts that fly and strike on their own.
+ *   (frigates' missiles, destroyers' torpedoes). The munitions are new contacts that fly and
+ *   strike on their own.
  * - `beam`: while inside `range`, continuously soaks `drain` PU from the generator of the
  *   shield arc facing it, and hits that arc for `damage` every `interval` seconds (cruisers).
  */
@@ -12,7 +13,7 @@ export type EnemyAttack =
   | { kind: "impact"; damage: number; damageType?: DamageType }
   | {
       kind: "salvo";
-      munition: "missile";
+      munition: "missile" | "torpedo";
       count: number;
       interval: number;
       range: number;
@@ -30,10 +31,10 @@ export type EnemyAttack =
 
 /**
  * How shields treat a hit: `energy` is stopped outright by a strong arc, `missile` warheads are
- * blunted, `kinetic` rounds partly bleed through to the hull. Defaults: gun -> kinetic,
- * impact -> missile (see `damageTypeOf`).
+ * blunted, `kinetic` rounds partly bleed through to the hull, `torpedo` warheads pierce shields
+ * most of all. Defaults: gun -> kinetic, impact -> missile (see `damageTypeOf`).
  */
-export type DamageType = "energy" | "kinetic" | "missile";
+export type DamageType = "energy" | "kinetic" | "missile" | "torpedo";
 
 /**
  * Threat tier, as in the design doc's enemy roster (§6). Rules about "how big a deal" an enemy
@@ -61,6 +62,46 @@ export interface MainGun {
   range: number;
 }
 
+/**
+ * How an enemy manoeuvres. Every type closes on the ship to its `standoffRange`; the
+ * behaviour adds what it does once it is engaging (inside its attack range) or hit.
+ * - `approachAndHold`: closes and holds still (missiles, battleships).
+ * - `orbit`: circles the ship at `speed` m/s while engaging (drones), so PD on every quadrant
+ *   gets work.
+ * - `flankWeakestArc`: while engaging, swings round the ship at `turnRate` degrees per second
+ *   towards the centre of the ship's weakest shield arc (cruisers).
+ * - `fallBackWhenHit`: when hit, backs off `distance` metres (but no further than that past its
+ *   standoff range), then closes again to its standoff range (frigates).
+ * - `attackRun`: once inside `runRange`, makes a run straight in towards its standoff range;
+ *   when it has launched (see `attack`), breaks off, swinging round the ship at `turnRate`
+ *   degrees per second as it opens back out to `runRange`, then starts the next run from
+ *   there (destroyers). Each run starting is an `attackRunStarted` event.
+ */
+export type MovementBehaviour =
+  | { kind: "approachAndHold" }
+  | { kind: "orbit"; speed: number }
+  | { kind: "flankWeakestArc"; turnRate: number }
+  | { kind: "fallBackWhenHit"; distance: number }
+  | { kind: "attackRun"; runRange: number; turnRate: number };
+
+/**
+ * Electronic warfare: what an enemy does to our sensors and PD while we are inside `range` of
+ * it. The strongest jammer in range sets each effect; active sensors cut every effect by
+ * `sensorTuning.mode.active.jamming`.
+ */
+export interface Jamming {
+  /** Metres from the ship within which it jams. */
+  range: number;
+  /** Seconds between phantom contacts it puts on the plot, near the bearings of real ones. */
+  phantomInterval: number;
+  /** Most phantoms on the plot at once from jamming. */
+  maxPhantoms: number;
+  /** Fraction of PD effectiveness lost (0.3 = PD at 70 %). */
+  pdPenalty: number;
+  /** Fraction of identification speed lost (0.5 = contacts take twice as long). */
+  identifyPenalty: number;
+}
+
 /** Enemy types as data. Add a type by adding an entry; tune numbers here, not in rules. */
 export interface EnemyType {
   name: string;
@@ -70,15 +111,23 @@ export interface EnemyType {
   /** Short upper-case label for the tactical plot. */
   plotLabel: string;
   /** Plot glyph the UI draws for this type. */
-  glyph: "drone" | "missile" | "frigate" | "cruiser" | "battleship";
+  glyph:
+    "drone" | "missile" | "torpedo" | "frigate" | "destroyer" | "cruiser" | "jammer" | "battleship";
   /**
    * `craft` are ships and drones (killed -> `shipDestroyed`); `munition` are missiles and
    * the like (killed -> `munitionIntercepted`, launched -> `munitionLaunched`).
    */
   category: "craft" | "munition";
+  /**
+   * Munitions only: Tactical calls each launch of it (torpedoes, which pierce shields). Others
+   * are called only once sensors identify them.
+   */
+  launchCalled?: boolean;
   /** Damage it takes to destroy one, in weapon damage units. */
   hull: number;
   attack: EnemyAttack;
+  /** Jammers only: jams our sensors and PD while we are in its range. */
+  jamming?: Jamming;
   /** Capital ships only: a telegraphed main gun on top of `attack`. */
   mainGun?: MainGun;
   /** `jump`: arrives out of FTL with a grav wake (a `jumpArrived` event), not from the dark. */
@@ -87,6 +136,11 @@ export interface EnemyType {
   speed: number;
   /** The range at which it stops closing, metres. 0 flies into the hull. */
   standoffRange: number;
+  /** Threat-budget points one costs the threat director; a launcher's own munitions are included. */
+  cost: number;
+  /** Distance from the ship at which the threat director releases its waves, metres. */
+  spawnRange: number;
+  movement: MovementBehaviour;
   /** Default half-width of a wave's spawn fan, degrees. */
   spawnSpread: number;
   /** Fractional jitter on a wave's spawn range (0.1 = ±10 %). */
@@ -102,9 +156,13 @@ export const enemyTypes = {
     glyph: "drone",
     category: "craft",
     hull: 2,
-    attack: { kind: "gun", damage: 1, interval: 2, range: 2_000 },
+    // Outranges PD a little, so every drone gets a shot or two in before PD can reach it.
+    attack: { kind: "gun", damage: 1.85, interval: 2, range: 3_000 },
     speed: 300,
-    standoffRange: 1_500,
+    standoffRange: 2_000,
+    cost: 1,
+    spawnRange: 42_000,
+    movement: { kind: "orbit", speed: 250 },
     spawnSpread: 6,
     rangeJitter: 0.05,
   },
@@ -115,10 +173,32 @@ export const enemyTypes = {
     plotLabel: "SALVO",
     glyph: "missile",
     category: "munition",
-    hull: 1,
-    attack: { kind: "impact", damage: 8 },
+    hull: 1.75,
+    attack: { kind: "impact", damage: 4 },
     speed: 1_500,
     standoffRange: 0,
+    cost: 1,
+    spawnRange: 38_000,
+    movement: { kind: "approachAndHold" },
+    spawnSpread: 3,
+    rangeJitter: 0.03,
+  },
+  torpedo: {
+    tier: "munition",
+    name: "Torpedo",
+    sizeClass: "small",
+    plotLabel: "TORPEDO",
+    glyph: "torpedo",
+    category: "munition",
+    launchCalled: true,
+    // Slower and tougher than a missile: PD has longer to work on it, and needs it.
+    hull: 2.5,
+    attack: { kind: "impact", damage: 6, damageType: "torpedo" },
+    speed: 700,
+    standoffRange: 0,
+    movement: { kind: "approachAndHold" },
+    cost: 2,
+    spawnRange: 38_000,
     spawnSpread: 3,
     rangeJitter: 0.03,
   },
@@ -133,7 +213,29 @@ export const enemyTypes = {
     attack: { kind: "salvo", munition: "missile", count: 4, interval: 20, range: 30_000 },
     speed: 150,
     standoffRange: 18_000,
+    cost: 8,
+    spawnRange: 45_000,
+    movement: { kind: "fallBackWhenHit", distance: 3_000 },
     spawnSpread: 10,
+    rangeJitter: 0.05,
+  },
+  destroyer: {
+    tier: "light",
+    name: "Destroyer",
+    plotLabel: "DESTROYER",
+    glyph: "destroyer",
+    sizeClass: "medium",
+    category: "craft",
+    hull: 8,
+    // Launches once a run brings it inside 9 km, then breaks off: the interval outlasts the
+    // break-off back out of range, so each run launches one salvo.
+    attack: { kind: "salvo", munition: "torpedo", count: 2, interval: 10, range: 9_000 },
+    speed: 450,
+    standoffRange: 6_000,
+    movement: { kind: "attackRun", runRange: 24_000, turnRate: 1.5 },
+    cost: 10,
+    spawnRange: 45_000,
+    spawnSpread: 8,
     rangeJitter: 0.05,
   },
   cruiser: {
@@ -154,7 +256,35 @@ export const enemyTypes = {
     },
     speed: 120,
     standoffRange: 15_000,
+    cost: 15,
+    spawnRange: 42_000,
+    movement: { kind: "flankWeakestArc", turnRate: 1 },
     spawnSpread: 8,
+    rangeJitter: 0.05,
+  },
+  jammer: {
+    tier: "medium",
+    name: "Jammer",
+    plotLabel: "JAMMER",
+    glyph: "jammer",
+    sizeClass: "medium",
+    category: "craft",
+    hull: 12,
+    // A light self-defence gun: its real threat is the jamming.
+    attack: { kind: "gun", damage: 1, interval: 4, range: 18_000, damageType: "energy" },
+    jamming: {
+      range: 30_000,
+      phantomInterval: 3,
+      maxPhantoms: 6,
+      pdPenalty: 0.4,
+      identifyPenalty: 0.5,
+    },
+    speed: 140,
+    standoffRange: 16_000,
+    cost: 10,
+    spawnRange: 42_000,
+    movement: { kind: "approachAndHold" },
+    spawnSpread: 6,
     rangeJitter: 0.05,
   },
   battleship: {
@@ -166,11 +296,15 @@ export const enemyTypes = {
     category: "craft",
     hull: 70,
     // Heavy kinetic secondary batteries.
-    attack: { kind: "gun", damage: 3, interval: 3, range: 30_000, damageType: "kinetic" },
-    mainGun: { chargeTime: 12, cooldown: 35, firstChargeDelay: 5, damage: 30, range: 35_000 },
+    // The lance outranges both batteries: lancing it first is a real counter.
+    attack: { kind: "gun", damage: 3, interval: 3, range: 25_000, damageType: "kinetic" },
+    mainGun: { chargeTime: 12, cooldown: 35, firstChargeDelay: 5, damage: 30, range: 28_000 },
     arrival: "jump",
     speed: 60,
     standoffRange: 20_000,
+    cost: 40,
+    spawnRange: 36_000,
+    movement: { kind: "approachAndHold" },
     spawnSpread: 4,
     rangeJitter: 0.03,
   },

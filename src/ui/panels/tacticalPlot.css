@@ -12,7 +12,12 @@
     #020507;
 }
 
+/*
+ * Plot text is never drawn smaller than --plot-text CSS pixels: --plot-unit (plot units per CSS
+ * pixel, set as the plot resizes) turns that into plot units on small plots.
+ */
 .tactical-plot svg {
+  --plot-text: 10px;
   width: 100%;
   height: 100%;
   display: block;
@@ -33,14 +38,16 @@
 .tactical-plot .ring-label,
 .tactical-plot .bearing-label {
   fill: var(--cyan-dim);
-  font:
-    40px "Consolas",
-    "Cascadia Mono",
-    monospace;
+  font-family: "Consolas", "Cascadia Mono", monospace;
+  font-size: max(40px, calc(var(--plot-unit, 0) * var(--plot-text)));
+}
+
+.tactical-plot .ring-label {
+  text-anchor: end;
+  dominant-baseline: hanging;
 }
 
 .tactical-plot .bearing-label {
-  text-anchor: middle;
   fill: var(--cyan);
 }
 
@@ -70,20 +77,27 @@
 
 .tactical-plot .wave-label {
   fill: var(--orange);
-  font:
-    44px "Consolas",
-    "Cascadia Mono",
-    monospace;
+  font-family: "Consolas", "Cascadia Mono", monospace;
+  font-size: max(44px, calc(var(--plot-unit, 0) * var(--plot-text)));
   letter-spacing: 0.05em;
 }
 
-.tactical-plot .contact-missile .glyph {
+.tactical-plot .contact-missile .glyph,
+.tactical-plot .contact-torpedo .glyph {
   fill: var(--red);
   filter: drop-shadow(0 0 6px var(--red));
 }
 
-.tactical-plot .contact-missile .track {
+.tactical-plot .contact-missile .track,
+.tactical-plot .contact-torpedo .track {
   stroke: rgba(255, 59, 48, 0.7);
+}
+
+.tactical-plot .own-missile path {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 4px var(--cyan));
 }
 
 .tactical-plot .pd-line {
@@ -118,7 +132,8 @@
   visibility: visible;
 }
 
-.tactical-plot .contact-frigate .glyph {
+.tactical-plot .contact-frigate .glyph,
+.tactical-plot .contact-destroyer .glyph {
   fill: var(--red);
   filter: drop-shadow(0 0 6px var(--red));
 }
@@ -168,4 +183,44 @@
 
 .tactical-plot .wave-label.unknown {
   fill: var(--amber);
+}
+
+.tactical-plot .sensor-mode {
+  margin-left: 6px;
+  padding: 2px 8px;
+}
+
+.tactical-plot .sensor-mode[aria-pressed="true"] {
+  color: var(--amber);
+  border-color: var(--amber);
+  text-shadow: 0 0 8px rgba(255, 180, 60, 0.6);
+}
+
+.tactical-plot .sensors-active .sensor-ring {
+  stroke: rgba(255, 180, 60, 0.45);
+}
+
+/* A jamming phantom that sensors have seen through: dim and struck out until it is removed. */
+.tactical-plot .contact-false .false-ring,
+.tactical-plot .contact-false .false-cross {
+  fill: none;
+  stroke: var(--cyan-dim);
+  stroke-width: 3;
+}
+
+.tactical-plot .contact-false .false-ring {
+  stroke-dasharray: 6 6;
+}
+
+.tactical-plot .contact-false .glyph {
+  filter: none;
+}
+
+.tactical-plot .wave-label.false {
+  fill: var(--cyan-dim);
+}
+
+.tactical-plot .contact-jammer .glyph {
+  fill: var(--red);
+  filter: drop-shadow(0 0 6px var(--red));
 }

@@ -1,7 +1,7 @@
 import { enemyTypes, lanceTuning, type Snapshot } from "../../engine/index.ts";
 import { h, setText } from "../dom.ts";
 import { lanceReadout } from "../helmStatus.ts";
-import type { WeaponCardDefinition } from "./card.ts";
+import type { WeaponGroupDefinition } from "./card.ts";
 
 function targetLabel(snapshot: Snapshot): string | null {
   const target = snapshot.contacts.find((c) => c.id === snapshot.lance.targetId);
@@ -10,14 +10,14 @@ function targetLabel(snapshot: Snapshot): string | null {
 }
 
 /**
- * The spinal lance card: status, capacitor level, time to a full shot, target and off-axis
- * angle; assign/clear, and the rate it draws from the capacitors.
+ * The spinal lance: status, capacitor level, time to a full shot, target and off-axis angle;
+ * its controls are assign/clear and the rate it draws from the capacitors.
  */
-export const lanceCard: WeaponCardDefinition = {
+export const lanceGroup: WeaponGroupDefinition = {
   id: "lance",
   create(ctx) {
     const state = h("span", { class: "st", "data-testid": "lance-status" });
-    const detail = h("span", { class: "mono", "data-testid": "lance-detail" });
+    const detail = h("span", { class: "mono tgt", "data-testid": "lance-detail" });
     const axis = h("span", { class: "st mono", "data-testid": "lance-axis" });
     const assign = h(
       "button",
@@ -50,22 +50,23 @@ export const lanceCard: WeaponCardDefinition = {
       ctx.submit({ type: "setLanceChargeRate", rate: Number(rate.value) });
     });
     const element = h(
-      "div",
-      { class: "wcard lance", "data-weapon": "lance" },
+      "span",
+      { class: "wrow lance", "data-weapon": "lance" },
       h("span", { class: "nm" }, "Spinal lance"),
       state,
       detail,
       axis,
-      h(
-        "div",
-        { class: "rules", role: "group" },
-        assign,
-        clear,
-        h("label", { class: "rate" }, "Rate ", rate, rateValue),
-      ),
+    );
+    const controls = h(
+      "div",
+      { class: "rules", role: "group", "data-weapon": "lance" },
+      assign,
+      clear,
+      h("label", { class: "rate" }, "Rate ", rate, rateValue),
     );
     return {
-      element,
+      summary: element,
+      controls,
       update(snapshot) {
         const lance = snapshot.lance;
         const readout = lanceReadout(lance, snapshot.power.capacitor, targetLabel(snapshot));

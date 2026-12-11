@@ -13,8 +13,24 @@ export type {
   WaveSpec,
   WorldView,
 } from "./model.ts";
-export type { SensorState } from "./systems/sensors.ts";
+export type { SensorMode, SensorState } from "./systems/sensors.ts";
+export type { JammingState, Phantom } from "./systems/jamming.ts";
 export { sensorTuning } from "./tuning/sensors.ts";
+export {
+  setPieceCost,
+  type HoldBackTolerance,
+  type PacingPhase,
+  type RosterEntry,
+  type SetPiece,
+  type ThreatDirectorSpec,
+} from "./systems/director.ts";
+export { directorTuning } from "./tuning/director.ts";
+export {
+  combinationRules,
+  type CombinationPart,
+  type CombinationRule,
+  type CombinationRuleId,
+} from "./data/combinations.ts";
 export {
   damageTypeOf,
   enemyTypes,
@@ -24,6 +40,7 @@ export {
   type DamageType,
   type EnemyType,
   type EnemyTypeId,
+  type Jamming,
   type MainGun,
   type SizeClass,
   type ThreatTier,
@@ -55,6 +72,13 @@ export {
   type RailStatus,
 } from "./systems/rail.ts";
 export { railTuning } from "./tuning/rail.ts";
+export type {
+  LauncherState,
+  LauncherStatus,
+  OwnMissile,
+  OwnMissileLoss,
+} from "./systems/launchers.ts";
+export { launcherTuning } from "./tuning/launchers.ts";
 export type { HullState } from "./systems/hull.ts";
 export type { LossCause, Outcome } from "./systems/outcome.ts";
 export { TICK_HZ } from "./tuning/core.ts";
@@ -102,6 +126,9 @@ export { isSystemRunning } from "./systems/damageControl.ts";
 export { damageControlTuning } from "./tuning/damageControl.ts";
 export { type DriveStatus, type HelmState } from "./systems/helm.ts";
 export { helmTuning } from "./tuning/helm.ts";
+export type { FtlState, FtlStatus } from "./systems/ftl.ts";
+export { ftlTuning } from "./tuning/ftl.ts";
 export { type LanceState, type LanceStatus } from "./systems/lance.ts";
 export { lanceTuning } from "./tuning/lance.ts";
+export type { EnemyFireFactors } from "./systems/enemyFire.ts";
 export type { MainGunCharge } from "./systems/capitalShips.ts";

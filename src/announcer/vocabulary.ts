@@ -34,6 +34,12 @@ export function subjectFragment(kind: string, count = 1): FragmentId {
   return count > 1 ? "subject.contact-many" : "subject.contact";
 }
 
+/** "launching torpedoes": a launch of a munition kind, generic for kinds not yet voiced. */
+export function launchFragment(munitionKind: string): FragmentId {
+  const id = `state.launching-${munitionKind}`;
+  return isFragmentId(id) ? id : "state.launching";
+}
+
 const SIZES: Readonly<Record<SizeClass, FragmentId>> = {
   small: "size.small",
   medium: "size.medium",
@@ -76,6 +82,7 @@ const COMPARTMENTS: Readonly<Record<CompartmentId, FragmentId>> = {
   aftBattery: "compartment.aft-battery",
   pdAft: "compartment.pd-2",
   shieldGenStern: "compartment.shield-stern",
+  magazine: "compartment.magazine",
 };
 
 /**
@@ -99,6 +106,12 @@ export function systemListFragments(systems: readonly string[]): FragmentId[] {
   const last = names.pop();
   if (last === undefined) return [];
   return names.length === 0 ? [last] : [...names, "conjunction.and", last];
+}
+
+/** "forty seconds": seconds left on a countdown. Unvoiced values become "moments". */
+export function secondsFragment(seconds: number): FragmentId {
+  const id = `seconds.${String(Math.round(seconds))}`;
+  return isFragmentId(id) ? id : "seconds.unknown";
 }
 
 /** Hull-integrity thresholds Damage Control reports, highest first, in percent. */

@@ -1,11 +1,19 @@
 import { sizeClassOf, type EnemyTypeId, type SizeClass } from "../data/enemies.ts";
 import { bearing, range } from "../geometry.ts";
-import type { WorldView } from "../model.ts";
+import type { WorldState, WorldView } from "../model.ts";
 import type { System } from "../system.ts";
 import { sensorTuning } from "../tuning/sensors.ts";
 
+/**
+ * Passive sensors listen; active sensors also emit, seeing further and identifying faster but
+ * telling every enemy exactly where we are.
+ */
+export type SensorMode = "passive" | "active";
+
 /** Sensor state in the world. */
 export interface SensorState {
+  /** Passive or active sensing; the player switches it. */
+  mode: SensorMode;
   /**
    * Combined power and damage factor, 0 to `sensorTuning.maxBoost`: delivered bus power over
    * `fullPower`, times (1 - damage).
@@ -27,7 +35,13 @@ declare module "../model.ts" {
     /** Sensor damage at the start of the engagement, 0 to 1 (carried-over damage). */
     sensorDamage?: number;
   }
+  interface PlayerCommandMap {
+    /** Switch the sensors passive or active. */
+    setSensorMode: { mode: SensorMode };
+  }
   interface DomainEventMap {
+    /** The sensors switched mode (the player's order took effect). */
+    sensorModeChanged: { mode: SensorMode };
     /** Sensors picked up a contact. Its type is not known yet: only its size class. */
     contactDetected: {
       contactId: string;
@@ -50,11 +64,26 @@ declare module "../model.ts" {
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
 
-/** Detection range for a contact of `size` at sensor `effectiveness`, metres. */
-const detectionRange = (effectiveness: number, size: SizeClass): number =>
+/** Detection range for a contact of `size` at sensor `effectiveness` in `mode`, metres. */
+export const detectionRange = (effectiveness: number, size: SizeClass, mode: SensorMode): number =>
   sensorTuning.detectionRange *
   sensorTuning.sizeSignature[size] *
+  sensorTuning.mode[mode].range *
   (sensorTuning.passiveFloor + (1 - sensorTuning.passiveFloor) * effectiveness);
+
+/**
+ * How much of every enemy miss chance (difficulty misses, evasive thrust) survives in the
+ * current sensor mode: below 1 while active, so more enemy shots land.
+ */
+export const enemyMissFactor = (world: WorldState): number =>
+  sensorTuning.mode[world.sensors.mode].enemyMiss;
+
+/**
+ * Multiplier on the damage of every enemy hit in the current sensor mode: above 1 while
+ * active (enemy gunners find our weak points), so active costs hull on every difficulty.
+ */
+export const enemyDamageFactor = (world: WorldState): number =>
+  sensorTuning.mode[world.sensors.mode].enemyDamage;
 
 /**
  * Detects contacts inside a range set by sensor power, damage and the contact's signature,
@@ -65,6 +94,7 @@ export const sensors: System = {
 
   init(world, scenario) {
     world.sensors = {
+      mode: "passive",
       effectiveness: 0,
       damage: clamp(scenario.sensorDamage ?? 0, 0, 1),
       detectionRange: 0,
@@ -72,18 +102,29 @@ export const sensors: System = {
     };
   },
 
+  command(command, { world, emit }) {
+    if (command.type !== "setSensorMode") return;
+    const state = world.sensors;
+    if (command.mode === state.mode || !(command.mode in sensorTuning.mode)) return;
+    state.mode = command.mode;
+    emit({ type: "sensorModeChanged", mode: command.mode });
+  },
+
   tick({ world, dt, emit }) {
     const state = world.sensors;
+    const mode = sensorTuning.mode[state.mode];
     const delivered = world.power.bus.sensors.delivered;
     state.effectiveness =
       clamp(delivered / sensorTuning.fullPower, 0, sensorTuning.maxBoost) * (1 - state.damage);
-    state.detectionRange = detectionRange(state.effectiveness, "medium");
+    state.detectionRange = detectionRange(state.effectiveness, "medium", state.mode);
 
+    // Jamming slows identification (read defensively: narrow test engagements may lack it).
+    const jammedIdentify = (world as Partial<WorldState>).jamming?.identifyFactor ?? 1;
     const ship = world.ship.position;
     const live: Record<string, number> = {};
     for (const contact of world.contacts) {
       const size = sizeClassOf(contact.kind);
-      const reach = detectionRange(state.effectiveness, size);
+      const reach = detectionRange(state.effectiveness, size, state.mode);
       const distance = range(ship, contact.position);
       const where = {
         bearing: bearing(ship, contact.position),
@@ -105,7 +146,9 @@ export const sensors: System = {
       const rate =
         (Math.max(sensorTuning.identifyFloor, state.effectiveness) *
           sensorTuning.sizeSignature[size] *
-          closeness) /
+          closeness *
+          mode.identify *
+          jammedIdentify) /
         sensorTuning.identifyTime;
       const progress = Math.min(1, before + rate * dt);
       live[contact.id] = progress;

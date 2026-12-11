@@ -67,6 +67,7 @@ describe("rail batteries", () => {
     expect(fired.length).toBeGreaterThan(0);
     const spent = fired.reduce((sum, e) => sum + e.slugs, 0);
     expect(battery(engagement.snapshot(), "railFore").slugs).toBe(slugs - spent);
+    expect(engagement.snapshot().stats.slugsFired).toBe(spent);
     // The kill frees the battery.
     expect(battery(engagement.snapshot(), "railFore").targetId).toBeNull();
   });
@@ -128,7 +129,7 @@ describe("rail batteries", () => {
   });
 
   it("hit more often at short range", () => {
-    const engagement = started(scenario(frigates("far", 0, 45_000), frigates("near", 180, 20_000)));
+    const engagement = started(scenario(frigates("far", 0, 22_000), frigates("near", 180, 10_000)));
     holdFire(engagement);
     engagement.submit({ type: "assignWeapon", weapon: "railFore", targetId: "far-1" });
     engagement.submit({ type: "assignWeapon", weapon: "railAft", targetId: "near-1" });
@@ -235,7 +236,7 @@ describe("rail batteries on auto", () => {
   });
 
   it("pick a new target when theirs is destroyed", () => {
-    const engagement = started(auto(frigates("near", 0, 20_000), frigates("far", 10, 30_000)));
+    const engagement = started(auto(frigates("near", 0, 10_000), frigates("far", 10, 15_000)));
     expect(target(engagement, "railFore")).toBe("near-1");
     engagement.advance(180);
     const events = engagement.drainEvents();
@@ -269,8 +270,8 @@ describe("rail batteries on auto", () => {
     ["nearest", "drone-1"],
     ["mostDangerous", "frigate-1"],
   ] as const)("by the %s rule pick %s", (rule, expected) => {
-    const drone: WaveSpec = { ...frigates("drone", 10, 10_000), enemy: "hornet" };
-    const engagement = createEngagement(auto(drone, frigates("frigate", 350, 30_000)), 1);
+    const drone: WaveSpec = { ...frigates("drone", 10, 5_000), enemy: "hornet" };
+    const engagement = createEngagement(auto(drone, frigates("frigate", 350, 15_000)), 1);
     holdFire(engagement);
     engagement.submit({ type: "setRailRule", rule });
     engagement.advance(0.2);
@@ -279,8 +280,8 @@ describe("rail batteries on auto", () => {
   });
 
   it("rank the most dangerous by threat tier: a cruiser before a nearer frigate", () => {
-    const cruiser: WaveSpec = { ...frigates("cruiser", 350, 40_000), enemy: "cruiser" };
-    const engagement = createEngagement(auto(frigates("frigate", 10, 20_000), cruiser), 1);
+    const cruiser: WaveSpec = { ...frigates("cruiser", 350, 20_000), enemy: "cruiser" };
+    const engagement = createEngagement(auto(frigates("frigate", 10, 10_000), cruiser), 1);
     holdFire(engagement);
     engagement.submit({ type: "setRailRule", rule: "mostDangerous" });
     engagement.advance(0.2);
@@ -298,13 +299,17 @@ describe("rail batteries on auto", () => {
   });
 
   it("keep a player's assignment until that target is gone, then pick their own again", () => {
-    const engagement = started(auto(frigates("near", 0, 20_000), frigates("far", 10, 30_000)));
+    const engagement = started({
+      ...auto(frigates("near", 0, 10_000), frigates("far", 10, 15_000)),
+      // Frigates fall back when hit, so running both down takes a while: outlast their salvos.
+      startingHull: 10_000,
+    });
     expect(target(engagement, "railFore")).toBe("near-1");
     engagement.drainEvents();
     engagement.submit({ type: "assignWeapon", weapon: "railFore", targetId: "far-1" });
     engagement.advance(1);
     expect(target(engagement, "railFore")).toBe("far-1");
-    engagement.advance(180);
+    engagement.advance(300);
     const events = engagement.drainEvents();
     expect(ofType(events, "shipDestroyed").map((e) => e.contactId)).toEqual(["far-1", "near-1"]);
     const targets = ofType(events, "railFired")

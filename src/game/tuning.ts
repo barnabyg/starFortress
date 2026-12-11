@@ -1,19 +1,114 @@
+import type { EnemyFireFactors, HoldBackTolerance, ThreatTier } from "../engine/index.ts";
+
 /** Difficulty levels, easiest first. Tactical pause is only available on the easiest. */
 export const difficulties = ["easy", "normal", "hard"] as const;
 export type Difficulty = (typeof difficulties)[number];
 
-/** Campaign tuning: difficulty and refit. Starting values; expect to tune. */
+/** Campaign tuning: difficulty, FTL spool time and refit. Starting values; expect to tune. */
 export const campaignTuning = {
   /** Enemy count multiplier per wave (capital ships excepted), rounded, at least 1. */
   enemyCount: { easy: 0.75, normal: 1, hard: 1.25 } satisfies Record<Difficulty, number>,
   /**
+   * Enemy fire per difficulty: the chance each enemy hit lands, and a multiplier on the damage
+   * of those that do. Applies to every enemy, capital ships included. Normal is the engine's own
+   * enemy data unchanged, so seeded test scenarios play the same on it.
+   */
+  enemyFire: {
+    easy: { hitChance: 0.8, damage: 0.8 },
+    normal: { hitChance: 1, damage: 1 },
+    hard: { hitChance: 1, damage: 1.25 },
+  } satisfies Record<Difficulty, EnemyFireFactors>,
+  /**
+   * When the threat director holds back its next wave because the player is overwhelmed (hull
+   * fraction, burning compartments, heat throttle; see `HoldBackTolerance`). Hard never holds.
+   */
+  holdBack: {
+    easy: { hullBelow: 0.5, fires: 2, heatThrottle: true, maxHold: 25 },
+    normal: { hullBelow: 0.3, fires: 3, heatThrottle: true, maxHold: 15 },
+    hard: null,
+  } satisfies Record<Difficulty, HoldBackTolerance | null>,
+  /** Seconds the FTL spool takes to withdraw from an engagement (design doc §5.5: 60–120 s). */
+  ftlSpoolTime: { easy: 60, normal: 90, hard: 120 } satisfies Record<Difficulty, number>,
+  /**
    * Refit between engagements, as fractions of what was lost: `repair` hull and compartment
-   * damage, `restock` PD rounds and rail slugs, `crew` replacement crew. DC teams always return
-   * to full strength.
+   * damage, `restock` PD rounds, rail slugs and missiles, `crew` replacement crew. DC teams
+   * always return to full strength.
    */
   refit: {
-    easy: { repair: 0.75, restock: 0.75, crew: 0.75 },
-    normal: { repair: 0.5, restock: 0.5, crew: 0.5 },
-    hard: { repair: 0.3, restock: 0.35, crew: 0.3 },
+    easy: { repair: 0.85, restock: 0.85, crew: 0.85 },
+    normal: { repair: 0.8, restock: 0.8, crew: 0.8 },
+    // Hard repairs and recrews like Normal (the competent captain should usually get past
+    // engagement 2 in sequence) but restocks only part of what was fired.
+    hard: { repair: 0.8, restock: 0.4, crew: 0.8 },
   } satisfies Record<Difficulty, { repair: number; restock: number; crew: number }>,
+};
+
+/** Engagement score: what each part of the fight is worth. Starting values; expect to tune. */
+export const scoreTuning = {
+  /** Points for keeping all the hull the ship entered with; scales with the share kept. */
+  hull: 1000,
+  /** Points for winning; a defeat gets none. */
+  victory: 500,
+  /** Points for withdrawing by FTL jump: well below a victory. A withdrawal gets no speed bonus. */
+  withdrawal: 150,
+  /**
+   * Fighting on is the reward for the risk: a victory's score before the multiplier never falls
+   * below `victoryFloor`, and a withdrawal's never rises above `withdrawalCap`. Keep the cap
+   * below the floor, so every withdrawal scores below every victory on the same difficulty.
+   */
+  victoryFloor: 500,
+  withdrawalCap: 400,
+  /**
+   * Points per enemy craft destroyed and per munition shot down. Kept small: counts grow with
+   * the engagement and the difficulty, and must not drown out how well the ship came through.
+   */
+  kill: 10,
+  intercept: 5,
+  /** Speed bonus: `timeBonus` less `timePenaltyPerSecond` per second taken, never below 0. */
+  timeBonus: 600,
+  timePenaltyPerSecond: 2,
+  /** Points lost per PD round, rail slug and ship missile fired. */
+  pdRound: 0.05,
+  slug: 0.5,
+  missile: 2.5,
+  /** The score before this multiplier is the one rated: harder difficulties score more. */
+  multiplier: { easy: 1, normal: 1.5, hard: 2 } satisfies Record<Difficulty, number>,
+  /** Lowest unmultiplied score for each rating, best first. Only a victory is rated. */
+  ratings: [
+    { rating: "gold", min: 1750 },
+    { rating: "silver", min: 1400 },
+    { rating: "bronze", min: 1000 },
+  ] as const,
+};
+
+/**
+ * Skirmish rounds: the threat director's inputs for round `n` (from 1). Starting values;
+ * expect to tune.
+ */
+export const skirmishTuning = {
+  /** Threat budget of round 1, and what each later round adds. */
+  budget: { first: 30, perRound: 20 },
+  /** Most of one type in a paced wave, by threat tier. Types of other tiers aren't paced. */
+  perWave: { swarm: 12, munition: 10, light: 2, medium: 1 } satisfies Partial<
+    Record<ThreatTier, number>
+  >,
+  /**
+   * Capital ships come as set pieces, one of each type whose cost is at most this share of the
+   * round's budget, arriving `capitalTime` seconds in.
+   */
+  capitalShare: 0.5,
+  capitalTime: 45,
+  /**
+   * Threat points a paced wave aims to spend: a phase sends at least its profile's waves, and
+   * more as the budget grows, so later rounds bring more overlapping waves, not just bigger ones
+   * (per-wave limits keep any one wave in check).
+   */
+  waveBudget: 15,
+  /** Every round's pacing profile: build, spike, breathing space, bigger spike. */
+  pacing: [
+    { duration: 30, share: 0.25, waves: 1 },
+    { duration: 30, share: 0.3, waves: 1 },
+    { duration: 30, share: 0, waves: 0 },
+    { duration: 40, share: 0.45, waves: 2 },
+  ],
 };

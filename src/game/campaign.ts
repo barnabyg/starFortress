@@ -9,12 +9,16 @@ import {
   dcTeamIds,
   isCapitalShip,
   railBatteryIds,
+  setPieceCost,
   type CompartmentId,
   type DcTeamId,
+  type EnemyTypeId,
   type RailBatteryId,
   type Scenario,
   type Snapshot,
+  type ThreatDirectorSpec,
 } from "../engine/index.ts";
+import { scoreEngagement } from "./score.ts";
 import { campaignTuning, type Difficulty } from "./tuning.ts";
 
 export { difficulties, type Difficulty } from "./tuning.ts";
@@ -27,6 +31,9 @@ export interface ShipCondition {
   pdAmmoCapacity: number;
   railSlugs: Record<RailBatteryId, number>;
   railSlugCapacity: number;
+  /** Ship missiles in the launchers' magazine. */
+  missiles: number;
+  missileCapacity: number;
   compartments: Record<CompartmentId, { damage: number; crew: number; crewMax: number }>;
   /** Members left per DC team. */
   dcTeams: Record<DcTeamId, number>;
@@ -60,6 +67,8 @@ export function conditionOf(snapshot: Snapshot): ShipCondition {
     pdAmmoCapacity: snapshot.pd.ammoCapacity,
     railSlugs,
     railSlugCapacity,
+    missiles: snapshot.launchers.missiles,
+    missileCapacity: snapshot.launchers.capacity,
     compartments,
     dcTeams,
     dcTeamSize,
@@ -76,12 +85,16 @@ export interface RefitReport {
   hullRepaired: number;
   pdRoundsLoaded: number;
   slugsLoaded: number;
+  missilesLoaded: number;
   crewReplaced: number;
   /** Compartments whose damage was reduced. */
   compartmentsRepaired: number;
 }
 
-/** Make good part of what was lost: hull, compartment damage, crew and ammunition. */
+/**
+ * Make good part of what was lost: hull, compartment damage, crew and ammunition (PD rounds,
+ * rail slugs and missiles).
+ */
 export function refit(
   before: ShipCondition,
   difficulty: Difficulty,
@@ -92,6 +105,7 @@ export function refit(
 
   const hull = restore(before.hull, before.hullMax, t.repair);
   const pdAmmo = Math.round(restore(before.pdAmmo, before.pdAmmoCapacity, t.restock));
+  const missiles = Math.round(restore(before.missiles, before.missileCapacity, t.restock));
   const railSlugs = { ...before.railSlugs };
   let slugsLoaded = 0;
   for (const id of railBatteryIds) {
@@ -116,11 +130,12 @@ export function refit(
     dcTeams[id] = before.dcTeamSize;
   }
   return {
-    condition: { ...before, hull, pdAmmo, railSlugs, compartments, dcTeams },
+    condition: { ...before, hull, pdAmmo, railSlugs, missiles, compartments, dcTeams },
     report: {
       hullRepaired: hull - before.hull,
       pdRoundsLoaded: pdAmmo - before.pdAmmo,
       slugsLoaded,
+      missilesLoaded: missiles - before.missiles,
       crewReplaced,
       compartmentsRepaired,
     },
@@ -128,9 +143,9 @@ export function refit(
 }
 
 /**
- * The scenario to run: the engagement's data, the ship's condition, and difficulty. Ship state
- * the scenario sets itself (e.g. a test scenario's `startingHull` or `pdAmmo`) wins over the
- * carried-over condition.
+ * The scenario to run: the engagement's data, the ship's condition, and difficulty (enemy count,
+ * enemy fire and FTL spool time). Ship state the scenario sets itself (e.g. a test scenario's `startingHull`
+ * or `pdAmmo`) wins over the carried-over condition.
  */
 export function engagementScenario(
   scenario: Scenario,
@@ -147,27 +162,77 @@ export function engagementScenario(
     startingHull: condition.hull,
     pdAmmo: condition.pdAmmo,
     railSlugs: { ...condition.railSlugs },
+    launcherMissiles: condition.missiles,
     startingCompartments: compartments,
     startingDcTeams: { ...condition.dcTeams },
+    enemyFire: { ...campaignTuning.enemyFire[difficulty] },
+    ftlSpoolTime: campaignTuning.ftlSpoolTime[difficulty],
   };
+  const holdBack = campaignTuning.holdBack[difficulty];
+  if (holdBack) carried.holdBack = { ...holdBack };
   // A scenario that sets its own hull also sets its maximum (see the hull system).
   if (scenario.startingHull === undefined) carried.hullMax = condition.hullMax;
   return {
     ...carried,
     ...scenario,
-    waves: scenario.waves.map((wave) => {
-      // Capital ships are set pieces: difficulty changes how many escorts come, not them.
-      const capital = isCapitalShip(wave.enemy);
-      const count = capital ? wave.count : Math.max(1, Math.round(wave.count * scale));
-      return { ...wave, count };
-    }),
+    waves: scenario.waves.map((wave) => ({ ...wave, count: scaledCount(wave, scale) })),
+    ...(scenario.director && { director: scaledDirector(scenario.director, scale) }),
   };
 }
 
-/** Where the campaign stands: the next engagement (0-based) and the ship's condition for it. */
+/** Capital ships are set pieces: difficulty changes how many escorts come, not them. */
+const scaledCount = (wave: { enemy: EnemyTypeId; count: number }, scale: number): number =>
+  isCapitalShip(wave.enemy) ? wave.count : Math.max(1, Math.round(wave.count * scale));
+
+/**
+ * A director with its set pieces' escorts, its paced budget, its per-wave limits and its
+ * combinations scaled for difficulty.
+ */
+function scaledDirector(spec: ThreatDirectorSpec, scale: number): ThreatDirectorSpec {
+  const setPieces = spec.setPieces.map((piece) => ({ ...piece, count: scaledCount(piece, scale) }));
+  const roster = spec.roster.map((entry) =>
+    entry.perWave === undefined
+      ? entry
+      : { ...entry, perWave: Math.max(1, Math.round(entry.perWave * scale)) },
+  );
+  const paced = Math.max(0, spec.budget - setPieceCost(spec));
+  const budget = setPieceCost({ ...spec, setPieces }) + Math.round(paced * scale);
+  if (scale === 1) return { ...spec, roster, setPieces, budget };
+  const combinationScale = (spec.combinationScale ?? 1) * scale;
+  return { ...spec, roster, setPieces, budget, combinationScale };
+}
+
+/**
+ * Where the campaign stands: the next engagement (0-based), the ship's condition for it, and
+ * the running score (the sum of the won and withdrawn engagements' scores).
+ */
 export interface CampaignProgress {
   next: number;
   condition: ShipCondition;
+  score: number;
+}
+
+/**
+ * Where the campaign goes after a finished engagement. A victory or a withdrawal advances it: the
+ * ship's condition goes through the refit and the engagement's score is banked. A defeat (or an
+ * engagement still running) returns null: it is retried from the condition the ship entered with.
+ */
+export function concludeEngagement(
+  progress: CampaignProgress,
+  snapshot: Snapshot,
+  difficulty: Difficulty,
+): { progress: CampaignProgress; report: RefitReport } | null {
+  const outcome = snapshot.outcome;
+  if (!outcome || outcome.result === "lost") return null;
+  const after = refit(conditionOf(snapshot), difficulty);
+  return {
+    progress: {
+      next: progress.next + 1,
+      condition: after.condition,
+      score: progress.score + scoreEngagement(outcome, difficulty).total,
+    },
+    report: after.report,
+  };
 }
 
 export type ProgressStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -179,7 +244,7 @@ export interface CampaignStore {
 }
 
 /** The save format this build writes. Bump it and add a migration when the format changes. */
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;
 export const CAMPAIGN_STORAGE_KEY = "starFortress.campaign";
 
 type SaveData = Record<string, unknown>;
@@ -187,9 +252,12 @@ type SaveData = Record<string, unknown>;
 /**
  * Save migrations: `migrations[n]` turns a version-n save into version n + 1. A save is
  * migrated step by step up to the current version, then validated, so old campaigns keep
- * loading. Version 1 is the only version so far: there are none yet.
+ * loading.
  */
-export const saveMigrations: Readonly<Record<number, (save: SaveData) => SaveData>> = {};
+export const saveMigrations: Readonly<Record<number, (save: SaveData) => SaveData>> = {
+  // Version 2 adds the campaign's running score; earlier campaigns start it at 0.
+  1: (save) => ({ ...save, score: 0 }),
+};
 
 const isRecord = (value: unknown): value is SaveData =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -211,6 +279,8 @@ function validCondition(saved: unknown): ShipCondition {
   const pdAmmoCapacity = Math.max(0, finite(data.pdAmmoCapacity, fresh.pdAmmoCapacity));
   const railSlugCapacity = Math.max(0, finite(data.railSlugCapacity, fresh.railSlugCapacity));
   const dcTeamSize = Math.max(1, finite(data.dcTeamSize, fresh.dcTeamSize));
+  // Saves from before the launchers have no missiles: they load with a full magazine.
+  const missileCapacity = Math.max(0, finite(data.missileCapacity, fresh.missileCapacity));
 
   const savedSlugs = isRecord(data.railSlugs) ? data.railSlugs : {};
   const railSlugs = {} as ShipCondition["railSlugs"];
@@ -248,6 +318,8 @@ function validCondition(saved: unknown): ShipCondition {
     pdAmmoCapacity,
     railSlugs,
     railSlugCapacity,
+    missiles: clamp(finite(data.missiles, missileCapacity), 0, missileCapacity),
+    missileCapacity,
     compartments,
     dcTeams,
     dcTeamSize,
@@ -289,11 +361,12 @@ export function parseCampaignSave(
   }
   const { next } = save;
   if (typeof next !== "number" || !Number.isInteger(next) || next < 0) return null;
-  return { next, condition: validCondition(save.condition) };
+  return { next, condition: validCondition(save.condition), score: finite(save.score, 0) };
 }
 
 /**
- * Campaign progress in local storage (format version 1: `{ version, next, condition }`).
+ * Campaign progress in local storage (format version 2: `{ version, next, condition, score }`;
+ * version 1 had no `score`).
  * Older versions are migrated and partial saves completed (`parseCampaignSave`); saves that
  * are missing, corrupt or from a newer build load as null (start afresh).
  */

@@ -11,6 +11,7 @@ import type { WorldState } from "../model.ts";
 import type { System, SystemContext } from "../system.ts";
 import { damageControlTuning as t } from "../tuning/damageControl.ts";
 import { clamp, heatRisk, ignite, pick } from "./ignition.ts";
+import { spoilMissiles } from "./launchers.ts";
 import { busSystemIds, type BusSystemId } from "./power.ts";
 import { airFactor, applyPerformance, staffing } from "./systemPerformance.ts";
 
@@ -26,6 +27,11 @@ export interface CompartmentState {
   fire: number;
   /** Open to vacuum: nobody survives inside, nothing burns, systems here are dead. */
   vented: boolean;
+  /**
+   * Filled with inert gas: nobody survives inside, nothing burns, systems here are offline.
+   * Flooding seals the doors; opening them again clears the gas.
+   */
+  flooded: boolean;
   /** Pressure doors shut: fire cannot spread in or out, teams cannot pass. */
   sealed: boolean;
   /** How well this compartment's systems run, 0 to 1 (damage, crew, air). */
@@ -34,6 +40,11 @@ export interface CompartmentState {
   evacuated: number;
   /** Crew are being moved out (true) or, if any are outside, back in (false). */
   evacuating: boolean;
+  /**
+   * Seconds until the magazine cooks off, while a fire burns in a magazine compartment;
+   * null otherwise.
+   */
+  cookOff: number | null;
   /** Fractional crew movement still accumulating. */
   evacuationDebt: number;
   /** Fire deaths not yet reported, and the fractional death toll still accumulating. */
@@ -72,10 +83,12 @@ export interface DamageControlState {
   performance: Record<BusSystemId, number>;
   /** Simulation time of the next batched fire-casualty report. */
   nextCasualtyReport: number;
+  /** The magazine compartment that cooked off, destroying the ship; null until then. */
+  detonated: CompartmentId | null;
 }
 
 export type FireCause = "hit" | "heat";
-export type CasualtyCause = "hit" | "fire" | "vent";
+export type CasualtyCause = "hit" | "fire" | "vent" | "gas";
 
 declare module "../model.ts" {
   interface WorldState {
@@ -87,13 +100,18 @@ declare module "../model.ts" {
     startingFires?: Partial<Record<CompartmentId, number>>;
     /** Carried-over compartment damage (0 to 1) and surviving crew. */
     startingCompartments?: Partial<Record<CompartmentId, { damage?: number; crew?: number }>>;
+    /**
+     * Seconds on the cook-off countdown of a magazine burning from the start (`startingFires`),
+     * instead of `cookOffSeconds`: lets a test reach a detonation quickly.
+     */
+    cookOffLeft?: number;
     /** Carried-over DC team strength: members left per team (0 = team lost). */
     startingDcTeams?: Partial<Record<DcTeamId, number>>;
   }
   interface DomainEventMap {
     fireStarted: { compartment: CompartmentId; cause: FireCause };
     fireSpread: { from: CompartmentId; compartment: CompartmentId };
-    fireExtinguished: { compartment: CompartmentId; by: "team" | "vent" };
+    fireExtinguished: { compartment: CompartmentId; by: "team" | "vent" | "flood" };
     /** `team` is set when the dead were a DC team's members. */
     crewCasualties: {
       compartment: CompartmentId;
@@ -102,6 +120,9 @@ declare module "../model.ts" {
       team: DcTeamId | null;
     };
     compartmentVented: { compartment: CompartmentId; crewKilled: number };
+    compartmentFlooded: { compartment: CompartmentId; crewKilled: number };
+    /** Flooding or venting a magazine destroyed `count` of the stored missiles. */
+    missilesSpoiled: { compartment: CompartmentId; count: number };
     /** The last of a compartment's crew left it. */
     compartmentEvacuated: { compartment: CompartmentId };
     /** Venting refused: these systems in the compartment are still running. */
@@ -112,6 +133,14 @@ declare module "../model.ts" {
     dcTeamDispatched: { team: DcTeamId; compartment: CompartmentId; eta: number };
     dcTeamArrived: { team: DcTeamId; compartment: CompartmentId };
     dcTeamLost: { team: DcTeamId; compartment: CompartmentId };
+    /** A fire in a magazine started the cook-off countdown: `seconds` until it detonates. */
+    cookOffStarted: { compartment: CompartmentId; seconds: number };
+    /** The countdown passed one of Damage Control's callouts: `seconds` left. */
+    cookOffCountdown: { compartment: CompartmentId; seconds: number };
+    /** The magazine fire is out: the countdown stopped. */
+    cookOffStopped: { compartment: CompartmentId };
+    /** The countdown ran out: the magazine detonated and the ship is lost. */
+    magazineDetonated: { compartment: CompartmentId };
   }
   interface PlayerCommandMap {
     moveDcTeam: { team: DcTeamId; compartment: CompartmentId };
@@ -122,7 +151,15 @@ declare module "../model.ts" {
      * Crew outside survive venting and fire there; the compartment runs unmanned meanwhile.
      */
     evacuateCompartment: { compartment: CompartmentId; evacuate: boolean };
-    /** Shut or open the pressure doors. Opening a vented compartment repressurises it. */
+    /**
+     * Fill a compartment with inert gas: puts its fire out and kills the crew still inside.
+     * Its systems are offline until the gas is cleared by opening the doors.
+     */
+    floodCompartment: { compartment: CompartmentId };
+    /**
+     * Shut or open the pressure doors. Opening a vented compartment repressurises it; opening a
+     * flooded one clears the gas.
+     */
     sealCompartment: { compartment: CompartmentId; sealed: boolean };
   }
 }
@@ -156,7 +193,8 @@ export function isSystemRunning(world: RunningState, system: CompartmentSystemId
 /** Compartments a team walking from `from` passes through to reach `to`; null if no way. */
 function hops(world: WorldState, from: CompartmentId, to: CompartmentId): number | null {
   const state = world.damageControl.compartments;
-  const passable = (id: CompartmentId): boolean => !state[id].sealed && !state[id].vented;
+  const passable = (id: CompartmentId): boolean =>
+    !state[id].sealed && !state[id].vented && !state[id].flooded;
   if (!passable(to)) return null;
   const distance = new Map<CompartmentId, number>([[from, 0]]);
   const queue: CompartmentId[] = [from];
@@ -196,9 +234,24 @@ function vent(ctx: SystemContext, id: CompartmentId): void {
     emit({ type: "ventRefused", compartment: id, running });
     return;
   }
+  compartment.vented = true;
+  const killed = makeUninhabitable(ctx, id, "vent");
+  emit({ type: "compartmentVented", compartment: id, crewKilled: killed });
+  if (killed > 0) {
+    emit({ type: "crewCasualties", compartment: id, count: killed, cause: "vent", team: null });
+  }
+  spoilMagazine(ctx, id);
+}
+
+/**
+ * Seal a compartment that has just been vented or flooded: the crew inside and any DC team
+ * working there die, teams on their way stop, and the fire goes out. Returns the dead.
+ */
+function makeUninhabitable(ctx: SystemContext, id: CompartmentId, by: "vent" | "flood"): number {
+  const { world, emit } = ctx;
+  const compartment = world.damageControl.compartments[id];
   let killed = compartment.crew;
   compartment.crew = 0;
-  compartment.vented = true;
   compartment.sealed = true;
   for (const team of world.damageControl.teams) {
     if (team.status === "lost") continue;
@@ -212,12 +265,28 @@ function vent(ctx: SystemContext, id: CompartmentId): void {
   }
   if (compartment.fire > 0) {
     compartment.fire = 0;
-    emit({ type: "fireExtinguished", compartment: id, by: "vent" });
+    emit({ type: "fireExtinguished", compartment: id, by });
   }
-  emit({ type: "compartmentVented", compartment: id, crewKilled: killed });
+  return killed;
+}
+
+function flood(ctx: SystemContext, id: CompartmentId): void {
+  const compartment = ctx.world.damageControl.compartments[id];
+  if (compartment.vented || compartment.flooded) return;
+  compartment.flooded = true;
+  const killed = makeUninhabitable(ctx, id, "flood");
+  ctx.emit({ type: "compartmentFlooded", compartment: id, crewKilled: killed });
   if (killed > 0) {
-    emit({ type: "crewCasualties", compartment: id, count: killed, cause: "vent", team: null });
+    ctx.emit({ type: "crewCasualties", compartment: id, count: killed, cause: "gas", team: null });
   }
+  spoilMagazine(ctx, id);
+}
+
+/** Flooding or venting a magazine destroys a share of the stored missiles. */
+function spoilMagazine({ world, emit }: SystemContext, id: CompartmentId): void {
+  if (!compartments[id].magazine) return;
+  const count = spoilMissiles(world, t.magazineSpoilage);
+  if (count > 0) emit({ type: "missilesSpoiled", compartment: id, count });
 }
 
 function moveTeam(ctx: SystemContext, teamId: DcTeamId, target: CompartmentId): void {
@@ -270,7 +339,8 @@ function updateEvacuation({ world, dt, emit }: SystemContext): void {
   for (const id of compartmentIds) {
     const compartment = world.damageControl.compartments[id];
     const leaving = compartment.evacuating;
-    const waiting = leaving ? compartment.crew : compartment.vented ? 0 : compartment.evacuated;
+    const uninhabitable = compartment.vented || compartment.flooded;
+    const waiting = leaving ? compartment.crew : uninhabitable ? 0 : compartment.evacuated;
     if (waiting <= 0) {
       compartment.evacuationDebt = 0;
       continue;
@@ -307,7 +377,9 @@ function updateFires(ctx: SystemContext): void {
 
   const risk = heatRisk(world);
   if (risk > 0 && rng.next() < t.heatFireRate * risk * dt) {
-    const candidates = compartmentIds.filter((id) => !state[id].vented && state[id].fire <= 0);
+    const candidates = compartmentIds.filter(
+      (id) => !state[id].vented && !state[id].flooded && state[id].fire <= 0,
+    );
     const id = pick(rng, candidates);
     if (id) ignite(ctx, id, "heat");
   }
@@ -367,6 +439,42 @@ function updateFires(ctx: SystemContext): void {
   }
 }
 
+/** Magazine fires run the cook-off countdown; reaching zero detonates the magazine. */
+function updateCookOff({ world, scenario, dt, emit }: SystemContext): void {
+  for (const id of compartmentIds) {
+    if (!compartments[id].magazine) continue;
+    const compartment = world.damageControl.compartments[id];
+    if (compartment.fire <= 0) {
+      if (compartment.cookOff !== null) {
+        compartment.cookOff = null;
+        emit({ type: "cookOffStopped", compartment: id });
+      }
+      continue;
+    }
+    if (compartment.cookOff === null) {
+      // A fire burning from the start is seen on the first tick.
+      const seconds = (world.tick === 1 ? scenario.cookOffLeft : undefined) ?? t.cookOffSeconds;
+      compartment.cookOff = seconds;
+      emit({ type: "cookOffStarted", compartment: id, seconds });
+    }
+    const before = compartment.cookOff;
+    const left = Math.max(0, before - dt);
+    compartment.cookOff = left;
+    // Float countdown: compare against each callout with the same tolerance on both sides.
+    const crossed = (seconds: number): boolean => before > seconds + 1e-9 && left <= seconds + 1e-9;
+    for (const seconds of t.cookOffCallouts) {
+      if (seconds > 0 && crossed(seconds)) {
+        emit({ type: "cookOffCountdown", compartment: id, seconds });
+      }
+    }
+    if (left <= 1e-9 && world.damageControl.detonated === null) {
+      compartment.cookOff = 0;
+      world.damageControl.detonated = id;
+      emit({ type: "magazineDetonated", compartment: id });
+    }
+  }
+}
+
 function updateRepairs({ world, dt, emit }: SystemContext): void {
   for (const team of world.damageControl.teams) {
     if (team.status !== "repairing") continue;
@@ -400,10 +508,12 @@ export const damageControl: System = {
         damage: clamp(Math.max(carried?.damage ?? 0, sensorDamage), 0, 1),
         fire: clamp(scenario.startingFires?.[id] ?? 0, 0, 1),
         vented: false,
+        flooded: false,
         sealed: false,
         performance: 1,
         evacuated: 0,
         evacuating: false,
+        cookOff: null,
         evacuationDebt: 0,
         unreportedCasualties: 0,
         casualtyDebt: 0,
@@ -431,6 +541,7 @@ export const damageControl: System = {
         number
       >,
       nextCasualtyReport: t.casualtyReportInterval,
+      detonated: null,
     };
     const max =
       compartmentIds.reduce((sum, id) => sum + compartments[id].crew, 0) +
@@ -455,12 +566,18 @@ export const damageControl: System = {
       case "ventCompartment":
         if (isCompartment(command.compartment)) vent(ctx, command.compartment);
         break;
+      case "floodCompartment":
+        if (isCompartment(command.compartment)) flood(ctx, command.compartment);
+        break;
       case "sealCompartment": {
         if (!isCompartment(command.compartment)) break;
         const compartment = state[command.compartment];
         if (compartment.sealed === command.sealed) break;
         compartment.sealed = command.sealed;
-        if (!command.sealed) compartment.vented = false;
+        if (!command.sealed) {
+          compartment.vented = false;
+          compartment.flooded = false;
+        }
         ctx.emit({
           type: "compartmentSealed",
           compartment: command.compartment,
@@ -478,6 +595,7 @@ export const damageControl: System = {
     updateEvacuation(ctx);
     updateAtmosphere(ctx);
     updateFires(ctx);
+    updateCookOff(ctx);
     updateRepairs(ctx);
     applyPerformance(ctx.world);
   },

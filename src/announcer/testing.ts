@@ -34,7 +34,7 @@ export function snapshot(
     time: overrides.time ?? 10,
     ship: { position: { x: 0, y: 0 }, heading: overrides.heading ?? 0 },
     contacts: overrides.contacts ?? [],
-    hull: { integrity: overrides.hull ?? base.hull.max, max: base.hull.max },
+    hull: { ...base.hull, integrity: overrides.hull ?? base.hull.max },
   };
 }
 

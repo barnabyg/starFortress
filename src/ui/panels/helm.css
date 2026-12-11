@@ -1,18 +1,18 @@
-/* Helm: takes the bottom-right cell above the cinematics strip. */
+/* Helm: sized to its content in the right column, above the cinematics strip. */
 .area > .panel.helm {
-  flex: 1;
+  flex: none;
 }
 
 .helm-body {
   display: grid;
-  grid-template-columns: 92px 1fr;
+  grid-template-columns: 84px 1fr;
   gap: 10px;
   align-items: center;
 }
 
 .helm .dial {
-  width: 92px;
-  height: 92px;
+  width: 84px;
+  height: 84px;
   cursor: crosshair;
 }
 
@@ -46,7 +46,7 @@
 .helm-controls {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -68,7 +68,7 @@
 
 .helm-row input[type="number"] {
   width: 64px;
-  padding: 4px;
+  padding: 2px 4px;
   color: var(--text);
   background: #0a0e12;
   border: 1px solid var(--edge);
@@ -77,16 +77,7 @@
 
 .helm .btn {
   flex: 1;
-  padding: 5px 8px;
-  font: inherit;
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text);
-  background: linear-gradient(180deg, #1a2129, #0e1318);
-  border: 1px solid var(--edge);
-  border-radius: 3px;
-  cursor: pointer;
+  padding-block: 3px;
 }
 
 .helm .btn.on-r {
@@ -95,7 +86,40 @@
   box-shadow: 0 0 10px rgba(255, 59, 48, 0.3);
 }
 
-.helm .btn:disabled {
-  opacity: 0.45;
-  cursor: default;
+/* FTL spool: a small guarded switch beside the drive switch, its progress on the row below. */
+.helm .helm-row .guarded {
+  width: 96px;
+  height: 28px;
+}
+
+.helm .helm-row .guard-switch {
+  inset: 3px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.helm-ftl .ftl-text {
+  font-size: 11px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.helm-ftl .bar {
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+  background: #0a0e12;
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.helm-ftl .fill {
+  height: 100%;
+  width: 0;
+  background: #b48cff;
+}
+
+.helm-ftl.spooling .ftl-text {
+  color: #b48cff;
 }

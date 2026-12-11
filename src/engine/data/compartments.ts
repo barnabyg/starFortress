@@ -9,6 +9,7 @@ export const compartmentIds = [
   "bridge",
   "sensors",
   "forwardBattery",
+  "magazine",
   "pdForward",
   "shieldGenBow",
   "shieldGenStarboard",
@@ -38,6 +39,16 @@ export interface CompartmentSpec {
   adjacent: readonly CompartmentId[];
   /** Enemy hits from these arcs can strike here. */
   exposure: readonly Arc[];
+  /**
+   * How likely a hit on an exposed arc strikes here, relative to the arc's other compartments
+   * (default 1): an armoured compartment is struck less often.
+   */
+  hitWeight?: number;
+  /**
+   * Holds the launchers' missile stock: a fire here starts a cook-off countdown, and flooding
+   * or venting it spoils missiles and takes the launchers offline until it is cleared.
+   */
+  magazine?: true;
 }
 
 export const compartments: Readonly<Record<CompartmentId, CompartmentSpec>> = {
@@ -45,7 +56,7 @@ export const compartments: Readonly<Record<CompartmentId, CompartmentSpec>> = {
     label: "Bridge",
     systems: [],
     crew: 30,
-    adjacent: ["sensors", "forwardBattery", "pdForward"],
+    adjacent: ["sensors", "forwardBattery", "pdForward", "magazine"],
     exposure: ["bow", "starboard", "port"],
   },
   sensors: {
@@ -57,10 +68,20 @@ export const compartments: Readonly<Record<CompartmentId, CompartmentSpec>> = {
   },
   forwardBattery: {
     label: "Fwd battery",
-    systems: ["rail", "lance"],
+    systems: ["rail", "launchers", "lance"],
     crew: 34,
-    adjacent: ["bridge", "pdForward", "shieldGenStarboard", "shieldGenPort", "hangar"],
+    adjacent: ["bridge", "pdForward", "magazine", "shieldGenStarboard", "shieldGenPort", "hangar"],
     exposure: ["bow", "starboard", "port"],
+  },
+  magazine: {
+    label: "Magazine",
+    systems: [],
+    crew: 10,
+    adjacent: ["bridge", "forwardBattery"],
+    // Armoured deep in the hull: only now and then does a hit on the bow get through to it.
+    exposure: ["bow"],
+    hitWeight: 0.2,
+    magazine: true,
   },
   pdForward: {
     label: "PD forward",
@@ -107,7 +128,7 @@ export const compartments: Readonly<Record<CompartmentId, CompartmentSpec>> = {
   crewDeckB: {
     label: "Crew deck B",
     systems: [],
-    crew: 100,
+    crew: 90,
     adjacent: ["hangar", "shieldGenPort", "crewDeckA", "lifeSupport"],
     exposure: ["port"],
   },

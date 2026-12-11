@@ -119,7 +119,8 @@ const battery = (engagement: Engagement): number => engagement.snapshot().power.
 describe("battery", () => {
   it("drains on a deficit and recharges from a surplus", () => {
     const engagement = start();
-    // Default sliders sum to 90 PU, but the idle drive draws only its 4 PU attitude reserve.
+    // Default sliders sum to 93 PU, but the idle drive draws only its 4 PU attitude reserve
+    // and the idle launchers nothing.
     expect(engagement.snapshot().power.demand).toBe(86);
     expect(battery(engagement)).toBe(200);
 
@@ -161,8 +162,10 @@ describe("brown-out", () => {
     "lifeSupport",
     "damageControl",
     "rail",
+    "launchers",
     "lance",
     "drive",
+    "ftl",
   ] as const;
 
   it("with the battery empty, sheds systems from the bottom of the priority list", () => {
@@ -175,7 +178,7 @@ describe("brown-out", () => {
 
     engagement.advance(3);
     const started = engagement.drainEvents().filter((e) => e.type === "brownOutStarted");
-    // Shed from the bottom until the rest fits in 40 PU (lance draws nothing).
+    // Shed from the bottom until the rest fits in 40 PU (lance and idle launchers draw nothing).
     const shed = ["drive", "rail", "damageControl", "lifeSupport", "sensors", "shieldStern"];
     expect(started).toEqual([expect.objectContaining({ systems: [...shed, "shieldPort"] })]);
 

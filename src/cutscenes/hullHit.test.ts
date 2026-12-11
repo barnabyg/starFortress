@@ -7,7 +7,7 @@ import { directorTuning } from "./tuning.ts";
 
 const base = createEngagement({ id: "quiet", name: "Quiet", waves: [] }, 1).snapshot();
 /** Our ship after the hit: 62 of 100 hull left. */
-const snapshot: Snapshot = { ...base, hull: { integrity: 62, max: 100 } };
+const snapshot: Snapshot = { ...base, hull: { integrity: 62, max: 100, entered: 100 } };
 
 function hit(time: number, damage: number, extra: Partial<Hit> = {}): DomainEvent {
   return {
@@ -91,5 +91,24 @@ describe("hull-hit cut-scene", () => {
       plans.push(...d.direct(engagement.drainEvents(), engagement.snapshot()));
     }
     expect(plans[0]).toMatchObject({ shot: "hullHit", display: "fullScreen" });
+  });
+
+  it("plays a magazine detonation as the interior shot, full-screen even after another scene", () => {
+    const d = director("reduced");
+    expect(d.direct([hit(30, 7)], snapshot)[0]?.display).toBe("fullScreen");
+    const detonation: DomainEvent = {
+      type: "magazineDetonated",
+      time: 32,
+      compartment: "magazine",
+    };
+    const plans = d.direct([detonation, hit(32, 7)], snapshot);
+    expect(plans[0]).toMatchObject({
+      shot: "hullHit",
+      display: "fullScreen",
+      arc: "bow",
+      subtitle: { speaker: "Damage Control" },
+    });
+    expect(plans[0]?.caption).toContain("INT CAM · MAGAZINE · BOW ARC");
+    expect(plans[0]?.subtitle.text).toBe("The magazine's going up — all hands, brace!");
   });
 });

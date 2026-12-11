@@ -13,11 +13,13 @@ export const busSystemIds = [
   "shieldStern",
   "pd",
   "rail",
+  "launchers",
   "lance",
   "drive",
   "sensors",
   "lifeSupport",
   "damageControl",
+  "ftl",
 ] as const;
 export type BusSystemId = (typeof busSystemIds)[number];
 
@@ -109,11 +111,14 @@ const defaultAllocation: Record<BusSystemId, number> = {
   shieldStern: 10,
   pd: 15,
   rail: 6,
+  launchers: 3,
   lance: 0,
   drive: 8,
   sensors: 8,
   lifeSupport: 8,
   damageControl: 5,
+  // Draws nothing until the FTL drive spools; the slider caps the spool's draw.
+  ftl: powerTuning.maxAllocation,
 };
 
 const defaultPriority: BusSystemId[] = [
@@ -126,8 +131,10 @@ const defaultPriority: BusSystemId[] = [
   "sensors",
   "damageControl",
   "rail",
+  "launchers",
   "lance",
   "drive",
+  "ftl",
 ];
 
 const isBusSystem = (id: unknown): id is BusSystemId =>
@@ -275,7 +282,7 @@ export const power: System = {
       capacitor: { charge: 0, capacity: powerTuning.capacitorCapacity },
       bus,
       priority: [...defaultPriority],
-      demand: busSystemIds.reduce((sum, id) => sum + defaultAllocation[id], 0),
+      demand: busSystemIds.reduce((sum, id) => sum + drawOf(bus[id]), 0),
       batteryFlow: 0,
       brownOut: false,
     };

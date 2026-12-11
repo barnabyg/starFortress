@@ -26,9 +26,12 @@ export interface Framing {
 /** Rough size of a hull for camera distance, metres. Unknown kinds count as a frigate. */
 const SUBJECT_SIZE: Partial<Record<string, number>> = {
   missile: 6,
+  torpedo: 9,
   hornet: 12,
   frigate: 120,
+  destroyer: 140,
   cruiser: 300,
+  jammer: 150,
   battleship: 600,
 };
 

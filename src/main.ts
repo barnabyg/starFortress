@@ -9,22 +9,36 @@ import {
 import { audioTuning } from "./audio/tuning.ts";
 import { mountCutscenes } from "./cutscenes/controller.ts";
 import {
-  conditionOf,
+  concludeEngagement,
   createCampaignStore,
   engagementScenario,
   freshCondition,
-  refit,
   type CampaignProgress,
 } from "./game/campaign.ts";
 import { createDifficultySetting, tacticalPauseAllowed } from "./game/difficulty.ts";
 import { createSession } from "./game/session.ts";
+import {
+  concludeRound,
+  createSkirmishRecords,
+  roundSeed,
+  skirmishRound,
+  startSkirmish,
+  type SkirmishRun,
+} from "./game/skirmish.ts";
+import type { Scenario, Snapshot } from "./engine/index.ts";
 import { browserStorage } from "./settings.ts";
 import { campaign, type CampaignEngagement } from "./scenarios/campaign.ts";
 import { testScenarios } from "./scenarios/testScenarios.ts";
-import { mountBriefing, mountCampaignComplete, mountRefit } from "./ui/campaignScreens.ts";
+import {
+  mountBriefing,
+  mountCampaignComplete,
+  mountRefit,
+  mountSkirmishOver,
+  skirmishScoreLine,
+} from "./ui/campaignScreens.ts";
 import { mountControlRoom } from "./ui/controlRoom.ts";
 import { mountEndScreen } from "./ui/endScreen.ts";
-import { mountGameMenu } from "./ui/gameMenu.ts";
+import { mountGameMenu, type MenuWording } from "./ui/gameMenu.ts";
 import { mountTacticalPause } from "./ui/tacticalPause.ts";
 import { mountTitleScreen } from "./ui/titleScreen.ts";
 import "./ui/base.css";
@@ -36,7 +50,8 @@ const app: HTMLElement = root;
 /**
  * Test-only hook: `?scenario=<id>&seed=<n>` replaces the first campaign engagement with a
  * short seeded scenario from `testScenarios`, so end-to-end tests are fast and deterministic.
- * Progress is then saved under a separate key so tests never touch a real campaign.
+ * In a skirmish every round is that scenario. Progress and skirmish bests are then saved under
+ * separate keys so tests never touch a real campaign.
  */
 const params = new URLSearchParams(location.search);
 const testScenario = testScenarios[params.get("scenario") ?? ""];
@@ -62,6 +77,10 @@ const store = createCampaignStore(
   testScenario ? "starFortress.campaign.test" : undefined,
 );
 const difficulty = createDifficultySetting(browserStorage());
+const skirmishRecords = createSkirmishRecords(
+  browserStorage(),
+  testScenario ? "starFortress.skirmish.test" : undefined,
+);
 
 /** Audio must start from a user gesture: the title screen's buttons. */
 function startSound(): void {
@@ -96,12 +115,17 @@ function title(): void {
     onStart: () => {
       startSound();
       store.clear();
-      brief({ next: 0, condition: freshCondition() });
+      brief({ next: 0, condition: freshCondition(), score: 0 });
     },
     onContinue: () => {
       startSound();
       if (resumable) brief(resumable);
     },
+    onSkirmish: () => {
+      startSound();
+      playRound(startSkirmish(seed));
+    },
+    skirmishBest: (level) => skirmishRecords.best(level),
   });
 }
 
@@ -112,7 +136,7 @@ function brief(progress: CampaignProgress): void {
   const engagement = engagements[progress.next];
   if (!engagement) {
     store.clear();
-    mountCampaignComplete(app, title);
+    mountCampaignComplete(app, progress.score, title);
     return;
   }
   store.save(progress);
@@ -129,14 +153,154 @@ function brief(progress: CampaignProgress): void {
   });
 }
 
-/** Run the engagement; when it is won or lost, freeze it and show the end screen. */
+/** Run the campaign engagement; when it is won, withdrawn or lost, show the end screen. */
 function play(progress: CampaignProgress): void {
   const engagement = engagements[progress.next];
   if (!engagement) return;
   const level = difficulty.get();
-  setAudioSuspended(false);
   const scenario = engagementScenario(engagement.scenario, progress.condition, level);
-  const session = createSession(scenario, (seed + progress.next) >>> 0);
+  fight(scenario, (seed + progress.next) >>> 0, {
+    // Restart replays the engagement from the condition the ship entered it in, like Retry.
+    onRestart: () => {
+      play(progress);
+    },
+    // Saved progress is kept, so the title screen offers Continue campaign.
+    onAbandon: title,
+    onEnd: (snapshot, outcome) => {
+      const after = concludeEngagement(progress, snapshot, level);
+      if (!after) {
+        // Retry replays the engagement from the condition the ship entered it in.
+        mountEndScreen(app, outcome, level, [
+          {
+            label: "Retry",
+            onClick: () => {
+              play(progress);
+            },
+          },
+        ]);
+        return;
+      }
+      // A victory or withdrawal scores and moves on; a lost attempt is retried, not banked.
+      const next = after.progress;
+      const following = engagements[next.next];
+      store.save(next);
+      mountEndScreen(app, outcome, level, [
+        {
+          label: "Continue",
+          onClick: () => {
+            if (!following) {
+              brief(next);
+              return;
+            }
+            mountRefit(app, {
+              report: after.report,
+              condition: next.condition,
+              actions: [
+                {
+                  label: `Proceed to ${following.scenario.name}`,
+                  onClick: () => {
+                    brief(next);
+                  },
+                },
+              ],
+            });
+          },
+        },
+      ]);
+    },
+  });
+}
+
+/**
+ * Run a skirmish round. A victory goes to the refit, where the player goes on to the next round
+ * or ends the run; a withdrawal (its score banked) or a defeat ends the run. Under the test hook every round is the
+ * test scenario.
+ */
+function playRound(run: SkirmishRun): void {
+  const level = difficulty.get();
+  const round = skirmishRound(run.round);
+  const data = testScenario ? { ...testScenario, id: round.id, name: round.name } : round;
+  const scenario = engagementScenario(data, run.condition, level);
+  const endRun = (final: SkirmishRun): void => {
+    const newBest = skirmishRecords.record(level, final.score);
+    mountSkirmishOver(app, {
+      score: final.score,
+      rounds: final.round - 1,
+      seed: final.seed,
+      difficulty: level,
+      best: skirmishRecords.best(level) ?? final.score,
+      newBest,
+      onDone: title,
+    });
+  };
+  fight(scenario, roundSeed(run.seed, run.round), {
+    onRestart: () => {
+      playRound(run);
+    },
+    // Abandoning ends the run; the score banked in earlier rounds still counts towards the best.
+    onAbandon: () => {
+      skirmishRecords.record(level, run.score);
+      title();
+    },
+    wording: {
+      restart: "Restart round",
+      restartQuestion: "Restart this round? Progress in it will be lost.",
+      abandonQuestion:
+        "Abandon this round and end the run? The score banked in earlier rounds still counts.",
+    },
+    onEnd: (snapshot, outcome) => {
+      const after = concludeRound(run, snapshot, level);
+      const { report } = after;
+      mountEndScreen(app, outcome, level, [
+        {
+          label: after.ended ? "End run" : "Continue",
+          onClick: () => {
+            if (!report) {
+              endRun(after.run);
+              return;
+            }
+            mountRefit(app, {
+              report,
+              condition: after.run.condition,
+              extra: [skirmishScoreLine(after.run.score)],
+              actions: [
+                {
+                  label: "Next round",
+                  onClick: () => {
+                    playRound(after.run);
+                  },
+                },
+                {
+                  label: "End run",
+                  onClick: () => {
+                    endRun(after.run);
+                  },
+                },
+              ],
+            });
+          },
+        },
+      ]);
+    },
+  });
+}
+
+interface FightOptions {
+  /** The in-game menu's restart, after teardown. */
+  onRestart: () => void;
+  /** The in-game menu's abandon, after teardown and with the ambience silenced. */
+  onAbandon: () => void;
+  /** The in-game menu's wording, if not the campaign's. */
+  wording?: Partial<MenuWording>;
+  /** The engagement ended: it is torn down and sound is suspended; show the end screen. */
+  onEnd: (snapshot: Snapshot, outcome: NonNullable<Snapshot["outcome"]>) => void;
+}
+
+/** Run one engagement with the control room, cut-scenes, audio and in-game menu. */
+function fight(scenario: Scenario, engagementSeed: number, options: FightOptions): void {
+  const level = difficulty.get();
+  setAudioSuspended(false);
+  const session = createSession(scenario, engagementSeed);
   const stopRoom = mountControlRoom(app, session);
   const stopCutscenes = mountCutscenes(app, session, undefined, {
     holdFullScreen,
@@ -147,63 +311,30 @@ function play(progress: CampaignProgress): void {
   const stopPause = tacticalPauseAllowed(level) ? mountTacticalPause(app, session) : undefined;
   const detachAudio = attachAudio(session);
   const stopMenu = mountGameMenu(app, session, {
-    // Restart replays the engagement from the condition the ship entered it in, like Retry.
     onRestart: () => {
       teardown();
-      play(progress);
+      options.onRestart();
     },
-    // Saved progress is kept, so the title screen offers Continue campaign.
     onAbandon: () => {
       teardown();
       silenceAmbience();
-      title();
+      options.onAbandon();
     },
     // Sound stops with the simulation while the menu is open.
     onOpenChange: (open) => {
       setAudioSuspended(open);
     },
+    ...(options.wording && { wording: options.wording }),
   });
   const stopWatching = session.onFrame((snapshot) => {
     const outcome = snapshot.outcome;
     if (!outcome) return;
+    // The scene of the ship's last moments (e.g. a magazine detonation) plays out first.
+    if (stopCutscenes.playingFullScreen()) return;
     teardown();
     // Silent on the end screen and through the refit and briefing that follow.
     setAudioSuspended(true);
-    if (outcome.result === "lost") {
-      // Retry replays the engagement from the condition the ship entered it in.
-      mountEndScreen(app, outcome, [
-        {
-          label: "Retry",
-          onClick: () => {
-            play(progress);
-          },
-        },
-      ]);
-      return;
-    }
-    const after = refit(conditionOf(snapshot), level);
-    const next: CampaignProgress = { next: progress.next + 1, condition: after.condition };
-    const following = engagements[next.next];
-    store.save(next);
-    mountEndScreen(app, outcome, [
-      {
-        label: "Continue",
-        onClick: () => {
-          if (!following) {
-            brief(next);
-            return;
-          }
-          mountRefit(app, {
-            report: after.report,
-            condition: after.condition,
-            next: following.scenario.name,
-            onProceed: () => {
-              brief(next);
-            },
-          });
-        },
-      },
-    ]);
+    options.onEnd(snapshot, outcome);
   });
   /** Stop the engagement and everything it drives; the control room stays on screen, frozen. */
   function teardown(): void {

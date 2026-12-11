@@ -36,3 +36,9 @@ export function s<K extends keyof SVGElementTagNameMap>(
 export function setText(el: Element, text: string): void {
   if (el.textContent !== text) el.textContent = text;
 }
+
+/** Typing targets where keys must reach the field rather than the keyboard shortcuts. */
+export const isTextField = (target: EventTarget | null): boolean =>
+  target instanceof HTMLTextAreaElement ||
+  (target instanceof HTMLElement && target.isContentEditable) ||
+  (target instanceof HTMLInputElement && !["range", "button", "checkbox"].includes(target.type));
