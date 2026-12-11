@@ -1,4 +1,5 @@
 import type { System } from "../system.ts";
+import { enemyDamageFactor, enemyMissFactor } from "./sensors.ts";
 
 /** Scales every enemy shot: the campaign's difficulty factors (see `campaignTuning`). */
 export interface EnemyFireFactors {
@@ -16,17 +17,21 @@ declare module "../model.ts" {
 }
 
 /**
- * Hit-resolution stage: the scenario's enemy fire factors. Some hits miss outright and the
- * rest are scaled, as they strike (so `rawDamage` scales too). Ticks after every attacker
+ * Hit-resolution stage: the scenario's enemy fire factors. Some hits miss outright (fewer while
+ * our sensors are active, see `enemyMissFactor`) and the rest are scaled (more while active,
+ * see `enemyDamageFactor`), as they strike (so `rawDamage` scales too). Ticks after every attacker
  * (`enemyAttacks`, `capitalShips`) and before `evasion`.
  */
 export const enemyFire: System = {
   id: "enemyFire",
 
   tick({ world, scenario, rng }) {
-    const factors = scenario.enemyFire;
-    if (!factors || world.pendingHits.length === 0) return;
-    const { hitChance, damage } = factors;
+    if (world.pendingHits.length === 0) return;
+    const factors = scenario.enemyFire ?? { hitChance: 1, damage: 1 };
+    // Active sensors also let enemy gunners find weak points: their hits deal more damage.
+    const damage = factors.damage * enemyDamageFactor(world);
+    // Active sensors remove part of the miss chance; passive leaves the hit chance exact.
+    const hitChance = factors.hitChance + (1 - factors.hitChance) * (1 - enemyMissFactor(world));
     if (hitChance < 1) world.pendingHits = world.pendingHits.filter(() => rng.next() < hitChance);
     if (damage === 1) return;
     for (const hit of world.pendingHits) {
