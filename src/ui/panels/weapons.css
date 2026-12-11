@@ -3,19 +3,20 @@
 .panel.weapons {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-block: 10px;
+  gap: 3px;
+  padding-block: 6px;
 }
 
 .weapons .title {
   margin-bottom: 0;
 }
 
-/* Every weapon group, one compact row each: all visible at once. */
+/* Every weapon group, one compact row each: all visible at once. Spacing is tight so the
+   panel keeps spare height at 1280×720 with the rail controls (two rows) open. */
 .weapons .wlist {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   flex: none;
 }
 
@@ -47,7 +48,7 @@
   border-left: 3px solid var(--cyan);
   border-radius: 3px;
   font-size: 11px;
-  line-height: 14px;
+  line-height: 13px;
   white-space: nowrap;
 }
 
@@ -111,7 +112,7 @@
 .weapons .rail-detail {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .weapons .rules {
@@ -131,7 +132,7 @@
 
 .weapons .rule {
   flex: 1;
-  padding: 2px 6px;
+  padding: 1px 6px;
   font: inherit;
   font-size: 11px;
   line-height: 14px;

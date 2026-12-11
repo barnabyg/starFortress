@@ -38,7 +38,11 @@ export function summariseOutcome(
     time: { label: "Time", value: formatClock(outcome.time) },
     ammo: {
       label: "Ammunition used",
-      value: `${String(Math.round(stats.pdRoundsFired))} rounds · ${String(stats.slugsFired)} slugs`,
+      value: [
+        `${String(Math.round(stats.pdRoundsFired))} rounds`,
+        `${String(stats.slugsFired)} slugs`,
+        ...(stats.missilesFired > 0 ? [`${String(stats.missilesFired)} missiles`] : []),
+      ].join(" · "),
     },
     difficulty: {
       label: `${difficultyLabels[difficulty]} difficulty`,

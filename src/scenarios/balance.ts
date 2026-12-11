@@ -186,8 +186,10 @@ function captain(style: CaptainStyle): ScriptedPlayer {
     if (!setUp) {
       setUp = true;
       commands.push(
-        // Within reactor output, so brown-outs don't shed the drive and lance.
+        // Within reactor output, so brown-outs don't shed the drive and lance. The captains
+        // leave the missile launchers cold: power goes to PD and the lance instead.
         { type: "setBusAllocation", system: "pd", power: 20 },
+        { type: "setBusAllocation", system: "launchers", power: 0 },
         { type: "setBusAllocation", system: "sensors", power: 6 },
         { type: "setBusAllocation", system: "lance", power: 10 },
         { type: "setLanceChargeRate", rate: 15 },

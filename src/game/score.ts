@@ -42,7 +42,11 @@ export function scoreEngagement(
     },
     {
       id: "ammo",
-      points: -(t.pdRound * stats.pdRoundsFired + t.slug * stats.slugsFired),
+      points: -(
+        t.pdRound * stats.pdRoundsFired +
+        t.slug * stats.slugsFired +
+        t.missile * stats.missilesFired
+      ),
     },
   ];
   // Whole points (and never -0) per part, so the parts add up exactly.

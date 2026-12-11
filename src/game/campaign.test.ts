@@ -87,6 +87,33 @@ describe("ship condition between engagements", () => {
     expect(report.pdRoundsLoaded).toBe(after.pdAmmo);
   });
 
+  it("carries the missile stock into the next engagement", () => {
+    const frigate: Scenario = {
+      id: "f",
+      name: "F",
+      waves: [{ id: "f", enemy: "frigate", count: 1, bearing: 0, range: 30_000, startTime: 0 }],
+    };
+    const engagement = createEngagement(frigate, 1);
+    engagement.advance(0.1);
+    engagement.submit({ type: "assignWeapon", weapon: "launchers", targetId: "f-1" });
+    engagement.advance(5);
+    const condition = conditionOf(engagement.snapshot());
+    expect(condition.missiles).toBeLessThan(condition.missileCapacity);
+
+    const next = createEngagement(engagementScenario(frigate, condition, "normal"), 2).snapshot();
+    expect(next.launchers.missiles).toBe(condition.missiles);
+  });
+
+  it("refit restocks missiles by the difficulty's restock fraction", () => {
+    const fresh = freshCondition();
+    const before: ShipCondition = { ...fresh, missiles: 0 };
+    // Normal restocks 80 % of what was spent, hard 40 %.
+    const normal = refit(before, "normal");
+    expect(normal.condition.missiles).toBe(Math.round(fresh.missileCapacity * 0.8));
+    expect(normal.report.missilesLoaded).toBe(normal.condition.missiles);
+    expect(refit(before, "hard").condition.missiles).toBe(Math.round(fresh.missileCapacity * 0.4));
+  });
+
   it("refit is more generous on easy than on hard", () => {
     const before = battered();
     expect(refit(before, "easy").condition.hull).toBeGreaterThan(
@@ -174,6 +201,26 @@ describe("campaign progress", () => {
     expect(loaded?.next).toBe(2);
     expect(loaded?.condition.hull).toBe(70);
     expect(loaded?.score).toBe(0);
+  });
+
+  it("round-trips the missile stock through a save", () => {
+    const storage = memoryStorage();
+    const condition = { ...freshCondition(), missiles: 5 };
+    createCampaignStore(storage).save({ next: 2, condition, score: 0 });
+    expect(createCampaignStore(storage).load()?.condition.missiles).toBe(5);
+  });
+
+  it("loads a save from before the launchers with a full missile magazine", () => {
+    const fresh = freshCondition();
+    const older: Partial<ShipCondition> = { ...fresh };
+    delete older.missiles;
+    delete older.missileCapacity;
+    for (const version of [1, 2]) {
+      const text = JSON.stringify({ version, next: 2, condition: older, score: 0 });
+      const loaded = parseCampaignSave(text)?.condition;
+      expect(loaded?.missiles).toBe(fresh.missileCapacity);
+      expect(loaded?.missileCapacity).toBe(fresh.missileCapacity);
+    }
   });
 
   it("ignores missing or corrupt saves", () => {

@@ -119,19 +119,19 @@ const battery = (engagement: Engagement): number => engagement.snapshot().power.
 describe("battery", () => {
   it("drains on a deficit and recharges from a surplus", () => {
     const engagement = start();
-    // Default sliders sum to 90 PU, but the idle drive draws only its 4 PU attitude reserve.
-    expect(engagement.snapshot().power.demand).toBe(86);
+    // Default sliders sum to 93 PU, but the idle drive draws only its 4 PU attitude reserve.
+    expect(engagement.snapshot().power.demand).toBe(89);
     expect(battery(engagement)).toBe(200);
 
-    // Demand 86 + 15 + 24 = 125 PU against 100 PU: 25 PU/s from the battery.
+    // Demand 89 + 15 + 24 = 128 PU against 100 PU: 28 PU/s from the battery.
     engagement.submit({ type: "setBusAllocation", system: "pd", power: 30 });
     engagement.submit({ type: "setBusAllocation", system: "rail", power: 30 });
     engagement.advance(3);
-    expect(engagement.snapshot().power.demand).toBe(125);
-    expect(battery(engagement)).toBeCloseTo(200 - 25 * 3, 0);
+    expect(engagement.snapshot().power.demand).toBe(128);
+    expect(battery(engagement)).toBeCloseTo(200 - 28 * 3, 0);
     expect(engagement.snapshot().power.brownOut).toBe(false);
 
-    // Demand 125 - 30 - 30 = 65 PU: a 35 PU surplus, charging at most 25 PU/s.
+    // Demand 128 - 30 - 30 = 68 PU: a 32 PU surplus, charging at most 25 PU/s.
     engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
     engagement.submit({ type: "setBusAllocation", system: "rail", power: 0 });
     const low = battery(engagement);
@@ -161,6 +161,7 @@ describe("brown-out", () => {
     "lifeSupport",
     "damageControl",
     "rail",
+    "launchers",
     "lance",
     "drive",
   ] as const;
@@ -168,7 +169,7 @@ describe("brown-out", () => {
   it("with the battery empty, sheds systems from the bottom of the priority list", () => {
     const engagement = start();
     engagement.submit({ type: "setBrownOutPriority", order: [...order] });
-    // Standby gives 40 PU against 86 PU demand: the battery covers about 4 s.
+    // Standby gives 40 PU against 89 PU demand: the battery covers about 4 s.
     engagement.submit({ type: "setReactorMode", mode: "standby" });
     engagement.advance(3);
     expect(engagement.drainEvents()).toEqual([]);
@@ -176,7 +177,15 @@ describe("brown-out", () => {
     engagement.advance(3);
     const started = engagement.drainEvents().filter((e) => e.type === "brownOutStarted");
     // Shed from the bottom until the rest fits in 40 PU (lance draws nothing).
-    const shed = ["drive", "rail", "damageControl", "lifeSupport", "sensors", "shieldStern"];
+    const shed = [
+      "drive",
+      "launchers",
+      "rail",
+      "damageControl",
+      "lifeSupport",
+      "sensors",
+      "shieldStern",
+    ];
     expect(started).toEqual([expect.objectContaining({ systems: [...shed, "shieldPort"] })]);
 
     const { bus, brownOut } = engagement.snapshot().power;

@@ -13,6 +13,7 @@ export const busSystemIds = [
   "shieldStern",
   "pd",
   "rail",
+  "launchers",
   "lance",
   "drive",
   "sensors",
@@ -109,6 +110,7 @@ const defaultAllocation: Record<BusSystemId, number> = {
   shieldStern: 10,
   pd: 15,
   rail: 6,
+  launchers: 3,
   lance: 0,
   drive: 8,
   sensors: 8,
@@ -126,6 +128,7 @@ const defaultPriority: BusSystemId[] = [
   "sensors",
   "damageControl",
   "rail",
+  "launchers",
   "lance",
   "drive",
 ];

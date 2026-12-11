@@ -20,6 +20,24 @@ describe("announcer", () => {
     });
   });
 
+  it("has Tactical announce our missile launches, with the target's bearing", () => {
+    const launch = (count: number): DomainEvent => ({
+      type: "missilesLaunched",
+      time: 10,
+      targetId: "f1",
+      count,
+      targetPosition: { x: 30_000, y: 0 },
+    });
+    const [salvo] = createAnnouncer().announce([launch(2)], snapshot());
+    expect(salvo).toMatchObject({
+      speaker: "tactical",
+      fragments: ["launch.missiles-away", "bearing.starboard", "address.captain"],
+      text: "Missiles away to starboard, Captain.",
+    });
+    const [last] = createAnnouncer().announce([launch(1)], snapshot());
+    expect(last?.text).toBe("Missile away to starboard, Captain.");
+  });
+
   it("calls a real cruiser's detection and identification from Tactical", () => {
     const engagement = createEngagement(
       {
@@ -128,7 +146,7 @@ describe("announcer", () => {
     expect(lines[0]).toMatchObject({
       speaker: "damageControl",
       priority: "urgent",
-      text: "Cannot vent the forward battery, the rail guns still running, Captain.",
+      text: "Cannot vent the forward battery, the rail guns and the missile launchers still running, Captain.",
     });
 
     const refused: DomainEvent = {

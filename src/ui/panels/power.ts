@@ -17,6 +17,7 @@ const busLabels: Record<BusSystemId, string> = {
   shieldStern: "Shld stern",
   pd: "PD",
   rail: "Rail",
+  launchers: "Launchers",
   lance: "Lance",
   drive: "Drive",
   sensors: "Sensors",
@@ -24,7 +25,7 @@ const busLabels: Record<BusSystemId, string> = {
   damageControl: "Dmg ctrl",
 };
 
-/** Column heads under the bus sliders: four characters at most, so 11 columns fit. */
+/** Column heads under the bus sliders: four characters at most, so 12 columns fit. */
 const busShortLabels: Record<BusSystemId, string> = {
   shieldBow: "BOW",
   shieldStarboard: "STBD",
@@ -32,6 +33,7 @@ const busShortLabels: Record<BusSystemId, string> = {
   shieldStern: "STRN",
   pd: "PD",
   rail: "RAIL",
+  launchers: "MSL",
   lance: "LNC",
   drive: "DRV",
   sensors: "SENS",
