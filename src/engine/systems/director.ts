@@ -158,7 +158,9 @@ export const threatDirector: System = {
     for (const piece of spec.setPieces) {
       if (world.time < piece.time || state.setPiecesReleased.includes(piece.id)) continue;
       state.setPiecesReleased.push(piece.id);
-      release(piece.enemy, piece.count, piece.id, piece.bearing ?? rng.range(0, 360), piece.range);
+      // Drawn even when the set piece fixes its bearing, so pinning one doesn't reshuffle the rest.
+      const drawn = rng.range(0, 360);
+      release(piece.enemy, piece.count, piece.id, piece.bearing ?? drawn, piece.range);
     }
 
     while (state.nextWave < schedule.length) {

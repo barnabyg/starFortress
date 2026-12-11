@@ -91,6 +91,23 @@ describe("threat director", () => {
     expect(spend(waves.filter((w) => w.enemy === "hornet"))).toBe(30);
   });
 
+  it("leaves the other waves alone when a set piece's bearing is pinned", () => {
+    const withPiece = (bearing?: number) =>
+      director({
+        setPieces: [
+          {
+            id: "c",
+            enemy: "cruiser",
+            count: 1,
+            time: 5,
+            ...(bearing === undefined ? {} : { bearing }),
+          },
+        ],
+      });
+    const others = (scenario: Scenario) => wavesOf(scenario, 3).filter((w) => w.waveId !== "c");
+    expect(others(withPiece(123))).toEqual(others(withPiece()));
+  });
+
   it("keeps to the roster and its caps", () => {
     const scenario = director({
       budget: 100,

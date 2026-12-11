@@ -57,9 +57,9 @@ export const campaign: readonly CampaignEngagement[] = [
       name: "Engagement 02",
       waves: [],
       director: {
-        budget: 46,
+        budget: 47,
         roster: [
-          { enemy: "missile", perWave: 11, weight: 3 },
+          { enemy: "missile", perWave: 12, weight: 3 },
           { enemy: "hornet", perWave: 9 },
         ],
         setPieces: [{ id: "e2-frigates", enemy: "frigate", count: 2, time: 15 }],
@@ -80,12 +80,12 @@ export const campaign: readonly CampaignEngagement[] = [
       name: "Engagement 03",
       waves: [],
       director: {
-        budget: 54,
+        budget: 58,
         roster: [
           { enemy: "hornet", perWave: 12, weight: 2 },
           { enemy: "frigate", cap: 2 },
         ],
-        setPieces: [{ id: "e3-cruiser", enemy: "cruiser", count: 1, time: 3 }],
+        setPieces: [{ id: "e3-cruiser", enemy: "cruiser", count: 1, time: 3, bearing: 60 }],
         pacing: [phase(35, 0.3), phase(35, 0.41), phase(35, 0.29)],
       },
     },
@@ -104,14 +104,14 @@ export const campaign: readonly CampaignEngagement[] = [
       startingFires: { crewDeckA: 0.2 },
       waves: [],
       director: {
-        budget: 81,
+        budget: 79,
         roster: [
           { enemy: "missile", perWave: 11, weight: 3 },
           { enemy: "hornet", perWave: 12 },
         ],
         setPieces: [
           { id: "e4-frigates", enemy: "frigate", count: 2, time: 3 },
-          { id: "e4-cruiser", enemy: "cruiser", count: 1, time: 20 },
+          { id: "e4-cruiser", enemy: "cruiser", count: 1, time: 20, bearing: 150 },
           { id: "e4-frigate", enemy: "frigate", count: 1, time: 140 },
         ],
         // Build, spike, breathing space, bigger spike.
@@ -132,7 +132,7 @@ export const campaign: readonly CampaignEngagement[] = [
       name: "Engagement 05",
       waves: [],
       director: {
-        budget: 107,
+        budget: 103,
         roster: [
           { enemy: "hornet", perWave: 12, weight: 3 },
           { enemy: "missile", perWave: 10 },
@@ -140,7 +140,7 @@ export const campaign: readonly CampaignEngagement[] = [
         setPieces: [
           { id: "e5-frigates", enemy: "frigate", count: 2, time: 3 },
           { id: "e5-battleship", enemy: "battleship", count: 1, time: 30, bearing: 0 },
-          { id: "e5-cruiser", enemy: "cruiser", count: 1, time: 140 },
+          { id: "e5-cruiser", enemy: "cruiser", count: 1, time: 140, bearing: 210 },
         ],
         // Build, spike, breathing space, bigger spike.
         pacing: [phase(20, 0.35), breather(40), phase(30, 0.3), breather(40), phase(20, 0.35)],
