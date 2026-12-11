@@ -5,16 +5,29 @@ import type { Briefing } from "../scenarios/campaign.ts";
 import { h } from "./dom.ts";
 import "./campaignScreens.css";
 
-/** A full-page campaign screen with a title, body and one action button. */
+export interface ScreenAction {
+  label: string;
+  onClick: () => void;
+}
+
+/** A full-page campaign screen with a title, body and action buttons; the first gets focus. */
 function screen(
   root: HTMLElement,
   kind: string,
   title: string,
   body: readonly Node[],
-  action: { label: string; onClick: () => void },
+  ...actions: ScreenAction[]
 ): void {
-  const button = h("button", { type: "button", class: "campaign-action" }, action.label);
-  button.addEventListener("click", action.onClick, { once: true });
+  let chosen = false;
+  const buttons = actions.map((action) => {
+    const button = h("button", { type: "button", class: "campaign-action" }, action.label);
+    button.addEventListener("click", () => {
+      if (chosen) return;
+      chosen = true;
+      action.onClick();
+    });
+    return button;
+  });
   root.replaceChildren(
     h(
       "main",
@@ -24,11 +37,11 @@ function screen(
         { class: "campaign-card" },
         h("h1", { id: "campaign-title", class: "campaign-title glow-c" }, title),
         ...body,
-        button,
+        ...buttons,
       ),
     ),
   );
-  button.focus();
+  buttons[0]?.focus();
 }
 
 const pct = (value: number, max: number): string =>
@@ -102,10 +115,19 @@ export function mountBriefing(
   );
 }
 
-/** The refit step after a won engagement: what was made good, and the ship's readiness now. */
+/**
+ * The refit step after a won or withdrawn engagement: what was made good, and the ship's
+ * readiness now. `extra` goes below the readiness (a skirmish's run score); `actions` are the
+ * ways on (proceed; in a skirmish, next round or end the run).
+ */
 export function mountRefit(
   root: HTMLElement,
-  options: { report: RefitReport; condition: ShipCondition; next: string; onProceed: () => void },
+  options: {
+    report: RefitReport;
+    condition: ShipCondition;
+    actions: readonly ScreenAction[];
+    extra?: readonly Node[];
+  },
 ): void {
   const { report } = options;
   const done = [
@@ -128,8 +150,9 @@ export function mountRefit(
         ...done.map((d) => h("li", {}, d)),
       ),
       readiness(options.condition),
+      ...(options.extra ?? []),
     ],
-    { label: `Proceed to ${options.next}`, onClick: options.onProceed },
+    ...options.actions,
   );
 }
 
@@ -153,5 +176,52 @@ export function mountCampaignComplete(
       ),
     ],
     { label: "Back to title", onClick: onNewCampaign },
+  );
+}
+
+/** A skirmish run's score so far, for the refit between rounds. */
+export const skirmishScoreLine = (score: number): HTMLElement =>
+  h(
+    "p",
+    { class: "campaign-summary" },
+    "Run score ",
+    h("span", { class: "mono", "data-testid": "skirmish-score" }, String(score)),
+  );
+
+/** The end of a skirmish run: its total score, rounds won, seed and the best on its difficulty. */
+export function mountSkirmishOver(
+  root: HTMLElement,
+  options: {
+    score: number;
+    /** Rounds won or withdrawn from. */
+    rounds: number;
+    seed: number;
+    difficulty: Difficulty;
+    best: number;
+    newBest: boolean;
+    onDone: () => void;
+  },
+): void {
+  const line = (id: string, label: string, value: string): Node[] => [
+    h("dt", { class: "label" }, label),
+    h("dd", { "data-testid": `skirmish-${id}` }, value),
+  ];
+  screen(
+    root,
+    "skirmish-over",
+    "Skirmish over",
+    [
+      h("p", { class: "label" }, `Skirmish · ${difficultyLabels[options.difficulty]}`),
+      h(
+        "dl",
+        { class: "campaign-stats mono" },
+        ...line("score", "Run score", String(options.score)),
+        ...line("rounds", "Rounds survived", String(options.rounds)),
+        ...line("best", "Best", String(options.best)),
+        ...line("seed", "Seed", String(options.seed)),
+      ),
+      ...(options.newBest ? [h("p", { class: "campaign-summary glow-c" }, "New best")] : []),
+    ],
+    { label: "Back to title", onClick: options.onDone },
   );
 }
