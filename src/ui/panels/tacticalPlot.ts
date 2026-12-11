@@ -28,7 +28,7 @@ export const PLOT_RANGE = 60_000;
 const RINGS = [20_000, 40_000, 60_000];
 /** SVG units per metre: the outer ring sits at radius 1000. */
 const K = 1000 / PLOT_RANGE;
-/** Seconds of projected track drawn ahead of each contact. */
+/** Seconds of threat vector (projected track) drawn ahead of each moving contact. */
 const TRACK_SECONDS = 20;
 
 const toPlot = (p: DeepReadonly<Vec2>): { x: number; y: number } => ({ x: p.x * K, y: -p.y * K });
@@ -100,7 +100,7 @@ const glyphKey = (contact: PlotContact): string => `${plotGlyph(contact)}-${cont
 
 function contactMarker(contact: PlotContact, onSelect: () => void): ContactMarker {
   const title = s("title");
-  const track = s("line", { class: "track" });
+  const track = s("line", { class: "track", "data-testid": "threat-vector" });
   const glyph = glyphFor(contact);
   const root = s(
     "g",
@@ -237,13 +237,20 @@ export const tacticalPlot: PanelDefinition = {
             const heading = Math.atan2(contact.velocity.x, contact.velocity.y) * (180 / Math.PI);
             view.glyph.setAttribute("transform", `rotate(${heading.toFixed(1)})`);
           }
-          // Project ahead, but not past the ship.
+          // Threat vector: project ahead along its velocity, but not past the ship. A contact
+          // holding still has none.
+          const moving = contact.velocity.x !== 0 || contact.velocity.y !== 0;
           const ahead = Math.min(
             TRACK_SECONDS,
             timeToImpact(contact.position, contact.velocity, origin),
           );
-          view.track.setAttribute("x2", (contact.velocity.x * ahead * K).toFixed(1));
-          view.track.setAttribute("y2", (-contact.velocity.y * ahead * K).toFixed(1));
+          if (moving) view.track.removeAttribute("display");
+          else view.track.setAttribute("display", "none");
+          view.track.setAttribute("x2", moving ? (contact.velocity.x * ahead * K).toFixed(1) : "0");
+          view.track.setAttribute(
+            "y2",
+            moving ? (-contact.velocity.y * ahead * K).toFixed(1) : "0",
+          );
           setText(
             view.title,
             `${contactName(contact)} · ${deg(bearing(origin, contact.position))} · ${(range(origin, contact.position) / 1000).toFixed(1)} km`,
