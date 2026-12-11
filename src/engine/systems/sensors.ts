@@ -65,7 +65,7 @@ const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
 
 /** Detection range for a contact of `size` at sensor `effectiveness` in `mode`, metres. */
-const detectionRange = (effectiveness: number, size: SizeClass, mode: SensorMode): number =>
+export const detectionRange = (effectiveness: number, size: SizeClass, mode: SensorMode): number =>
   sensorTuning.detectionRange *
   sensorTuning.sizeSignature[size] *
   sensorTuning.mode[mode].range *

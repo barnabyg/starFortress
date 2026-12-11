@@ -175,7 +175,7 @@ Every enemy type has a **movement behaviour** in its data, and movement rules us
 
 **Jammer.** A medium-tier craft with a light self-defence gun; its threat is electronic warfare, set by the `jamming` block in its enemy data (range, phantom interval and cap, PD and identification penalties). While a jammer has the ship inside its jamming range (the strongest one in range sets the effects):
 
-- **Phantom contacts** appear near the bearings and ranges of real, detected contacts, drifting like the contact they mimic. On the plot they look like any unknown contact. Sensors see through each one over time (faster with more sensor power, slower while jammed); it is then marked **false** (a struck-out ring labelled `FALSE`) for a few seconds and removed. Phantoms are presentation only: they cannot be shot and do not count towards victory.
+- **Phantom contacts** appear near the bearings and ranges of real, detected contacts, drifting like the contact they mimic. On the plot they look like any unknown contact. Sensors see through each one over time (faster with more sensor power, slower while jammed); it is then marked **false** (a struck-out ring labelled `FALSE`) for a few seconds and removed. A phantom also vanishes, unmarked, once it flies where what it mimics never would: inside that kind's standoff range (impact range for a munition) or out beyond sensor range. Phantoms are presentation only: they cannot be shot and do not count towards victory.
 - **PD effectiveness** drops by the jammer's PD penalty, so PD kills fewer missiles.
 - **Identification** of real contacts slows by the jammer's identification penalty.
 

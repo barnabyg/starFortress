@@ -1,14 +1,24 @@
-import { enemyTypes, sizeClassOf, type EnemyType, type SizeClass } from "../data/enemies.ts";
+import {
+  enemyTypes,
+  sizeClassOf,
+  type EnemyType,
+  type EnemyTypeId,
+  type SizeClass,
+} from "../data/enemies.ts";
 import { bearing, polar, range } from "../geometry.ts";
 import type { Contact, ContactView, Vec2, WorldState, WorldView } from "../model.ts";
 import type { System } from "../system.ts";
+import { combatTuning } from "../tuning/combat.ts";
 import { sensorTuning } from "../tuning/sensors.ts";
+import { detectionRange } from "./sensors.ts";
 
 /** A false contact jamming puts on the plot. To the player it looks like any unknown contact. */
 export interface Phantom {
   id: string;
   /** The real contact's wave it was placed beside, so the plot groups it with that wave. */
   waveId: string;
+  /** The kind of the real contact it mimics: it stops where that kind would. */
+  mimics: EnemyTypeId;
   sizeClass: SizeClass;
   position: Vec2;
   /** Copied from the real contact it mimics, so it moves like one. */
@@ -71,10 +81,27 @@ function strongestJammer(world: WorldState): Jammer | undefined {
 }
 
 /**
+ * Whether a phantom has gone where the contact it mimics never would: inside that kind's
+ * standoff range (impact range for munitions) or out beyond sensor range (with room for the
+ * range scatter it was placed with). Sensors are read defensively, as narrow test engagements
+ * may lack them.
+ */
+function phantomSpent(world: WorldState, phantom: Phantom): boolean {
+  const distance = range(world.ship.position, phantom.position);
+  const stopsAt = Math.max(enemyTypes[phantom.mimics].standoffRange, combatTuning.impactRange);
+  if (distance <= stopsAt) return true;
+  const sensors = (world as Partial<WorldState>).sensors;
+  if (!sensors) return false;
+  const reach = detectionRange(sensors.effectiveness, phantom.sizeClass, sensors.mode);
+  return distance > reach * (1 + sensorTuning.phantomRangeScatter);
+}
+
+/**
  * Enemy jamming. While a jammer has the ship in range, PD and identification lose a share of
  * their effectiveness and phantom contacts appear near the bearings of real ones; active
  * sensors let less of every effect through (`sensorTuning.mode[mode].jamming`). Sensors see
- * through a phantom over time; it is then marked false and soon removed from the plot.
+ * through a phantom over time; it is then marked false and soon removed from the plot. A phantom
+ * also goes once it flies where what it mimics never would (see `phantomSpent`).
  * Ticks after `sensors` (which reads its identification factor a tick late) and before `pd`;
  * its view runs after the sensors' view, so phantoms keep their own identification.
  */
@@ -134,7 +161,8 @@ export const jamming: System = {
     }
     state.phantoms = state.phantoms.filter(
       (p) =>
-        p.exposedAt === null || world.time - p.exposedAt < sensorTuning.falseContactLinger - 1e-9,
+        !phantomSpent(world, p) &&
+        (p.exposedAt === null || world.time - p.exposedAt < sensorTuning.falseContactLinger - 1e-9),
     );
 
     if (!source) {
@@ -152,6 +180,7 @@ export const jamming: System = {
     state.phantoms.push({
       id: `phantom-${String(state.phantomsMade)}`,
       waveId: mimic.waveId,
+      mimics: mimic.kind,
       sizeClass: sizeClassOf(mimic.kind),
       position: polar(
         ship,
