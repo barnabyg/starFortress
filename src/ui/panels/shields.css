@@ -13,7 +13,7 @@
 .shields .quadrant {
   display: grid;
   grid-template-columns: repeat(3, 58px);
-  grid-template-rows: repeat(3, 32px);
+  grid-template-rows: repeat(3, 30px);
   gap: 3px;
   justify-content: center;
 }
@@ -91,14 +91,15 @@
   box-shadow: 0 0 10px rgba(79, 227, 255, 0.45);
 }
 
+/* Compact buttons: the right column's spare height goes to the weapons panel. */
 .shields .actions {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .shields .arc-status {
-  padding: 5px 8px;
+  padding: 3px 8px;
   font-size: 11px;
   letter-spacing: 0.12em;
   text-align: center;
@@ -115,6 +116,10 @@
 .shields .arc-status[data-tone="down"] {
   color: var(--red);
   border-color: var(--red-dim);
+}
+
+.shields .btn {
+  padding-block: 3px;
 }
 
 .shields .btn.overload {
