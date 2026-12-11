@@ -274,6 +274,34 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
     ],
   },
   /**
+   * `e2e-close-intercept` with the missile launched 6 s in rather than 1 s. A camera-feed scene
+   * lasts only 3 s of real time, so a test watching for one must already be waiting when it
+   * fires; the 1 s launch can be over before a loaded runner gets past the briefing.
+   */
+  "e2e-feed-intercept": {
+    id: "e2e-feed-intercept",
+    name: "Engagement 01",
+    waves: [
+      {
+        id: "t-close",
+        enemy: "missile",
+        count: 1,
+        bearing: 95,
+        range: 900,
+        startTime: 6,
+        spread: 0,
+      },
+      {
+        id: "t-later",
+        enemy: "hornet",
+        count: 1,
+        bearing: 270,
+        range: 40_000,
+        startTime: 3_600,
+      },
+    ],
+  },
+  /**
    * A quiet start with an 8 s FTL spool: spool the drive and jump out before the only wave,
    * far in the future, arrives. Ends as a withdrawal.
    */
