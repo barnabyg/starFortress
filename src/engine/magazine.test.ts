@@ -26,6 +26,44 @@ describe("the missile magazine", () => {
     expect(compartments.forwardBattery.adjacent).toContain("magazine");
     expect(magazine(createEngagement(quiet, 1)).cookOff).toBeNull();
   });
+
+  it("can be struck by enemy fire on the bow, rarely, and the fire set off a cook-off", () => {
+    // Missile salvos onto the bow with PD off and a deep hull, so plenty of hits land there.
+    const salvos: Scenario = {
+      ...quiet,
+      startingHull: 10_000,
+      hullMax: 10_000,
+      waves: [0, 20, 40].map((startTime, i) => ({
+        id: `m${String(i)}`,
+        enemy: "missile" as const,
+        count: 12,
+        bearing: 0,
+        range: 8_000,
+        startTime,
+      })),
+    };
+    let bowHits = 0;
+    let magazineHits = 0;
+    let cookOff = false;
+    for (let seed = 1; seed <= 12; seed++) {
+      const engagement = createEngagement(salvos, seed);
+      engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
+      engagement.advance(90);
+      const events = engagement.drainEvents();
+      const hits = ofType(events, "hitTaken").filter((hit) => hit.arc === "bow");
+      bowHits += hits.length;
+      magazineHits += hits.filter((hit) => hit.compartment === "magazine").length;
+      const lit = ofType(events, "fireStarted").some(
+        (fire) => fire.compartment === "magazine" && fire.cause === "hit",
+      );
+      if (lit && ofType(events, "cookOffStarted").length > 0) cookOff = true;
+    }
+    expect(magazineHits).toBeGreaterThan(0);
+    // Armoured deep in the hull: struck far less often than an even share of the bow's hits.
+    const bowCompartments = Object.values(compartments).filter((c) => c.exposure.includes("bow"));
+    expect(magazineHits / bowHits).toBeLessThan(1 / bowCompartments.length / 2);
+    expect(cookOff).toBe(true);
+  });
 });
 
 describe("cook-off", () => {

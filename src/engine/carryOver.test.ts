@@ -6,7 +6,7 @@ const base: Scenario = { id: "carry", name: "Carry-over", waves: [] };
 describe("carried-over ship condition", () => {
   it("starts with a damaged hull below its maximum", () => {
     const snapshot = createEngagement({ ...base, startingHull: 62, hullMax: 100 }, 1).snapshot();
-    expect(snapshot.hull).toEqual({ integrity: 62, max: 100 });
+    expect(snapshot.hull).toEqual({ integrity: 62, max: 100, entered: 62 });
   });
 
   it("starts each rail battery with its own remaining slugs", () => {

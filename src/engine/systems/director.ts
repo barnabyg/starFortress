@@ -3,7 +3,7 @@ import {
   type CombinationRule,
   type CombinationRuleId,
 } from "../data/combinations.ts";
-import { enemyTypes, type EnemyTypeId } from "../data/enemies.ts";
+import { enemyTypes, isCapitalShip, type EnemyTypeId } from "../data/enemies.ts";
 import { normaliseDegrees } from "../geometry.ts";
 import type { WorldState } from "../model.ts";
 import type { Rng } from "../rng.ts";
@@ -55,11 +55,17 @@ export interface ThreatDirectorSpec {
   pacing: readonly PacingPhase[];
   /** Combination rules the director may use, each at most once (see `combinationRules`). */
   combinations?: readonly CombinationRuleId[];
+  /**
+   * Sizes every combination for difficulty: its part counts (capital ships excepted) are
+   * multiplied by this, rounded and at least 1, and so is its cost. 1 if absent.
+   */
+  combinationScale?: number;
 }
 
 /**
  * When the player counts as overwhelmed, so the director holds its next paced wave: hull below
- * `hullBelow` of its maximum, at least `fires` compartments burning, or (if `heatThrottle`) the
+ * `hullBelow` of what the ship entered the engagement with (so damage carried in from earlier
+ * engagements doesn't count), at least `fires` compartments burning, or (if `heatThrottle`) the
  * heat sink full and systems throttled. Any one is enough.
  */
 export interface HoldBackTolerance {
@@ -261,7 +267,7 @@ function holding(
 ): boolean {
   // Read defensively: a narrow test engagement may run without these systems.
   const { hull, damageControl, heat } = world as Partial<WorldState>;
-  const hullFraction = hull ? hull.integrity / hull.max : 1;
+  const hullFraction = hull && hull.entered > 0 ? hull.integrity / hull.entered : 1;
   const fires = damageControl
     ? Object.values(damageControl.compartments).filter((c) => c.fire > 0).length
     : 0;
@@ -285,6 +291,20 @@ function holding(
   return false;
 }
 
+/** `rule` sized by `scale`: see `ThreatDirectorSpec.combinationScale`. */
+function scaledRule(rule: CombinationRule, scale: number): CombinationRule {
+  if (scale === 1) return rule;
+  return {
+    ...rule,
+    cost: rule.cost * scale,
+    parts: rule.parts.map((part) =>
+      isCapitalShip(part.enemy)
+        ? part
+        : { ...part, count: Math.max(1, Math.round(part.count * scale)) },
+    ),
+  };
+}
+
 /** The first allowed, unused combination rule the phase and the banked budget allow. */
 function combinationFor(
   spec: ThreatDirectorSpec,
@@ -292,7 +312,7 @@ function combinationFor(
   state: DirectorState,
 ): [CombinationRuleId, CombinationRule] | undefined {
   for (const id of spec.combinations ?? []) {
-    const rule: CombinationRule = combinationRules[id];
+    const rule = scaledRule(combinationRules[id], spec.combinationScale ?? 1);
     if (state.combinationsUsed.includes(id) || phase < rule.earliestPhase) continue;
     if (rule.cost <= state.banked + EPSILON) return [id, rule];
   }

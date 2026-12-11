@@ -145,8 +145,8 @@ function teamText(team: DeepReadonly<DcTeam>, time: number): string {
 
 /** Where team `index` waits in compartment `rect`: a row of tokens along its bottom edge. */
 const tokenSpot = (rect: Rect, index: number): { x: number; y: number } => ({
-  x: rect.x + rect.w - 11 - index * 21,
-  y: rect.y + rect.h - 10,
+  x: rect.x + rect.w - 13 - index * 25,
+  y: rect.y + rect.h - 12,
 });
 
 /**
@@ -208,9 +208,11 @@ export const damageControlPanel: PanelDefinition = {
     for (const id of compartmentIds) {
       const rect = layout[id];
       const cx = rect.x + rect.w / 2;
-      const status = s("text", { x: cx, y: rect.y + rect.h - 21, class: "dc-status" });
-      const doors = s("text", { x: cx, y: rect.y + rect.h - 11, class: "dc-doors" });
-      const crew = s("text", { x: rect.x + 5, y: rect.y + rect.h - 3, class: "dc-crew" });
+      // Three lines, large enough to read at 1280×720: name, fire or damage, then the pressure
+      // doors' marker when they are shut, or else the crew.
+      const status = s("text", { x: cx, y: rect.y + rect.h / 2 + 6, class: "dc-status" });
+      const doors = s("text", { x: cx, y: rect.y + rect.h - 3, class: "dc-doors" });
+      const crew = s("text", { x: cx, y: rect.y + rect.h - 3, class: "dc-crew" });
       const group = s(
         "g",
         {
@@ -274,8 +276,8 @@ export const damageControlPanel: PanelDefinition = {
           "data-team": id,
           "data-testid": `dc-team-${id}`,
         },
-        s("circle", { r: 9 }),
-        s("text", { y: 4 }, id),
+        s("circle", { r: 11 }),
+        s("text", { y: 5 }, id),
       );
       let start: { x: number; y: number } | null = null;
       let moved = false;
@@ -419,7 +421,11 @@ export const damageControlPanel: PanelDefinition = {
         view.group.classList.toggle("target", armedTeam !== null);
         setText(view.status, statusLine(room));
         setText(view.doors, doorMarkers[doors]);
-        setText(view.crew, room.crewMax > 0 ? `CREW ${String(room.crew)}` : "");
+        // The doors' marker takes the crew's place while they are shut.
+        // A narrow compartment has room for the count alone.
+        const count = layout[id].w < 70 ? String(room.crew) : `CREW ${String(room.crew)}`;
+        const crewLine = room.crewMax > 0 && doors === "open" ? count : "";
+        setText(view.crew, crewLine);
       }
 
       routes.replaceChildren();

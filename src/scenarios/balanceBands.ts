@@ -18,12 +18,8 @@ import {
 } from "./balance.ts";
 import { campaign } from "./campaign.ts";
 
-/**
- * The seeds every band is checked on. Seed 3 is a known outlier, left out on purpose: on Normal
- * the competent player loses engagement 4 in sequence with it (PD compartments are hit early,
- * then a missile wave saturates the weakened PD). Fresh, it stays inside every band.
- */
-export const BALANCE_SEEDS = [1, 2, 4, 5] as const;
+/** The seeds every band is checked on. Don't drop a seed to make a band pass: retune instead. */
+export const BALANCE_SEEDS = [1, 2, 3, 4, 5] as const;
 
 /**
  * Per-test limit for headless runs. One seed of a whole campaign takes 1–3 s locally but
@@ -71,7 +67,9 @@ export const freshBands: Readonly<Record<PlayerName, Bands>> = {
   competent: {
     easy: [won(0.6), won(0.6), won(0.6), won(0.6), won(0.6)],
     normal: [won(0.3, 0.8), won(0.3, 0.8), won(0.3, 0.8), won(0.3, 0.8), won(0.3, 0.8)],
-    hard: [won(0.1, 0.5), below(0.4), won(0.2, 0.6), lost, lost],
+    // Hard may beat the competent player on engagements 4 and 5, but needn't: if it wins, it
+    // wins badly.
+    hard: [won(0.1, 0.5), below(0.4), won(0.2, 0.6), below(0.5), below(0.5)],
   },
 };
 

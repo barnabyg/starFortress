@@ -13,6 +13,24 @@ export const clamp = (value: number, min: number, max: number): number =>
 export const pick = <T>(rng: Rng, items: readonly T[]): T | undefined =>
   items[Math.floor(rng.next() * items.length)];
 
+/**
+ * A random item, likelier the heavier its `weight`, or undefined from an empty list. With equal
+ * weights it picks as `pick` does, from the same draw.
+ */
+export function pickWeighted<T>(
+  rng: Rng,
+  items: readonly T[],
+  weight: (item: T) => number,
+): T | undefined {
+  const total = items.reduce((sum, item) => sum + weight(item), 0);
+  let roll = rng.next() * total;
+  for (const item of items) {
+    roll -= weight(item);
+    if (roll < 0) return item;
+  }
+  return items.at(-1);
+}
+
 /** How far the heat sink is into the fire-risk band, 0 to 1. */
 export function heatRisk(world: WorldState): number {
   const fraction = world.heat.level / world.heat.capacity;

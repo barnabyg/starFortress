@@ -100,6 +100,34 @@ describe("jammer", () => {
     expect(engagement.snapshot().contacts.some((c) => c.id === falseId)).toBe(false);
   });
 
+  it("drops a phantom once it closes to where what it mimics would stop, or leaves sensor range", () => {
+    // Damaged sensors are slow to see through phantoms, so they last long enough to fly.
+    const scenario: Scenario = {
+      ...jammed(25_000, [{ ...escorts, range: 12_000 }]),
+      sensorDamage: 0.7,
+    };
+    const engagement = start(scenario);
+    let nearest = Infinity;
+    let farthest = 0;
+    for (let t = 0; t < 180; t += 0.5) {
+      engagement.advance(0.5);
+      const { contacts, ship, sensors } = engagement.snapshot();
+      for (const contact of contacts.filter((c) => c.kind === null && !c.falseContact)) {
+        const distance = Math.hypot(
+          contact.position.x - ship.position.x,
+          contact.position.y - ship.position.y,
+        );
+        nearest = Math.min(nearest, distance);
+        farthest = Math.max(farthest, distance / sensors.detectionRange);
+      }
+    }
+    expect(nearest).toBeLessThan(Infinity);
+    // Hornets, the closest-standing craft here, hold off at 2 km; a tick's flight is allowed.
+    expect(nearest).toBeGreaterThan(enemyTypes.hornet.standoffRange - enemyTypes.hornet.speed);
+    // Phantoms are placed within the range scatter of real contacts, never far beyond it.
+    expect(farthest).toBeLessThan(1.5);
+  });
+
   it("puts fewer phantoms on the plot with active sensors", () => {
     const count = (mode: SensorMode) =>
       [1, 2, 3].reduce((sum, seed) => sum + phantomsSeen(start(jammed(), mode, seed), 60).size, 0);

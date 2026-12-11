@@ -6,6 +6,8 @@ export interface HullState {
   /** Hull integrity left; the ship is lost at 0. */
   integrity: number;
   max: number;
+  /** Integrity the ship entered the engagement with, before any damage taken in it. */
+  entered: number;
 }
 
 declare module "../model.ts" {
@@ -32,7 +34,7 @@ export const hull: System = {
     initCombat(world);
     const integrity = scenario.startingHull ?? combatTuning.startingHull;
     const max = Math.max(scenario.hullMax ?? integrity, integrity);
-    world.hull = { integrity, max };
+    world.hull = { integrity, max, entered: integrity };
   },
 
   tick({ world, emit }) {

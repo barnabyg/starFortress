@@ -70,3 +70,22 @@ test("in a skirmish the in-game menu restarts the round or abandons to title", a
   await menu.getByRole("button", { name: "Confirm abandon" }).click();
   await expect(page.getByRole("button", { name: "Skirmish" })).toBeVisible();
 });
+
+test("a withdrawal banks the round's score and ends the run, with no refit", async ({ page }) => {
+  await page.goto("/?scenario=e2e-ftl&seed=4");
+  await page.getByRole("button", { name: "Skirmish" }).click();
+  await expect(page.getByText("Round 01 · T+")).toBeVisible();
+
+  const helm = page.getByRole("region", { name: "Helm" });
+  await helm.getByRole("button", { name: "Lift FTL cover" }).click();
+  await helm.getByRole("button", { name: "SPOOL FTL", exact: true }).click();
+
+  const end = page.getByRole("dialog", { name: "Withdrawn" });
+  await expect(end).toBeVisible({ timeout: 20_000 });
+  const score = Number(await end.getByTestId("score-total").textContent());
+  await end.getByRole("button", { name: "End run" }).click();
+
+  await expect(page.getByRole("heading", { name: "Skirmish over" })).toBeVisible();
+  await expect(page.getByTestId("skirmish-score")).toHaveText(String(score));
+  await expect(page.getByTestId("skirmish-rounds")).toHaveText("1");
+});

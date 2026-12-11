@@ -58,11 +58,16 @@ export const campaign: readonly CampaignEngagement[] = [
       waves: [],
       director: {
         budget: 51,
+        // Salvos small enough that Hard's larger ones don't saturate PD outright.
         roster: [
-          { enemy: "missile", perWave: 12, weight: 3 },
-          { enemy: "hornet", perWave: 10 },
+          { enemy: "missile", perWave: 10, weight: 3 },
+          { enemy: "hornet", perWave: 12 },
         ],
-        setPieces: [{ id: "e2-frigates", enemy: "frigate", count: 2, time: 15 }],
+        // One frigate per set piece, so Hard's escort scaling can't round two frigates up to three.
+        setPieces: [
+          { id: "e2-frigate-a", enemy: "frigate", count: 1, time: 15 },
+          { id: "e2-frigate-b", enemy: "frigate", count: 1, time: 15 },
+        ],
         pacing: [phase(30, 0.35), breather(15), phase(25, 0.37), phase(25, 0.28)],
       },
     },
@@ -111,12 +116,12 @@ export const campaign: readonly CampaignEngagement[] = [
           { enemy: "hornet", perWave: 12 },
         ],
         setPieces: [
-          { id: "e4-frigates", enemy: "frigate", count: 2, time: 3 },
+          { id: "e4-frigates", enemy: "frigate", count: 2, time: 10 },
           { id: "e4-cruiser", enemy: "cruiser", count: 1, time: 20, bearing: 150 },
           { id: "e4-destroyer", enemy: "destroyer", count: 1, time: 110 },
         ],
         // Build, spike, breathing space, bigger spike: a jammer throws PD off as a salvo lands.
-        pacing: [phase(15, 0.2), phase(22, 0.25), breather(82), phase(25, 0.55, 2)],
+        pacing: [phase(15, 0.2), phase(22, 0.25), breather(88), phase(25, 0.55, 2)],
         combinations: ["jammerSalvo"],
       },
     },
@@ -142,10 +147,17 @@ export const campaign: readonly CampaignEngagement[] = [
         setPieces: [
           { id: "e5-frigates", enemy: "frigate", count: 2, time: 3 },
           { id: "e5-battleship", enemy: "battleship", count: 1, time: 30, bearing: 0 },
-          { id: "e5-cruiser", enemy: "cruiser", count: 1, time: 140, bearing: 210 },
         ],
-        // Build, spike, breathing space, bigger spike: a cruiser and a salvo on opposite arcs.
-        pacing: [phase(20, 0.3), breather(40), phase(30, 0.25), breather(40), phase(20, 0.45)],
+        // Build, breathing space, spike (the cruiser crossfire: a cruiser and a salvo on opposite
+        // arcs), breathing space, bigger spike. The cruiser comes only with the crossfire, never as
+        // a set piece of its own beside it.
+        pacing: [
+          phase(20, 0.3),
+          breather(50),
+          phase(30, 0.25, 2),
+          breather(90),
+          phase(20, 0.45, 2),
+        ],
         combinations: ["cruiserCrossfire"],
       },
     },

@@ -98,19 +98,55 @@ function glyphFor(contact: PlotContact): SVGGElement {
   return s("g", { class: "glyph" }, s("path", { d: glyphPaths[glyph] }));
 }
 
+/** The plot's viewBox side, in plot units. */
+const VIEW_SIDE = 2200;
+
+/**
+ * Keep the plot's text legible however small the plot is drawn: `--plot-unit` on the drawing
+ * is plot units per CSS pixel, which the stylesheet uses to set a minimum drawn text size.
+ */
+function keepTextLegible(svg: SVGSVGElement): void {
+  if (typeof ResizeObserver === "undefined") return;
+  const screen = svg.parentElement;
+  if (!screen) return;
+  new ResizeObserver(() => {
+    const side = Math.min(screen.clientWidth, screen.clientHeight);
+    if (side > 0) svg.style.setProperty("--plot-unit", (VIEW_SIDE / side).toFixed(3));
+  }).observe(screen);
+}
+
 function rangeRings(): SVGGElement {
   const g = s("g", { class: "rings" });
   for (const r of RINGS) {
     g.append(s("circle", { cx: 0, cy: 0, r: r * K, class: "ring", "data-testid": "range-ring" }));
-    g.append(s("text", { x: 10, y: -r * K + 44, class: "ring-label" }, `${r / 1000} km`));
+    // Inside the ring, left of the north spoke (the north bearing label sits to its right).
+    g.append(s("text", { x: -16, y: -r * K + 12, class: "ring-label" }, `${r / 1000} km`));
   }
-  for (const b of [0, 90, 180, 270]) {
+  // Bearing labels sit just inside the outer ring beside their spoke, so however large the
+  // text is drawn it stays inside the plot.
+  const bearingLabels = [
+    { b: 0, x: 16, y: -988, anchor: "start", baseline: "hanging" },
+    { b: 90, x: 988, y: -16, anchor: "end", baseline: "alphabetic" },
+    { b: 180, x: 16, y: 988, anchor: "start", baseline: "alphabetic" },
+    { b: 270, x: -988, y: -16, anchor: "start", baseline: "alphabetic" },
+  ] as const;
+  for (const { b, x, y, anchor, baseline } of bearingLabels) {
     const rad = (b * Math.PI) / 180;
-    const x = Math.sin(rad) * 1000;
-    const y = -Math.cos(rad) * 1000;
-    g.append(s("line", { x1: 0, y1: 0, x2: x, y2: y, class: "spoke" }));
     g.append(
-      s("text", { x: x * 1.04, y: y * 1.06 + 14, class: "bearing-label" }, deg(b).slice(0, 3)),
+      s("line", {
+        x1: 0,
+        y1: 0,
+        x2: Math.sin(rad) * 1000,
+        y2: -Math.cos(rad) * 1000,
+        class: "spoke",
+      }),
+    );
+    g.append(
+      s(
+        "text",
+        { x, y, "text-anchor": anchor, "dominant-baseline": baseline, class: "bearing-label" },
+        deg(b).slice(0, 3),
+      ),
     );
   }
   return g;
@@ -260,6 +296,7 @@ export const tacticalPlot: PanelDefinition = {
       ),
       h("div", { class: "screen plot-screen", "data-testid": "tactical-plot" }, svg),
     );
+    keepTextLegible(svg);
 
     const contacts = new Map<string, ContactMarker>();
     const labels = new Map<string, SVGTextElement>();

@@ -74,17 +74,36 @@ describe("skirmish rounds", () => {
   });
 });
 
-/** Round 1 of a run, won (two drones close in and PD kills them) or lost (no hull to lose). */
-function playedRound(result: "won" | "lost") {
-  const scenario: Scenario = {
-    id: "r",
-    name: "R",
-    ...(result === "lost" && { startingHull: 1 }),
-    waves: [
-      { id: "h", enemy: "hornet", count: 2, bearing: 90, range: 6_000, startTime: 0, spread: 3 },
-    ],
-  };
+/**
+ * Round 1 of a run: won (two drones close in and PD kills them), lost (no hull to lose) or
+ * withdrawn (nothing comes and the ship spools its FTL drive and jumps out).
+ */
+function playedRound(result: "won" | "lost" | "withdrawn") {
+  const scenario: Scenario =
+    result === "withdrawn"
+      ? { id: "r", name: "R", waves: [], ftlSpoolTime: 20 }
+      : {
+          id: "r",
+          name: "R",
+          ...(result === "lost" && { startingHull: 1 }),
+          waves: [
+            {
+              id: "h",
+              enemy: "hornet",
+              count: 2,
+              bearing: 90,
+              range: 6_000,
+              startTime: 0,
+              spread: 3,
+            },
+          ],
+        };
   const engagement = createEngagement(scenario, 1);
+  if (result === "withdrawn") {
+    engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
+    engagement.submit({ type: "setBusAllocation", system: "rail", power: 0 });
+    engagement.submit({ type: "startFtlSpool" });
+  }
   for (let t = 0; t < 120 && !engagement.snapshot().outcome; t += 1) engagement.advance(1);
   const snapshot = engagement.snapshot();
   expect(snapshot.outcome?.result).toBe(result);
@@ -109,6 +128,15 @@ describe("a skirmish run", () => {
     expect(after.run.seed).toBe(42);
     expect(after.run.score).toBeGreaterThan(0);
     expect(after.report?.pdRoundsLoaded).toBeGreaterThanOrEqual(0);
+  });
+
+  it("ends on a withdrawal, banking the round's score with no refit", () => {
+    const run = { ...startSkirmish(42), round: 3, score: 1234 };
+    const after = concludeRound(run, playedRound("withdrawn"), "normal");
+    expect(after.ended).toBe(true);
+    expect(after.run.score).toBeGreaterThan(1234);
+    expect(after.run.round).toBe(4);
+    expect(after.report).toBeNull();
   });
 
   it("ends on a loss, with the score banked before it", () => {
