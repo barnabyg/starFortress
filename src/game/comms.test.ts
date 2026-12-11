@@ -33,6 +33,25 @@ function manualPlayback() {
 }
 
 describe("comms", () => {
+  it("puts Tactical's jamming call in the transcript when a jammer gets us in range", () => {
+    const voice = manualPlayback();
+    const comms = createComms(voice.playback);
+    const engagement = createEngagement(
+      {
+        id: "jam",
+        name: "Jam",
+        waves: [{ id: "j", enemy: "jammer", count: 1, bearing: 90, range: 25_000, startTime: 0 }],
+      },
+      1,
+    );
+    engagement.advance(0.5);
+    comms.update(engagement.snapshot(), engagement.drainEvents());
+
+    expect(comms.transcript()).toContainEqual(
+      expect.objectContaining({ speaker: "tactical", text: "Jamming to starboard, Captain." }),
+    );
+  });
+
   it("puts each line in the transcript as its officer starts saying it", () => {
     const voice = manualPlayback();
     const comms = createComms(voice.playback);

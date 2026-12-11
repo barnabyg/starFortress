@@ -5,6 +5,7 @@ import {
   compartments as compartmentSpecs,
   damageControlTuning as t,
   enemyTypes,
+  polar,
   type Arc,
   type DomainEvent,
 } from "../engine/index.ts";
@@ -136,6 +137,21 @@ function everythingTheAnnouncerCanSay(): Pick<LineDraft, "speaker" | "fragments"
     { type: "cookOffStopped", time: 20, compartment: "magazine" },
   ];
   for (const event of cookOff) lines.push(...createAnnouncer().announce([event], snapshot()));
+  for (let bearing = 0; bearing < 360; bearing += 45) {
+    const position = polar({ x: 0, y: 0 }, bearing, 20_000);
+    const jamming: DomainEvent[] = [
+      { type: "jammingStarted", time: 10, jammerId: "j", bearing, position },
+      ...[1, 2].map((n): DomainEvent => ({
+        type: "phantomExposed",
+        time: 10,
+        contactId: `p${String(n)}`,
+        position,
+      })),
+    ];
+    lines.push(...createAnnouncer().announce(jamming, snapshot()));
+    lines.push(...createAnnouncer().announce(jamming.slice(0, 2), snapshot()));
+  }
+  lines.push(...createAnnouncer().announce([{ type: "jammingStopped", time: 10 }], snapshot()));
   return lines;
 }
 
@@ -174,6 +190,14 @@ describe("voice manifest", () => {
     }
   });
 
+  it("voices jamming, its end, and phantoms seen through", () => {
+    const subjects = new Set(said.map((line) => line.fragments[0]));
+    for (const id of ["jamming.detected", "jamming.stopped", "jamming.false-contact"]) {
+      expect(subjects).toContain(id);
+    }
+    expect(subjects).toContain("jamming.false-contact-many");
+  });
+
   it("voices our missile launches", () => {
     const subjects = new Set(said.map((line) => line.fragments[0]));
     expect(subjects).toContain("launch.missile-away");
@@ -189,6 +213,7 @@ describe("voice manifest", () => {
       "frigate",
       "destroyer",
       "cruiser",
+      "jammer",
       "battleship",
     ]) {
       expect(subjects, kindName).toContain(`subject.${kindName}`);
