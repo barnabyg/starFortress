@@ -185,8 +185,8 @@ const scaledCount = (wave: { enemy: EnemyTypeId; count: number }, scale: number)
   isCapitalShip(wave.enemy) ? wave.count : Math.max(1, Math.round(wave.count * scale));
 
 /**
- * A director with its set pieces' escorts, its paced budget and its per-wave limits scaled for
- * difficulty.
+ * A director with its set pieces' escorts, its paced budget, its per-wave limits and its
+ * combinations scaled for difficulty.
  */
 function scaledDirector(spec: ThreatDirectorSpec, scale: number): ThreatDirectorSpec {
   const setPieces = spec.setPieces.map((piece) => ({ ...piece, count: scaledCount(piece, scale) }));
@@ -197,7 +197,9 @@ function scaledDirector(spec: ThreatDirectorSpec, scale: number): ThreatDirector
   );
   const paced = Math.max(0, spec.budget - setPieceCost(spec));
   const budget = setPieceCost({ ...spec, setPieces }) + Math.round(paced * scale);
-  return { ...spec, roster, setPieces, budget };
+  if (scale === 1) return { ...spec, roster, setPieces, budget };
+  const combinationScale = (spec.combinationScale ?? 1) * scale;
+  return { ...spec, roster, setPieces, budget, combinationScale };
 }
 
 /**

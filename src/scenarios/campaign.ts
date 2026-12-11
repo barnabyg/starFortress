@@ -116,12 +116,12 @@ export const campaign: readonly CampaignEngagement[] = [
           { enemy: "hornet", perWave: 12 },
         ],
         setPieces: [
-          { id: "e4-frigates", enemy: "frigate", count: 2, time: 3 },
+          { id: "e4-frigates", enemy: "frigate", count: 2, time: 10 },
           { id: "e4-cruiser", enemy: "cruiser", count: 1, time: 20, bearing: 150 },
           { id: "e4-destroyer", enemy: "destroyer", count: 1, time: 110 },
         ],
         // Build, spike, breathing space, bigger spike: a jammer throws PD off as a salvo lands.
-        pacing: [phase(15, 0.2), phase(22, 0.25), breather(82), phase(25, 0.55, 2)],
+        pacing: [phase(15, 0.2), phase(22, 0.25), breather(88), phase(25, 0.55, 2)],
         combinations: ["jammerSalvo"],
       },
     },

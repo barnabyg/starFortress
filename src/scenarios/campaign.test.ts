@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createEngagement, enemyTypes, type DomainEvent } from "../engine/index.ts";
 import { threatDirector } from "../engine/systems/director.ts";
 import { threats } from "../engine/systems/threats.ts";
-import { difficulties, engagementScenario, freshCondition } from "../game/campaign.ts";
+import { engagementScenario, freshCondition, type Difficulty } from "../game/campaign.ts";
 import { passivePlayer, competentPlayer, runFresh, runScripted } from "./balance.ts";
 import { BALANCE_SEEDS } from "./balanceBands.ts";
 import { campaign } from "./campaign.ts";
@@ -91,19 +91,32 @@ describe("campaign data", () => {
   );
 
   it.each(BALANCE_SEEDS)(
-    "sends a jammer with a missile salvo in engagement 4 on Normal and Hard (seed %i)",
+    "sends a jammer with a missile salvo in engagement 4 on every difficulty, sized for it (seed %i)",
     (seed) => {
-      // Easy's smaller paced budget can't pay for the combination.
-      for (const difficulty of difficulties.filter((d) => d !== "easy")) {
+      const salvo = (difficulty: Difficulty): number => {
         const scenario = engagementScenario(engagement(4).scenario, freshCondition(), difficulty);
         const run = createEngagement(scenario, seed, { systems: [threatDirector, threats] });
         run.advance(600);
-        const sent = run.drainEvents().filter((e) => e.type === "combinationSent");
+        const events = run.drainEvents();
+        const sent = events.filter((e) => e.type === "combinationSent");
         expect(
           sent.map((e) => e.rule),
           difficulty,
         ).toEqual(["jammerSalvo"]);
-      }
+        const at = sent[0]?.time;
+        const together = events.filter(
+          (e): e is WaveArrived => e.type === "waveArrived" && e.time === at,
+        );
+        expect(
+          together.map((w) => [w.enemy, w.count]),
+          difficulty,
+        ).toContainEqual(["jammer", 1]);
+        return together.find((w) => w.enemy === "missile")?.count ?? 0;
+      };
+      // Normal sends the rule as written: a jammer and eight missiles.
+      expect(salvo("normal")).toBe(8);
+      expect(salvo("easy")).toBeLessThan(8);
+      expect(salvo("hard")).toBeGreaterThan(8);
     },
   );
 
