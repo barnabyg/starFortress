@@ -3,6 +3,8 @@
  * ordered by priority, then age. A critical line interrupts a non-critical one. Lines whose
  * subject has left the plot, or that have expired, are dropped unspoken: officers never talk
  * about the past. A newer line about the same contacts replaces one still waiting.
+ * Confirmations of the player's own orders never go stale and jump ahead of other lines of
+ * their priority; a newer confirmation of the same order replaces one still waiting.
  */
 import type { Snapshot } from "../engine/index.ts";
 import { PRIORITY_RANK, type Announcement } from "./announcer.ts";
@@ -32,8 +34,12 @@ function isStale(line: Announcement, snapshot: Snapshot): boolean {
   return !snapshot.contacts.some((c) => line.subjectIds.includes(c.id));
 }
 
+const confirmationRank = (line: Announcement): number => (line.confirms === null ? 1 : 0);
+
 const before = (a: Announcement, b: Announcement): number =>
-  PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || a.issuedAt - b.issuedAt;
+  PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
+  confirmationRank(a) - confirmationRank(b) ||
+  a.issuedAt - b.issuedAt;
 
 export function createAnnouncementQueue(): AnnouncementQueue {
   let waiting: Announcement[] = [];
@@ -43,9 +49,11 @@ export function createAnnouncementQueue(): AnnouncementQueue {
     offer(lines) {
       // Newer news about exactly the same contacts (e.g. identification after detection)
       // replaces a line still waiting to be said.
+      // Likewise a newer confirmation of the same order (active, then passive again).
       const supersedes = (older: Announcement): boolean =>
-        older.subjectIds.length > 0 &&
-        lines.some((newer) => older.subjectIds.every((id) => newer.subjectIds.includes(id)));
+        (older.confirms !== null && lines.some((newer) => newer.confirms === older.confirms)) ||
+        (older.subjectIds.length > 0 &&
+          lines.some((newer) => older.subjectIds.every((id) => newer.subjectIds.includes(id))));
       waiting = [...waiting.filter((line) => !supersedes(line)), ...lines].sort(before);
     },
 

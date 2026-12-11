@@ -97,4 +97,50 @@ describe("announcement queue", () => {
       null,
     );
   });
+
+  describe("confirming the player's own orders", () => {
+    const modeLine = (mode: "passive" | "active", time: number): Announcement => {
+      const [line] = createAnnouncer().announce(
+        [{ type: "sensorModeChanged", mode, time }],
+        snapshot({ time }),
+      );
+      if (!line) throw new Error("no line");
+      return { ...line, id: `mode-${mode}-${String(time)}` };
+    };
+
+    it("still confirms a sensor switch that waited behind contact reports past its expiry", () => {
+      const queue = createAnnouncementQueue();
+      const speaking = lineAbout(cruiser, 10);
+      queue.offer([speaking, lineAbout(hornet, 10)]);
+      queue.update(snapshot({ time: 10, contacts: all }));
+      queue.offer([modeLine("passive", 11)]);
+
+      queue.finished(speaking.id);
+      const late = snapshot({ time: 30, contacts: all });
+      expect(queue.update(late).speak?.text).toBe("Sensors back to passive, Captain.");
+    });
+
+    it("says the confirmation before older routine contact reports", () => {
+      const queue = createAnnouncementQueue();
+      const speaking = lineAbout(cruiser, 10);
+      queue.offer([speaking, lineAbout(hornet, 10)]);
+      queue.update(snapshot({ time: 10, contacts: all }));
+      queue.offer([modeLine("active", 11)]);
+
+      queue.finished(speaking.id);
+      const next = queue.update(snapshot({ time: 11, contacts: all }));
+      expect(next.speak?.text).toBe("Sensors going active, Captain.");
+    });
+
+    it("replaces a waiting confirmation when the player changes the order again", () => {
+      const queue = createAnnouncementQueue();
+      const speaking = lineAbout(cruiser, 10);
+      queue.offer([speaking]);
+      queue.update(snapshot({ time: 10, contacts: all }));
+      queue.offer([modeLine("active", 11)]);
+      queue.offer([modeLine("passive", 12)]);
+
+      expect(queue.waiting.map((l) => l.text)).toEqual(["Sensors back to passive, Captain."]);
+    });
+  });
 });
