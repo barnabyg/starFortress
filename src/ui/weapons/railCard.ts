@@ -1,6 +1,5 @@
 import {
   enemyTypes,
-  railBlocked,
   railModes,
   railRules,
   type DeepReadonly,
@@ -13,6 +12,7 @@ import {
 } from "../../engine/index.ts";
 import { h, setText } from "../dom.ts";
 import type { PanelContext } from "../panel.ts";
+import { assignAllControl } from "./assignAll.ts";
 import type { WeaponGroupDefinition } from "./card.ts";
 
 type Tone = "ok" | "warn" | "off";
@@ -55,25 +55,14 @@ function detail(battery: DeepReadonly<RailBattery>, snapshot: Snapshot): string 
   return `${name} · HIT ${String(Math.round(battery.hitChance * 100))}%`;
 }
 
-/** Batteries that can bear on the selected contact now (inside their arc and range). */
-function batteriesBearing(ctx: PanelContext, snapshot: Snapshot): RailBatteryId[] {
-  const selected = snapshot.contacts.find((c) => c.id === ctx.selection.current());
-  if (!selected) return [];
-  return snapshot.rail.batteries
-    .filter((b) => railBlocked(snapshot.ship, b.arc, selected.position) === null)
-    .map((b) => b.id);
-}
-
 /**
- * Controls for every rail battery at once: the auto-targeting rule and **Assign all**, which
- * points each battery that can bear at the selected contact. Each battery's controls carry
- * their own copy.
+ * Controls for every rail battery at once: the auto-targeting rule and **Assign all** (see
+ * `assignAllControl`). Each battery's controls carry their own copy.
  */
 function railSharedControls(ctx: PanelContext): {
   element: HTMLElement;
   update(snapshot: Snapshot): void;
 } {
-  let bearing: RailBatteryId[] = [];
   const ruleButtons = railRules.map((rule) => {
     const button = h(
       "button",
@@ -91,20 +80,7 @@ function railSharedControls(ctx: PanelContext): {
     });
     return button;
   });
-  const assignAll = h(
-    "button",
-    {
-      type: "button",
-      class: "rule",
-      "aria-label": "Assign all rail batteries to selected contact",
-    },
-    "Assign all",
-  );
-  assignAll.addEventListener("click", () => {
-    const targetId = ctx.selection.current();
-    if (targetId === null) return;
-    for (const weapon of bearing) ctx.submit({ type: "assignWeapon", weapon, targetId });
-  });
+  const assignAll = assignAllControl(ctx);
   const element = h(
     "div",
     { class: "rules rail-controls" },
@@ -114,7 +90,7 @@ function railSharedControls(ctx: PanelContext): {
       { class: "rule-group", role: "group", "aria-label": "Rail auto rule" },
       ...ruleButtons,
     ),
-    assignAll,
+    assignAll.element,
   );
   return {
     element,
@@ -122,8 +98,7 @@ function railSharedControls(ctx: PanelContext): {
       for (const button of ruleButtons) {
         button.setAttribute("aria-pressed", String(button.dataset.rule === snapshot.rail.rule));
       }
-      bearing = batteriesBearing(ctx, snapshot);
-      assignAll.disabled = bearing.length === 0;
+      assignAll.update(snapshot);
     },
   };
 }

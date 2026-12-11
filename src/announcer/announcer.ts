@@ -266,6 +266,24 @@ const rules: Rules = {
     });
   },
 
+  /** Our launchers fired: "Missiles away to starboard, Captain." One line per target. */
+  missilesLaunched(events, { snapshot }) {
+    return groupBy(events, (e) => e.targetId).map((group) => {
+      const count = group.reduce((sum, e) => sum + e.count, 0);
+      const first = group[0];
+      if (!first) throw new Error("empty group");
+      return {
+        speaker: "tactical",
+        fragments: [
+          count > 1 ? "launch.missiles-away" : "launch.missile-away",
+          relativeSector(snapshot, first.targetPosition),
+          "address.captain",
+        ],
+        priority: "routine",
+      };
+    });
+  },
+
   /** "Sensors going active, Captain." Only the last switch in a frame counts. */
   sensorModeChanged(events) {
     const last = events.at(-1);

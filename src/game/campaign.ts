@@ -28,6 +28,9 @@ export interface ShipCondition {
   pdAmmoCapacity: number;
   railSlugs: Record<RailBatteryId, number>;
   railSlugCapacity: number;
+  /** Ship missiles in the launchers' magazine. */
+  missiles: number;
+  missileCapacity: number;
   compartments: Record<CompartmentId, { damage: number; crew: number; crewMax: number }>;
   /** Members left per DC team. */
   dcTeams: Record<DcTeamId, number>;
@@ -61,6 +64,8 @@ export function conditionOf(snapshot: Snapshot): ShipCondition {
     pdAmmoCapacity: snapshot.pd.ammoCapacity,
     railSlugs,
     railSlugCapacity,
+    missiles: snapshot.launchers.missiles,
+    missileCapacity: snapshot.launchers.capacity,
     compartments,
     dcTeams,
     dcTeamSize,
@@ -77,12 +82,16 @@ export interface RefitReport {
   hullRepaired: number;
   pdRoundsLoaded: number;
   slugsLoaded: number;
+  missilesLoaded: number;
   crewReplaced: number;
   /** Compartments whose damage was reduced. */
   compartmentsRepaired: number;
 }
 
-/** Make good part of what was lost: hull, compartment damage, crew and ammunition. */
+/**
+ * Make good part of what was lost: hull, compartment damage, crew and ammunition (PD rounds,
+ * rail slugs and missiles).
+ */
 export function refit(
   before: ShipCondition,
   difficulty: Difficulty,
@@ -93,6 +102,7 @@ export function refit(
 
   const hull = restore(before.hull, before.hullMax, t.repair);
   const pdAmmo = Math.round(restore(before.pdAmmo, before.pdAmmoCapacity, t.restock));
+  const missiles = Math.round(restore(before.missiles, before.missileCapacity, t.restock));
   const railSlugs = { ...before.railSlugs };
   let slugsLoaded = 0;
   for (const id of railBatteryIds) {
@@ -117,11 +127,12 @@ export function refit(
     dcTeams[id] = before.dcTeamSize;
   }
   return {
-    condition: { ...before, hull, pdAmmo, railSlugs, compartments, dcTeams },
+    condition: { ...before, hull, pdAmmo, railSlugs, missiles, compartments, dcTeams },
     report: {
       hullRepaired: hull - before.hull,
       pdRoundsLoaded: pdAmmo - before.pdAmmo,
       slugsLoaded,
+      missilesLoaded: missiles - before.missiles,
       crewReplaced,
       compartmentsRepaired,
     },
@@ -148,6 +159,7 @@ export function engagementScenario(
     startingHull: condition.hull,
     pdAmmo: condition.pdAmmo,
     railSlugs: { ...condition.railSlugs },
+    launcherMissiles: condition.missiles,
     startingCompartments: compartments,
     startingDcTeams: { ...condition.dcTeams },
     enemyFire: { ...campaignTuning.enemyFire[difficulty] },
@@ -244,6 +256,8 @@ function validCondition(saved: unknown): ShipCondition {
   const pdAmmoCapacity = Math.max(0, finite(data.pdAmmoCapacity, fresh.pdAmmoCapacity));
   const railSlugCapacity = Math.max(0, finite(data.railSlugCapacity, fresh.railSlugCapacity));
   const dcTeamSize = Math.max(1, finite(data.dcTeamSize, fresh.dcTeamSize));
+  // Saves from before the launchers have no missiles: they load with a full magazine.
+  const missileCapacity = Math.max(0, finite(data.missileCapacity, fresh.missileCapacity));
 
   const savedSlugs = isRecord(data.railSlugs) ? data.railSlugs : {};
   const railSlugs = {} as ShipCondition["railSlugs"];
@@ -281,6 +295,8 @@ function validCondition(saved: unknown): ShipCondition {
     pdAmmoCapacity,
     railSlugs,
     railSlugCapacity,
+    missiles: clamp(finite(data.missiles, missileCapacity), 0, missileCapacity),
+    missileCapacity,
     compartments,
     dcTeams,
     dcTeamSize,

@@ -18,6 +18,8 @@ test("winning an engagement leads through the refit to the next briefing, and pr
 
   await expect(page.getByRole("heading", { name: "Refit" })).toBeVisible();
   await expect(page.getByTestId("refit-report")).toContainText("PD rounds loaded");
+  await expect(page.getByTestId("refit-report")).toContainText("missiles loaded");
+  await expect(page.getByTestId("ready-missiles")).toHaveText(/^\d+%$/);
   await page.getByRole("button", { name: "Proceed to Engagement 02" }).click();
 
   await expect(page.getByRole("heading", { name: "Engagement 02" })).toBeVisible();

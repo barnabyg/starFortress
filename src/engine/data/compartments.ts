@@ -57,7 +57,7 @@ export const compartments: Readonly<Record<CompartmentId, CompartmentSpec>> = {
   },
   forwardBattery: {
     label: "Fwd battery",
-    systems: ["rail", "lance"],
+    systems: ["rail", "launchers", "lance"],
     crew: 34,
     adjacent: ["bridge", "pdForward", "shieldGenStarboard", "shieldGenPort", "hangar"],
     exposure: ["bow", "starboard", "port"],

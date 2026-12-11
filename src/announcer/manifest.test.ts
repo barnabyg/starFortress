@@ -78,6 +78,16 @@ function everythingTheAnnouncerCanSay(): Pick<LineDraft, "speaker" | "fragments"
     ];
     lines.push(...createAnnouncer().announce(runAndLaunch, snapshot({ contacts: [attacker] })));
   }
+  for (const count of [1, 2]) {
+    const launch: DomainEvent = {
+      type: "missilesLaunched",
+      time: 10,
+      targetId: "x",
+      count,
+      targetPosition: { x: 0, y: 30_000 },
+    };
+    lines.push(...createAnnouncer().announce([launch], snapshot()));
+  }
   for (const arc of ARCS) {
     const hit: DomainEvent = {
       type: "hitTaken",
@@ -141,6 +151,12 @@ describe("voice manifest", () => {
       expect([...entry.urgencies].sort(), id).toEqual(["calm", "urgent"]);
       expect(entry.takes, id).toBeGreaterThan(0);
     }
+  });
+
+  it("voices our missile launches", () => {
+    const subjects = new Set(said.map((line) => line.fragments[0]));
+    expect(subjects).toContain("launch.missile-away");
+    expect(subjects).toContain("launch.missiles-away");
   });
 
   it("voices first-playable kinds by name once identified, not as unknown contacts", () => {
