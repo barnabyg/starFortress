@@ -147,10 +147,17 @@ export const campaign: readonly CampaignEngagement[] = [
         setPieces: [
           { id: "e5-frigates", enemy: "frigate", count: 2, time: 3 },
           { id: "e5-battleship", enemy: "battleship", count: 1, time: 30, bearing: 0 },
-          { id: "e5-cruiser", enemy: "cruiser", count: 1, time: 140, bearing: 210 },
         ],
-        // Build, spike, breathing space, bigger spike: a cruiser and a salvo on opposite arcs.
-        pacing: [phase(20, 0.3), breather(40), phase(30, 0.25), breather(40), phase(20, 0.45)],
+        // Build, breathing space, spike (the cruiser crossfire: a cruiser and a salvo on opposite
+        // arcs), breathing space, bigger spike. The cruiser comes only with the crossfire, never as
+        // a set piece of its own beside it.
+        pacing: [
+          phase(20, 0.3),
+          breather(50),
+          phase(30, 0.25, 2),
+          breather(90),
+          phase(20, 0.45, 2),
+        ],
         combinations: ["cruiserCrossfire"],
       },
     },

@@ -120,6 +120,24 @@ describe("campaign data", () => {
     },
   );
 
+  it.each(BALANCE_SEEDS)(
+    "never sends two cruisers within a minute of each other in engagement 5 (seed %i)",
+    (seed) => {
+      for (const difficulty of ["easy", "normal", "hard"] as Difficulty[]) {
+        const scenario = engagementScenario(engagement(5).scenario, freshCondition(), difficulty);
+        const run = createEngagement(scenario, seed, { systems: [threatDirector, threats] });
+        run.advance(600);
+        const cruisers = run
+          .drainEvents()
+          .filter((e): e is WaveArrived => e.type === "waveArrived" && e.enemy === "cruiser")
+          .map((w) => w.time);
+        for (let i = 1; i < cruisers.length; i++) {
+          expect((cruisers[i] ?? 0) - (cruisers[i - 1] ?? 0), difficulty).toBeGreaterThan(60);
+        }
+      }
+    },
+  );
+
   it("starts engagement 4 with a fire below decks", () => {
     expect(Object.keys(engagement(4).scenario.startingFires ?? {})).not.toHaveLength(0);
   });
