@@ -96,6 +96,26 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /**
+   * A destroyer off the starboard quarter starting its attack run, close enough to launch
+   * torpedoes within seconds. PD is empty, so nothing is shot down.
+   */
+  "e2e-destroyer": {
+    id: "e2e-destroyer",
+    name: "Engagement 01",
+    pdAmmo: 0,
+    waves: [
+      {
+        id: "t-destroyer",
+        enemy: "destroyer",
+        count: 1,
+        bearing: 120,
+        range: 10_000,
+        startTime: 0.2,
+        spread: 0,
+      },
+    ],
+  },
   /** A battleship jumps in to starboard (capital-arrival scene), then charges her main gun. */
   "e2e-battleship": {
     id: "e2e-battleship",

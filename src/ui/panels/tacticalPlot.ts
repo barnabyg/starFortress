@@ -37,11 +37,36 @@ const toPlot = (p: DeepReadonly<Vec2>): { x: number; y: number } => ({ x: p.x * 
 const glyphPaths: Record<Exclude<PlotGlyph, "unknown">, string> = {
   drone: "M0,-16 L16,0 L0,16 L-16,0 Z",
   missile: "M0,-14 L9,10 L0,5 L-9,10 Z",
+  // Longer and thinner than a missile, with a bar for its heavier warhead.
+  torpedo: "M0,-22 L5,-12 L5,12 L0,18 L-5,12 L-5,-12 Z M-10,-6 L10,-6 L10,-2 L-10,-2 Z",
   frigate: "M-26,-10 L14,-10 L26,0 L14,10 L-26,10 L-18,0 Z",
+  // A long, narrow dart: built for speed.
+  destroyer: "M-30,-7 L6,-7 L36,0 L6,7 L-30,7 L-24,0 Z M-30,-14 L-10,-14 M-30,14 L-10,14",
   cruiser: "M-30,-12 L28,-12 L36,0 L28,12 L-30,12 L-22,0 Z M-40,-22 L40,-22",
   battleship:
     "M-40,-16 L34,-16 L46,0 L34,16 L-40,16 L-30,0 Z M-50,-26 L50,-26 M-50,26 L50,26 M-10,-6 L20,-6 L20,6 L-10,6 Z",
 };
+
+/** Our own missile: a slim dart with a split tail, unlike the solid enemy missile arrowhead. */
+const OWN_MISSILE_PATH = "M0,-16 L5,4 L9,12 L0,7 L-9,12 L-5,4 Z";
+
+/** Our missiles in flight, each pointing along its track. */
+function ownMissiles(snapshot: Snapshot): SVGGElement[] {
+  return snapshot.launchers.inFlight.map((missile) => {
+    const p = toPlot(missile.position);
+    const heading = Math.atan2(missile.velocity.x, missile.velocity.y) * (180 / Math.PI);
+    return s(
+      "g",
+      {
+        class: "own-missile",
+        "data-testid": "own-missile",
+        "data-target": missile.targetId,
+        transform: `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${heading.toFixed(1)})`,
+      },
+      s("path", { d: OWN_MISSILE_PATH }),
+    );
+  });
+}
 
 /** Radius of the unknown-contact marker by size class, SVG units. */
 const unknownRadius: Record<SizeClass, number> = { small: 12, medium: 18, large: 24, capital: 30 };
@@ -166,6 +191,7 @@ export const tacticalPlot: PanelDefinition = {
     const pdLayer = s("g", { class: "pd-lines" });
     const railLayer = s("g", { class: "rail-lines" });
     const contactLayer = s("g", { class: "contacts" });
+    const ownMissileLayer = s("g", { class: "own-missiles" });
     const labelLayer = s("g", { class: "labels" });
     const ship = shipGlyph();
     const bands = shieldBands();
@@ -181,6 +207,7 @@ export const tacticalPlot: PanelDefinition = {
       helm.element,
       mainGuns.element,
       contactLayer,
+      ownMissileLayer,
       bands.element,
       ship,
       labelLayer,
@@ -318,6 +345,7 @@ export const tacticalPlot: PanelDefinition = {
           view.root.classList.toggle("selected", id === selection.current());
         }
         railLayer.replaceChildren(...railLines(snapshot, visible));
+        ownMissileLayer.replaceChildren(...ownMissiles(snapshot));
 
         const lines = snapshot.pd.mounts.flatMap((mount) => {
           const target = visible.find((c) => c.id === mount.targetId);
@@ -355,7 +383,8 @@ export const tacticalPlot: PanelDefinition = {
           label.setAttribute("x", (p.x + 70).toFixed(1));
           label.setAttribute("y", (p.y + 80).toFixed(1));
           const glyph = plotGlyph(first);
-          label.classList.toggle("munition", glyph === "missile");
+          const munition = first.kind !== null && enemyTypes[first.kind].category === "munition";
+          label.classList.toggle("munition", munition);
           label.classList.toggle("unknown", glyph === "unknown");
           setText(label, groupLabel(group, origin));
         }

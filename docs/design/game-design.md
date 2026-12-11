@@ -69,7 +69,7 @@ All numbers are first-pass tuning values, expressed in abstract **power units (P
 ### 5.3 Shields
 
 - Four arcs: **bow, stern, port, starboard.** Each arc has its own generator and power allocation.
-- Shields stop energy weapons and blunt missiles; kinetic rounds partially penetrate to **armour**.
+- Shields stop energy weapons and blunt missiles; kinetic rounds partially penetrate to **armour**, and torpedoes pierce them most of all.
 - Re-balancing power between arcs is instant but generators *ramp* (2–4 s to reach strength), so the player must anticipate.
 - Overloading an arc beyond its rating gives a short burst of extra strength and risks burning out the generator.
 
@@ -86,7 +86,9 @@ All numbers are first-pass tuning values, expressed in abstract **power units (P
 
 Weapons are assigned to contacts by the player; each weapon also has an **auto mode** with a configurable rule (nearest, most dangerous, protect arc). Automation is a tool, not a solution: auto PD will happily spend all its ammunition on drones while a torpedo gets through.
 
-Rail batteries start each engagement on **manual**; switching a battery to **auto** spares the player assigning every target by hand, at a price: an auto battery firing at its own pick hits less often (×0.75) than one firing at a target the player assigned. Each battery can be switched between **manual** and **auto**; the rule (**nearest**, or **most dangerous**: highest threat tier as far as sensors have identified it, else by size class, then nearest) is shared. An auto battery picks a craft inside its arc and range when it has none or its own pick dies, leaves the arc or goes out of range, and prefers a target no other battery is on. Rails leave munitions to PD. A player's assignment overrides auto until that target is gone; **Assign all** points every battery that can bear at the selected contact.
+Rail batteries start each engagement on **manual**; switching a battery to **auto** spares the player assigning every target by hand, at a price: an auto battery firing at its own pick hits less often (×0.75) than one firing at a target the player assigned. Each battery can be switched between **manual** and **auto**; the rule (**nearest**, or **most dangerous**: highest threat tier as far as sensors have identified it, else by size class, then nearest) is shared. An auto battery picks a craft inside its arc and range when it has none or its own pick dies, leaves the arc or goes out of range, and prefers a target no other battery is on. Rails leave munitions to PD. A player's assignment overrides auto until that target is gone; **Assign all** points every battery that can bear, and the missile launchers if the contact is in their range, at the selected contact.
+
+**Missile launchers** (two tubes, 45 km) are a bus consumer of their own (3 PU slider by default, housed in the forward battery) that draws power only while it has a target to engage. They are assigned by hand like a manual rail battery and have no auto mode. Each reload (15 s at full power) they launch one missile per tube at the target. Our missiles fly to it as plot contacts with their own glyph (a hollow cyan dart) and resolve on arrival: the target's own defences may shoot them down (30 % against cruisers and battleships), they may miss (small, agile targets such as drones are hard to hit), or they strike for 3 damage. A missile whose target dies first is lost. The magazine holds only 8 missiles, so they are a finisher or an opening blow rather than a main battery; stock carries over between engagements and is restocked at refit by the difficulty's restock fraction, like PD rounds and rail slugs. The Tactical officer announces each launch ("Missiles away to starboard, Captain."). Missiles fired cost score as ammunition used. The scripted captains fire them at the biggest craft in range, and the balance bands hold with them in use.
 
 ### 5.5 Drive
 
@@ -150,6 +152,7 @@ One adversary faction (name TBD) with a consistent design language: dark, angula
 | Swarm | **Fighters** | wing formations | Strafe radiators, PD clusters | PD; retract radiators |
 | Swarm | **Torpedo bombers** | slow, heavy fighters | Shield-piercing torpedoes | Kill before launch, or PD the torpedoes late |
 | Munition | **Missile salvo** | fast closing tracks | Standard warheads | PD, decoys |
+| Munition | **Torpedo** | slower, tougher tracks | Shield-piercing warhead: bleeds through a full-strength arc far more than a missile | PD (needs longer on each), rotate a strong arc |
 | Munition | **MIRV missile** | splits at 20 km | One track becomes six | Kill before split, or saturate PD |
 | Munition | **EMP warhead** | — | Knocks out a compartment's systems | Shields on the arc |
 | Light | **Corvette** | fast, erratic | Lays mines, harasses radiators | Rail batteries; ignore at your peril |
@@ -163,7 +166,7 @@ One adversary faction (name TBD) with a consistent design language: dark, angula
 | Heavy | **Battleship** | jump flash, huge return | Heavy kinetics + telegraphed main-gun charge | Present strongest arc, evade, or lance first |
 | Boss | **Dreadnought** | — | All of the above | Campaign finale |
 
-Every enemy type has a **movement behaviour** in its data, and movement rules use the behaviour, never the enemy kind. Each closes to its standoff range; then drones **orbit** the ship (so every PD quadrant gets work), cruisers **flank** slowly towards the weakest shield arc, frigates **fall back** a set distance when hit and close again, and missiles and battleships **approach and hold**. The plot draws a threat vector ahead of every moving contact.
+Every enemy type has a **movement behaviour** in its data, and movement rules use the behaviour, never the enemy kind. Each closes to its standoff range; then drones **orbit** the ship (so every PD quadrant gets work), cruisers **flank** slowly towards the weakest shield arc, frigates **fall back** a set distance when hit and close again, destroyers make **attack runs** (from their run range they close fast on one arc, launch torpedoes at the end of the run, then break off, swinging round the ship as they open the range, and come in again on another arc), and missiles, torpedoes and battleships **approach and hold**. Tactical calls each attack run and each torpedo launch. Engagement 4 is the first to field a destroyer. The plot draws a threat vector ahead of every moving contact.
 
 ## 7. Escalation and the threat director
 

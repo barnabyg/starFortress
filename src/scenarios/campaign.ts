@@ -57,10 +57,10 @@ export const campaign: readonly CampaignEngagement[] = [
       name: "Engagement 02",
       waves: [],
       director: {
-        budget: 47,
+        budget: 51,
         roster: [
           { enemy: "missile", perWave: 12, weight: 3 },
-          { enemy: "hornet", perWave: 9 },
+          { enemy: "hornet", perWave: 10 },
         ],
         setPieces: [{ id: "e2-frigates", enemy: "frigate", count: 2, time: 15 }],
         pacing: [phase(30, 0.35), breather(15), phase(25, 0.37), phase(25, 0.28)],
@@ -85,7 +85,7 @@ export const campaign: readonly CampaignEngagement[] = [
           { enemy: "hornet", perWave: 12, weight: 2 },
           { enemy: "frigate", cap: 2 },
         ],
-        setPieces: [{ id: "e3-cruiser", enemy: "cruiser", count: 1, time: 3, bearing: 60 }],
+        setPieces: [{ id: "e3-cruiser", enemy: "cruiser", count: 1, time: 3, bearing: 240 }],
         pacing: [phase(35, 0.3), phase(35, 0.41), phase(35, 0.29)],
       },
     },
@@ -112,7 +112,7 @@ export const campaign: readonly CampaignEngagement[] = [
         setPieces: [
           { id: "e4-frigates", enemy: "frigate", count: 2, time: 3 },
           { id: "e4-cruiser", enemy: "cruiser", count: 1, time: 20, bearing: 150 },
-          { id: "e4-frigate", enemy: "frigate", count: 1, time: 140 },
+          { id: "e4-destroyer", enemy: "destroyer", count: 1, time: 110 },
         ],
         // Build, spike, breathing space, bigger spike.
         pacing: [phase(15, 0.2), phase(20, 0.25), breather(80), phase(25, 0.55, 2)],

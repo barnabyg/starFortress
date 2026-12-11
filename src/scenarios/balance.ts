@@ -8,6 +8,7 @@ import {
   dcTeamIds,
   enemyTypes,
   lanceTuning,
+  launcherTuning,
   railTuning,
   range,
   type ContactView,
@@ -176,14 +177,15 @@ interface CaptainStyle {
 }
 
 /**
- * A simple captain: PD and sensors powered up, radiators out, the rail batteries on the
- * biggest craft and the lance on the biggest warship (each preferring targets in its range;
+ * A simple captain: PD and sensors powered up, radiators out, the rail batteries and the missile
+ * launchers on the biggest craft and the lance on the biggest warship (each preferring targets in its range;
  * see `pickTarget`). Power is set once at the start.
  */
 function captain(style: CaptainStyle): ScriptedPlayer {
   let setUp = false;
   let railTargetId: string | null = null;
   let lanceTargetId: string | null = null;
+  let launcherTargetId: string | null = null;
   return (snapshot) => {
     const commands: PlayerCommand[] = [];
     if (!setUp) {
@@ -209,6 +211,12 @@ function captain(style: CaptainStyle): ScriptedPlayer {
         { type: "assignWeapon", weapon: "railFore", targetId: rails.id },
         { type: "assignWeapon", weapon: "railAft", targetId: rails.id },
       );
+    }
+    // The launchers reach further than the rails: the biggest craft in their range.
+    const missiles = pickTarget(craft, ship, launcherTuning.maxRange, launcherTargetId);
+    launcherTargetId = missiles?.id ?? null;
+    if (missiles) {
+      commands.push({ type: "assignWeapon", weapon: "launchers", targetId: missiles.id });
     }
     // The lance is for warships, not drones.
     const warships = craft.filter((c) => threatRank(c) < 3);

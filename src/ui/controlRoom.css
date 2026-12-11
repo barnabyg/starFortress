@@ -107,3 +107,18 @@
 .area-bottom {
   grid-area: bottom;
 }
+
+/* Short windows (1280×720 and the like): the right column stacks four panels whose content
+   barely fits, and Linux font metrics need ~30px more than Windows. Tighter panel padding,
+   title spacing and gaps there give the weapons panel room on every platform. */
+@media (max-height: 800px) {
+  .area-right {
+    gap: 6px;
+  }
+  .area-right > .panel {
+    padding: 7px 12px;
+  }
+  .area-right > .panel .title {
+    margin-bottom: 6px;
+  }
+}

@@ -12,6 +12,7 @@ import { ftl } from "./ftl.ts";
 import { evasion, helm } from "./helm.ts";
 import { hull } from "./hull.ts";
 import { lance } from "./lance.ts";
+import { launchers } from "./launchers.ts";
 import { outcome } from "./outcome.ts";
 import { pd } from "./pd.ts";
 import { power } from "./power.ts";
@@ -24,7 +25,7 @@ import { threats } from "./threats.ts";
  * Every system, in tick order. Add one line per new system; keep the order meaningful
  * (e.g. power before the systems that consume it, alert last).
  *
- * Combat order: our weapons (pd, rail, lance...) -> enemyAttacks (queues hits) -> hit
+ * Combat order: our weapons (pd, rail, lance, launchers...) -> enemyAttacks (queues hits) -> hit
  * resolution stages (enemy fire factors, evasion, shields, then compartments...) -> ftl (heavy
  * hits set its spool back) -> hull (applies hits) -> alert -> outcome (last).
  */
@@ -40,6 +41,7 @@ export const systems: readonly System[] = [
   pd,
   rail,
   lance,
+  launchers,
   enemyAttacks,
   capitalShips,
   enemyFire,

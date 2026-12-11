@@ -7,7 +7,9 @@ describe("enemy threat tiers (design doc §6)", () => {
     expect(tiers).toEqual({
       hornet: "swarm",
       missile: "munition",
+      torpedo: "munition",
       frigate: "light",
+      destroyer: "light",
       cruiser: "medium",
       battleship: "heavy",
     });

@@ -12,6 +12,8 @@ import {
   isMajorWarship,
   relativeBearing,
   type DomainEvent,
+  type EnemyType,
+  type EnemyTypeId,
   type Snapshot,
   type Vec2,
 } from "../engine/index.ts";
@@ -22,6 +24,7 @@ import {
   bearingFragment,
   compartmentFragment,
   hullFragment,
+  launchFragment,
   locationFragment,
   sizeFragment,
   subjectFragment,
@@ -136,6 +139,9 @@ const isMunition = (kind: string): boolean =>
   (enemyTypes as Readonly<Record<string, { category: string } | undefined>>)[kind]?.category ===
   "munition";
 
+const isLaunchCalled = (kind: EnemyTypeId): boolean =>
+  (enemyTypes as Readonly<Record<string, EnemyType | undefined>>)[kind]?.launchCalled === true;
+
 const rules: Rules = {
   /** Sensors know only the size: "Unknown contact off the bow, large signature, Captain." */
   contactDetected(events, { snapshot, memory }) {
@@ -208,6 +214,74 @@ const rules: Rules = {
       priority: "critical",
       subjectIds: [e.contactId],
     }));
+  },
+
+  /**
+   * "Enemy destroyer to port starting an attack run, Captain." Only for contacts on the plot;
+   * one not yet identified is an unknown contact.
+   */
+  attackRunStarted(events, { snapshot }) {
+    return events.flatMap((e) => {
+      const contact = snapshot.contacts.find((c) => c.id === e.contactId);
+      if (!contact?.detected) return [];
+      return [
+        {
+          speaker: "tactical",
+          fragments: [
+            subjectFragment(contact.kind ?? "contact"),
+            relativeSector(snapshot, contact.position),
+            "state.attack-run",
+            "address.captain",
+          ],
+          priority: "urgent",
+          subjectIds: [e.contactId],
+        },
+      ];
+    });
+  },
+
+  /**
+   * "Enemy destroyer to port launching torpedoes, Captain." Only munitions whose data says
+   * their launch is called, and only from launchers on the plot; one line per launcher.
+   */
+  munitionLaunched(events, { snapshot }) {
+    const called = events.filter((e) => e.launcherId !== null && isLaunchCalled(e.kind));
+    return groupBy(called, (e) => e.launcherId ?? "").flatMap((group) => {
+      const [first] = group;
+      const launcher = snapshot.contacts.find((c) => c.id === first?.launcherId);
+      if (!first || !launcher?.detected) return [];
+      return [
+        {
+          speaker: "tactical",
+          fragments: [
+            subjectFragment(launcher.kind ?? "contact"),
+            relativeSector(snapshot, launcher.position),
+            launchFragment(first.kind),
+            "address.captain",
+          ],
+          priority: "critical",
+          subjectIds: [launcher.id, ...group.map((e) => e.munitionId)],
+        },
+      ];
+    });
+  },
+
+  /** Our launchers fired: "Missiles away to starboard, Captain." One line per target. */
+  missilesLaunched(events, { snapshot }) {
+    return groupBy(events, (e) => e.targetId).map((group) => {
+      const count = group.reduce((sum, e) => sum + e.count, 0);
+      const first = group[0];
+      if (!first) throw new Error("empty group");
+      return {
+        speaker: "tactical",
+        fragments: [
+          count > 1 ? "launch.missiles-away" : "launch.missile-away",
+          relativeSector(snapshot, first.targetPosition),
+          "address.captain",
+        ],
+        priority: "routine",
+      };
+    });
   },
 
   /** "Sensors going active, Captain." Only the last switch in a frame counts. */

@@ -63,6 +63,13 @@ export {
   type RailStatus,
 } from "./systems/rail.ts";
 export { railTuning } from "./tuning/rail.ts";
+export type {
+  LauncherState,
+  LauncherStatus,
+  OwnMissile,
+  OwnMissileLoss,
+} from "./systems/launchers.ts";
+export { launcherTuning } from "./tuning/launchers.ts";
 export type { HullState } from "./systems/hull.ts";
 export type { LossCause, Outcome } from "./systems/outcome.ts";
 export { TICK_HZ } from "./tuning/core.ts";

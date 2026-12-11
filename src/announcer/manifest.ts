@@ -56,14 +56,22 @@ export const voiceManifest = {
   "subject.hornet-many": fragment("subject", "enemy drones", TAC),
   "subject.missile": fragment("subject", "missile inbound", TAC),
   "subject.missile-many": fragment("subject", "missiles inbound", TAC),
+  "subject.torpedo": fragment("subject", "torpedo inbound", TAC),
+  "subject.torpedo-many": fragment("subject", "torpedoes inbound", TAC),
   "subject.frigate": fragment("subject", "enemy frigate", TAC),
   "subject.frigate-many": fragment("subject", "enemy frigates", TAC),
+  "subject.destroyer": fragment("subject", "enemy destroyer", TAC),
+  "subject.destroyer-many": fragment("subject", "enemy destroyers", TAC),
   "subject.cruiser": fragment("subject", "enemy cruiser", TAC),
   "subject.cruiser-many": fragment("subject", "enemy cruisers", TAC),
   "subject.battleship": fragment("subject", "enemy battleship", TAC),
   "subject.battleship-many": fragment("subject", "enemy battleships", TAC),
   "subject.contact": fragment("subject", "unknown contact", TAC),
   "subject.contact-many": fragment("subject", "unknown contacts", TAC),
+
+  // Our own missile launches.
+  "launch.missile-away": fragment("subject", "missile away", TAC),
+  "launch.missiles-away": fragment("subject", "missiles away", TAC),
 
   // Sensor mode switches.
   "sensors.active": fragment("subject", "sensors going active", TAC),
@@ -89,6 +97,9 @@ export const voiceManifest = {
   "state.destroyed": fragment("state", "destroyed", TAC),
   "state.jumped-in": fragment("state", "dropping out of FTL", TAC),
   "state.main-gun-charging": fragment("state", "charging her main gun", TAC),
+  "state.attack-run": fragment("state", "starting an attack run", TAC),
+  "state.launching-torpedo": fragment("state", "launching torpedoes", TAC),
+  "state.launching": fragment("state", "launching", TAC),
 
   // Damage Control subjects.
   "dc.hit": fragment("subject", "we're hit", DC),
@@ -103,6 +114,7 @@ export const voiceManifest = {
   "system.shieldStern": fragment("system", "the stern shields", DC),
   "system.pd": fragment("system", "point defence", DC),
   "system.rail": fragment("system", "the rail guns", DC),
+  "system.launchers": fragment("system", "the missile launchers", DC),
   "system.lance": fragment("system", "the lance", DC),
   "system.drive": fragment("system", "the drive", DC),
   "system.sensors": fragment("system", "sensors", DC),

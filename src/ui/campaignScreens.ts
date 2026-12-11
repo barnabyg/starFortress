@@ -53,6 +53,11 @@ export function readinessLines(
         condition.railSlugCapacity * slugs.length,
       ),
     },
+    {
+      id: "missiles",
+      label: "Missiles",
+      value: pct(condition.missiles, condition.missileCapacity),
+    },
   ];
 }
 
@@ -109,6 +114,7 @@ export function mountRefit(
     `${String(report.crewReplaced)} replacement crew aboard`,
     `${String(report.pdRoundsLoaded)} PD rounds loaded`,
     `${String(report.slugsLoaded)} rail slugs loaded`,
+    `${String(report.missilesLoaded)} missiles loaded`,
   ];
   screen(
     root,

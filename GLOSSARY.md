@@ -15,7 +15,8 @@
 - **Evacuate** — move a compartment's crew out of it, so venting or fire there does not kill them.
 - **Contact** — anything on the tactical plot; may be unidentified, misidentified, or a jamming phantom.
 - **Threat vector** — the line the tactical plot draws ahead of a moving contact along its velocity, showing where it is heading.
-- **Movement behaviour** — how an enemy type manoeuvres, set in its data: approach-and-hold, orbit, flank-to-weakest-arc or fall-back-when-hit. Movement rules use the behaviour, never the enemy kind.
+- **Movement behaviour** — how an enemy type manoeuvres, set in its data: approach-and-hold, orbit, flank-to-weakest-arc, fall-back-when-hit or attack run. Movement rules use the behaviour, never the enemy kind.
+- **Attack run** — a movement behaviour (destroyers): a fast run in on one arc ending in a torpedo launch, then a break-off that swings round the ship before the next run.
 - **Sensor mode** — **passive** (the default: listen only) or **active** (emit: longer detection range and faster identification, but enemy shots land more often and hit harder because every enemy knows where we are). Switched from the tactical plot or with the S key.
 - **Arc** — one of the four shield quadrants: bow, stern, port, starboard.
 - **Bus** — the ship's power distribution network; split into port and starboard trunks.
@@ -30,7 +31,8 @@
 - **Spinal lance** — the main gun, fixed along the bow; aimed by rotating the ship.
 - **PD (point defence)** — short-range weapons that kill missiles, drones and fighters.
 - **Rail battery** — a pair of slow-traversing turrets with a fixed arc (fore or aft), firing slugs at one target.
-- **Weapon group** — one row of the weapons panel: the spinal lance, one rail battery, or the PD cannons. Selecting a group shows its controls.
+- **Missile launchers** — two tubes firing our own long-range anti-ship missiles from a finite magazine at a target the player assigns; each missile flies to its target and can be shot down, miss or strike.
+- **Weapon group** — one row of the weapons panel: the spinal lance, one rail battery, the missile launchers, or the PD cannons. Selecting a group shows its controls.
 - **Auto mode** — a weapon picks its own targets by a rule (rails: nearest, or most dangerous by threat tier); a player's assignment overrides it until that target is gone. Rail batteries start on **manual** and fire only where assigned; on auto they hit less often than at a target the player assigned.
 - **Cut-scene** — a short real-time 3D cinematic of a specific simulation event.
 - **Camera feed** — the picture-in-picture inset on the tactical plot that shows minor cut-scenes without leaving the control room.
