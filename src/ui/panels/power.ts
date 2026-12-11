@@ -24,6 +24,21 @@ const busLabels: Record<BusSystemId, string> = {
   damageControl: "Dmg ctrl",
 };
 
+/** Column heads under the bus sliders: four characters at most, so 11 columns fit. */
+const busShortLabels: Record<BusSystemId, string> = {
+  shieldBow: "BOW",
+  shieldStarboard: "STBD",
+  shieldPort: "PORT",
+  shieldStern: "STRN",
+  pd: "PD",
+  rail: "RAIL",
+  lance: "LNC",
+  drive: "DRV",
+  sensors: "SENS",
+  lifeSupport: "LIFE",
+  damageControl: "DC",
+};
+
 const modes: readonly { mode: ReactorMode; label: string }[] = [
   { mode: "standby", label: "STBY" },
   { mode: "nominal", label: "NOM" },
@@ -122,7 +137,7 @@ function busSlider(id: BusSystemId, ctx: PanelContext) {
     { class: "bus-line", "data-system": id },
     value,
     input,
-    h("span", { class: "bus-label" }, busLabels[id]),
+    h("span", { class: "bus-label", title: busLabels[id] }, busShortLabels[id]),
   );
   return {
     element,
@@ -268,13 +283,7 @@ export const powerPanel: PanelDefinition = {
       h(
         "div",
         { class: "reactor" },
-        h(
-          "div",
-          { class: "dial-wrap" },
-          dial.element,
-          output,
-          h("div", { class: "label" }, "Reactor output"),
-        ),
+        h("div", { class: "dial-wrap", title: "Reactor output" }, dial.element, output),
         h(
           "div",
           { class: "bars" },

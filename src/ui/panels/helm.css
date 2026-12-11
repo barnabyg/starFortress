@@ -1,6 +1,6 @@
-/* Helm: takes the bottom-right cell above the cinematics strip. */
+/* Helm: sized to its content in the right column, above the cinematics strip. */
 .area > .panel.helm {
-  flex: 1;
+  flex: none;
 }
 
 .helm-body {
@@ -46,7 +46,7 @@
 .helm-controls {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -77,25 +77,10 @@
 
 .helm .btn {
   flex: 1;
-  padding: 5px 8px;
-  font: inherit;
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text);
-  background: linear-gradient(180deg, #1a2129, #0e1318);
-  border: 1px solid var(--edge);
-  border-radius: 3px;
-  cursor: pointer;
 }
 
 .helm .btn.on-r {
   color: var(--red);
   border-color: var(--red-dim);
   box-shadow: 0 0 10px rgba(255, 59, 48, 0.3);
-}
-
-.helm .btn:disabled {
-  opacity: 0.45;
-  cursor: default;
 }

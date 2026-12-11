@@ -1,13 +1,14 @@
-.alert-bar {
+/* `.panel.alert-bar`: base.css's `.panel` padding loads later and would win a tie. */
+.panel.alert-bar {
   display: grid;
   grid-template-columns: 260px 230px 110px 1fr auto;
   gap: 14px;
   align-items: center;
-  padding: 8px 14px;
+  padding: 5px 14px;
 }
 
 .alert-bar .condition {
-  height: 50px;
+  height: 46px;
   border-radius: 4px;
   display: flex;
   align-items: center;
@@ -52,11 +53,12 @@
 .alert-bar .clock .big,
 .alert-bar .hull .big {
   font-size: 30px;
+  line-height: 34px;
 }
 
 .alert-bar .ticker {
-  height: 54px;
-  padding: 4px 12px;
-  font-size: 14px;
-  line-height: 16px;
+  height: 51px;
+  padding: 3px 12px;
+  font-size: 13px;
+  line-height: 15px;
 }

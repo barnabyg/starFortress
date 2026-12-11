@@ -7,6 +7,7 @@ test("selecting a contact and assigning a manual rail battery draws its line and
   await page.goto("/?scenario=e2e-frigate&seed=1");
   await startCampaign(page);
 
+  await page.getByRole("tab", { name: "Rail fwd ×2" }).click();
   const fore = page.locator('[data-weapon="railFore"]');
   // Manual is the default: the battery holds fire until assigned.
   await expect(fore.getByRole("button", { name: "Rail fwd mode Manual" })).toHaveAttribute(
@@ -43,7 +44,11 @@ test("auto rail batteries split two frigates and kill both with no assignments",
   await startCampaign(page);
 
   // Rails start on manual; the player switches both batteries to auto.
-  for (const id of ["railFore", "railAft"]) {
+  for (const [id, name] of [
+    ["railFore", "Rail fwd ×2"],
+    ["railAft", "Rail aft ×2"],
+  ] as const) {
+    await page.getByRole("tab", { name }).click();
     const auto = page.locator(`[data-weapon="${id}"] .rule[data-mode="auto"]`);
     await expect(auto).toHaveAttribute("aria-pressed", "false");
     await auto.click();
@@ -68,6 +73,8 @@ test("Assign all points every rail battery that bears at the selected contact", 
 }) => {
   await page.goto("/?scenario=e2e-frigates&seed=1");
   await startCampaign(page);
+  // Either battery's controls carry Assign all.
+  await page.getByRole("tab", { name: "Rail fwd ×2" }).click();
 
   const assignAll = page.getByRole("button", {
     name: "Assign all rail batteries to selected contact",

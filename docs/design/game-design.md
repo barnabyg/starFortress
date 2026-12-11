@@ -174,10 +174,11 @@ See `docs/mockups/control-room.png`. Layout at 16:9:
 
 - **Top: alert bar.** Alert state (Condition Green / Yellow / Red), engagement clock, announcer transcript ticker (last 3 lines, colour-coded by speaker).
 - **Centre: tactical plot.** Top-down range rings with the ship at centre, four shield arcs drawn as coloured bands whose thickness = strength, contacts with type glyphs, threat vectors and time-to-impact, weapon assignment lines. This is where the eye rests.
-- **Left: power & heat.** Reactor dial, battery and capacitor bars, a bus-bar panel of vertical sliders (one per system) with a live *demand vs supply* meter, brown-out priority list, heat sink gauge, radiator toggle.
-- **Right: weapons & shields.** One card per weapon group: status, ammo, target, auto-mode selector, fire/hold. Shield arc quadrant control.
+- **Left: power & heat.** Reactor dial, battery and capacitor bars, a bus-bar panel of vertical sliders (one per system, headed by short labels) with a live *demand vs supply* meter, brown-out priority list, heat sink gauge, radiator toggle.
+- **Right: weapons & shields.** One compact row per weapon group (status, ammo, target), all visible at once; selecting a row shows that group's controls (auto-mode selector, assign/clear) beneath the list. Shield arc quadrant control.
 - **Bottom: ship schematic.** Compartment map coloured by state (fire, breach, gas, damage), crew counts, DC team tokens you drag between compartments; guarded switches for vent/flood.
-- **Bottom-right: helm.** Heading dial, thrust and drive switch, with the cinematics setting beneath.
+- **Bottom-right: helm.** Heading dial, thrust and drive switch, with the cinematics setting beneath. Weapons, shields, helm and cinematics stack in one right-hand column.
+- **Fit.** At 1024×768, 1280×720 and 1920×1080 every panel fits its space with nothing to scroll, and no text is smaller than 11 px at 1280×720.
 - **Camera feed.** A picture-in-picture inset in the tactical plot's bottom-right corner for minor cut-scenes (§8.3). It appears only while a scene plays, with a red LIVE light, a border flash and a burst of static, so the player notices it without looking away from the plot.
 - **In-game menu.** Esc or the small Menu button at the alert bar's top-right opens it: Resume, Restart engagement (from the condition the ship entered it in) and Abandon to title (saved progress kept), the last two after a confirmation. The simulation pauses while it is open on every difficulty; this is a menu, not the tactical pause. During a full-screen cut-scene Esc only skips the scene.
 

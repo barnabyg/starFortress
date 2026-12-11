@@ -231,16 +231,20 @@
 }
 
 .dc-panel .dc-evacuate {
-  margin-top: 4px;
+  align-self: start;
+  margin-top: 2px;
 }
 
 .dc-panel .dc-evacuate[aria-pressed="true"] {
   color: var(--amber);
+  border-color: var(--amber-dim);
+  text-shadow: 0 0 8px rgba(255, 180, 60, 0.6);
+  box-shadow: inset 0 0 10px rgba(255, 180, 60, 0.15);
 }
 
 .dc-panel .dc-refused {
   max-width: var(--dc-switch-width);
-  font-size: 10px;
+  font-size: 11px;
   text-align: center;
   color: #e0503a;
 }
@@ -275,7 +279,8 @@
 }
 
 .dc-panel .dc-switch .label {
-  font-size: 9px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
 }
 
 /* The plate names the compartment the switch acts on. */
@@ -292,6 +297,6 @@
 }
 
 .dc-panel .dc-switch .guard-switch {
-  font-size: 10px;
-  letter-spacing: 0.04em;
+  font-size: 11px;
+  letter-spacing: 0;
 }

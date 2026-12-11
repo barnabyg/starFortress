@@ -33,6 +33,7 @@ test("PD rule buttons switch the auto rule", async ({ page }) => {
 
   const status = page.getByTestId("pd-status");
   await expect(status).toHaveText("AUTO · MISSILES 1ST");
+  await page.getByRole("tab", { name: "PD cannons" }).click();
   await page.getByRole("button", { name: "PD rule Nearest" }).click();
   await expect(status).toHaveText("AUTO · NEAREST");
   await expect(page.getByRole("button", { name: "PD rule Nearest" })).toHaveAttribute(

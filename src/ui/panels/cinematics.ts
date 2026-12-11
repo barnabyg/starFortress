@@ -14,7 +14,7 @@ import "./cinematics.css";
  */
 export const cinematicsPanel: PanelDefinition = {
   id: "cinematics",
-  area: "helm",
+  area: "right",
   create() {
     const buttons = cinematicsOptions.map((option) => {
       const button = h(
