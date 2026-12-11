@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  arcOf,
   createEngagement,
   enemyTypes,
   type DomainEvent,
@@ -8,6 +9,7 @@ import {
 } from "./index.ts";
 import { systems } from "./systems/index.ts";
 import { threatDirector } from "./systems/director.ts";
+import { hull } from "./systems/hull.ts";
 import { threats } from "./systems/threats.ts";
 
 type WaveArrived = Extract<DomainEvent, { type: "waveArrived" }>;
@@ -188,5 +190,112 @@ describe("threat director", () => {
     const lastWave = events.filter((e) => e.type === "waveArrived").at(-1);
     expect(lastWave?.time).toBeGreaterThan(200);
     expect(won?.time).toBeGreaterThan(lastWave?.time ?? Infinity);
+  });
+});
+
+describe("threat director hold-back", () => {
+  const holdBack = { hullBelow: 0.5, fires: 2, heatThrottle: true, maxHold: 20 };
+  /** One wave due early on, with the ship at `startingHull` of 100. */
+  const drowning = (startingHull: number, withHoldBack = true): Scenario => ({
+    ...director({
+      budget: 10,
+      roster: [{ enemy: "hornet" }],
+      pacing: [{ duration: 10, share: 1, waves: 1 }],
+    }),
+    startingHull,
+    hullMax: 100,
+    ...(withHoldBack && { holdBack }),
+  });
+  const run = (scenario: Scenario) => {
+    const engagement = createEngagement(scenario, 1, { systems: [hull, threatDirector, threats] });
+    engagement.advance(60);
+    return engagement.drainEvents();
+  };
+  const arrivalTime = (events: readonly DomainEvent[]) =>
+    events.find((e) => e.type === "waveArrived")?.time ?? Infinity;
+
+  it("holds the next wave while the hull is below tolerance, then releases it after the longest hold", () => {
+    const due = arrivalTime(run(drowning(30, false)));
+    expect(due).toBeLessThan(10);
+    const events = run(drowning(30));
+    const held = events.find((e) => e.type === "waveHeld");
+    const released = events.find((e) => e.type === "heldWaveReleased");
+    expect(held?.time).toBeCloseTo(due, 1);
+    expect(released?.time).toBeCloseTo(due + 20, 1);
+    expect(arrivalTime(events)).toBeCloseTo(due + 20, 1);
+    expect(released?.type === "heldWaveReleased" && released.heldFor).toBeCloseTo(20, 1);
+  });
+
+  it("does not hold a wave while the ship is within tolerance", () => {
+    const events = run(drowning(80));
+    expect(events.some((e) => e.type === "waveHeld")).toBe(false);
+    expect(arrivalTime(events)).toBeCloseTo(arrivalTime(run(drowning(80, false))), 5);
+  });
+
+  it("counts burning compartments and a throttled heat sink as drowning", () => {
+    const burning: Scenario = {
+      ...drowning(100),
+      startingFires: { crewDeckA: 0.5, crewDeckB: 0.5 },
+    };
+    const engagement = createEngagement(burning, 1, { systems });
+    engagement.advance(15);
+    expect(engagement.drainEvents().some((e) => e.type === "waveHeld")).toBe(true);
+  });
+});
+
+describe("threat director combination rules", () => {
+  const combined = (pacing: ThreatDirectorSpec["pacing"]) =>
+    director({
+      budget: 60,
+      roster: [{ enemy: "hornet" }],
+      combinations: ["cruiserCrossfire"],
+      pacing,
+    });
+
+  it("sends a cruiser with a missile salvo on the opposite arc, together", () => {
+    const scenario = combined([
+      { duration: 20, share: 0.3, waves: 1 },
+      { duration: 20, share: 0.7, waves: 1 },
+    ]);
+    for (const seed of [1, 2, 3, 4]) {
+      const waves = wavesOf(scenario, seed);
+      const cruiser = waves.find((w) => w.enemy === "cruiser");
+      const salvo = waves.find((w) => w.enemy === "missile");
+      expect(cruiser).toBeDefined();
+      expect(salvo).toBeDefined();
+      if (!cruiser || !salvo) return;
+      expect(salvo.time).toBe(cruiser.time);
+      expect(cruiser.time).toBeGreaterThanOrEqual(20);
+      const opposite = { bow: "stern", stern: "bow", port: "starboard", starboard: "port" };
+      // The ship starts heading 000, so compass bearings are ship-relative.
+      expect(arcOf(salvo.bearing)).toBe(opposite[arcOf(cruiser.bearing)]);
+      expect(spend(waves)).toBeLessThanOrEqual(60);
+    }
+  });
+
+  it("does not use a combination before its earliest phase", () => {
+    const scenario = combined([{ duration: 20, share: 1, waves: 2 }]);
+    const waves = wavesOf(scenario, 1);
+    expect(waves.some((w) => w.enemy === "cruiser" || w.enemy === "missile")).toBe(false);
+  });
+
+  it("does not use a combination the budget can't pay for", () => {
+    const scenario = {
+      ...combined([
+        { duration: 20, share: 0.5, waves: 1 },
+        { duration: 20, share: 0.5, waves: 1 },
+      ]),
+    };
+    if (scenario.director) scenario.director = { ...scenario.director, budget: 30 };
+    const waves = wavesOf(scenario, 1);
+    expect(waves.some((w) => w.enemy === "cruiser")).toBe(false);
+  });
+
+  it("gives the same battle for the same seed", () => {
+    const scenario = combined([
+      { duration: 20, share: 0.3, waves: 1 },
+      { duration: 20, share: 0.7, waves: 2 },
+    ]);
+    expect(wavesOf(scenario, 9)).toEqual(wavesOf(scenario, 9));
   });
 });

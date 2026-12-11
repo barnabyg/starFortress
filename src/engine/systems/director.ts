@@ -1,6 +1,13 @@
+import {
+  combinationRules,
+  type CombinationRule,
+  type CombinationRuleId,
+} from "../data/combinations.ts";
 import { enemyTypes, type EnemyTypeId } from "../data/enemies.ts";
+import { normaliseDegrees } from "../geometry.ts";
+import type { WorldState } from "../model.ts";
 import type { Rng } from "../rng.ts";
-import type { System } from "../system.ts";
+import type { System, SystemContext } from "../system.ts";
 import { directorTuning } from "../tuning/director.ts";
 
 /** An enemy type the director may send, optionally capped for the whole engagement. */
@@ -46,6 +53,21 @@ export interface ThreatDirectorSpec {
   setPieces: readonly SetPiece[];
   /** Phases in order from the start of the engagement: build, spike, breathing space... */
   pacing: readonly PacingPhase[];
+  /** Combination rules the director may use, each at most once (see `combinationRules`). */
+  combinations?: readonly CombinationRuleId[];
+}
+
+/**
+ * When the player counts as overwhelmed, so the director holds its next paced wave: hull below
+ * `hullBelow` of its maximum, at least `fires` compartments burning, or (if `heatThrottle`) the
+ * heat sink full and systems throttled. Any one is enough.
+ */
+export interface HoldBackTolerance {
+  hullBelow: number;
+  fires: number;
+  heatThrottle: boolean;
+  /** Longest the director holds one wave, seconds; it then comes regardless. */
+  maxHold: number;
 }
 
 interface ScheduledWave {
@@ -72,15 +94,30 @@ export interface DirectorState {
   wavesReleased: number;
   /** The enemy type of the last paced wave; null before the first. */
   lastPaced: EnemyTypeId | null;
+  /** Seconds the paced waves still to come have been pushed back by holds. */
+  delay: number;
+  /** When the director began holding the next paced wave; null while not holding. */
+  holdingSince: number | null;
+  combinationsUsed: CombinationRuleId[];
 }
 
 declare module "../model.ts" {
   interface Scenario {
     /** Threats chosen by the threat director, on top of any timed `waves`. */
     director?: ThreatDirectorSpec;
+    /** When the director holds back its next wave; it never does if absent (as on Hard). */
+    holdBack?: HoldBackTolerance;
   }
   interface WorldState {
     threatDirector: DirectorState;
+  }
+  interface DomainEventMap {
+    /** The director is holding its next wave because the player is overwhelmed. */
+    waveHeld: { hullFraction: number; fires: number; heatThrottled: boolean };
+    /** The director released the wave it was holding. */
+    heldWaveReleased: { heldFor: number };
+    /** The director sent a combination: several waves at once, placed to make a dilemma. */
+    combinationSent: { rule: CombinationRuleId; bearing: number };
   }
 }
 
@@ -125,10 +162,13 @@ export const threatDirector: System = {
       setPiecesReleased: [],
       wavesReleased: 0,
       lastPaced: null,
+      delay: 0,
+      holdingSince: null,
+      combinationsUsed: [],
     };
   },
 
-  tick({ world, scenario, rng }) {
+  tick({ world, scenario, rng, emit }) {
     const spec = scenario.director;
     if (!spec) return;
     const state = world.threatDirector;
@@ -150,7 +190,6 @@ export const threatDirector: System = {
         range: at ?? enemyTypes[enemy].spawnRange,
         startTime: world.time,
       });
-      state.spent += enemyTypes[enemy].cost * count;
       state.sent[enemy] = (state.sent[enemy] ?? 0) + count;
       state.wavesReleased += 1;
     };
@@ -160,16 +199,38 @@ export const threatDirector: System = {
       state.setPiecesReleased.push(piece.id);
       // Drawn even when the set piece fixes its bearing, so pinning one doesn't reshuffle the rest.
       const drawn = rng.range(0, 360);
+      state.spent += enemyTypes[piece.enemy].cost * piece.count;
       release(piece.enemy, piece.count, piece.id, piece.bearing ?? drawn, piece.range);
     }
 
     while (state.nextWave < schedule.length) {
       const wave = schedule[state.nextWave];
-      if (!wave || world.time < wave.time) break;
+      if (!wave || world.time < wave.time + state.delay) break;
+      if (scenario.holdBack && holding(world, scenario.holdBack, state, emit)) break;
       state.nextWave += 1;
       while (state.phasesFunded <= wave.phase) {
         state.banked += (spec.pacing[state.phasesFunded]?.share ?? 0) * pacingBudget;
         state.phasesFunded += 1;
+      }
+      const combination = combinationFor(spec, wave.phase, state);
+      if (combination) {
+        const [ruleId, rule] = combination;
+        state.combinationsUsed.push(ruleId);
+        state.banked -= rule.cost;
+        state.spent += rule.cost;
+        const bearing = rng.range(0, 360);
+        emit({ type: "combinationSent", rule: ruleId, bearing });
+        for (const part of rule.parts) {
+          const id = `${scenario.id}-d${String(state.wavesReleased + 1)}`;
+          release(
+            part.enemy,
+            part.count,
+            id,
+            normaliseDegrees(bearing + part.bearingOffset),
+            part.range,
+          );
+        }
+        continue;
       }
       const left = schedule.slice(state.nextWave - 1).filter((w) => w.phase === wave.phase).length;
       const waveBudget = state.banked / left;
@@ -178,6 +239,7 @@ export const threatDirector: System = {
       state.lastPaced = choice.enemy;
       const count = waveCount(choice, waveBudget, state.sent);
       state.banked -= enemyTypes[choice.enemy].cost * count;
+      state.spent += enemyTypes[choice.enemy].cost * count;
       const id = `${scenario.id}-d${String(state.wavesReleased + 1)}`;
       release(choice.enemy, count, id, rng.range(0, 360));
     }
@@ -186,6 +248,56 @@ export const threatDirector: System = {
       state.nextWave < schedule.length || state.setPiecesReleased.length < spec.setPieces.length;
   },
 };
+
+/**
+ * Whether the director keeps holding the paced wave that is due, starting or ending a hold as
+ * the player's state and the longest hold allow. A released hold pushes the rest back with it.
+ */
+function holding(
+  world: WorldState,
+  tolerance: HoldBackTolerance,
+  state: DirectorState,
+  emit: SystemContext["emit"],
+): boolean {
+  // Read defensively: a narrow test engagement may run without these systems.
+  const { hull, damageControl, heat } = world as Partial<WorldState>;
+  const hullFraction = hull ? hull.integrity / hull.max : 1;
+  const fires = damageControl
+    ? Object.values(damageControl.compartments).filter((c) => c.fire > 0).length
+    : 0;
+  const heatThrottled = heat?.throttled ?? false;
+  const overwhelmed =
+    hullFraction < tolerance.hullBelow ||
+    fires >= tolerance.fires ||
+    (tolerance.heatThrottle && heatThrottled);
+
+  if (state.holdingSince === null) {
+    if (!overwhelmed) return false;
+    state.holdingSince = world.time;
+    emit({ type: "waveHeld", hullFraction, fires, heatThrottled });
+    return true;
+  }
+  const heldFor = world.time - state.holdingSince;
+  if (overwhelmed && heldFor < tolerance.maxHold - EPSILON) return true;
+  state.delay += heldFor;
+  state.holdingSince = null;
+  emit({ type: "heldWaveReleased", heldFor });
+  return false;
+}
+
+/** The first allowed, unused combination rule the phase and the banked budget allow. */
+function combinationFor(
+  spec: ThreatDirectorSpec,
+  phase: number,
+  state: DirectorState,
+): [CombinationRuleId, CombinationRule] | undefined {
+  for (const id of spec.combinations ?? []) {
+    const rule: CombinationRule = combinationRules[id];
+    if (state.combinationsUsed.includes(id) || phase < rule.earliestPhase) continue;
+    if (rule.cost <= state.banked + EPSILON) return [id, rule];
+  }
+  return undefined;
+}
 
 /**
  * A roster entry for a wave, by weighted chance, from those the wave budget affords and whose
