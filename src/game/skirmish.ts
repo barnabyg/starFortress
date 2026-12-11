@@ -6,9 +6,11 @@
  * out; `main.ts` drives the screens.
  */
 import {
+  combinationRules,
   enemyTypes,
   isCapitalShip,
   setPieceCost,
+  type CombinationRuleId,
   type EnemyTypeId,
   type RosterEntry,
   type Scenario,
@@ -25,6 +27,7 @@ import {
 import { difficulties, skirmishTuning, type Difficulty } from "./tuning.ts";
 
 const enemyIds = Object.keys(enemyTypes) as EnemyTypeId[];
+const combinations = Object.keys(combinationRules) as CombinationRuleId[];
 
 /** Round `round`'s threat budget, before difficulty scaling. */
 const roundBudget = (round: number): number =>
@@ -35,7 +38,7 @@ const two = (n: number): string => String(n).padStart(2, "0");
 /**
  * Round `round` (from 1) of a skirmish, as the threat director's scenario description. Every
  * enemy type of a paced tier goes on the roster; capital ships come as set pieces once the
- * budget can carry them, and phases send more waves as the budget grows. The battle itself comes from the round's seed (`roundSeed`).
+ * budget can carry them; every combination rule is allowed; and phases send more waves as the budget grows. The battle itself comes from the round's seed (`roundSeed`).
  */
 export function skirmishRound(round: number): Scenario {
   const t = skirmishTuning;
@@ -67,7 +70,7 @@ export function skirmishRound(round: number): Scenario {
     id: `skirmish-${String(round)}`,
     name: `Round ${two(round)}`,
     waves: [],
-    director: { budget, roster, setPieces, pacing },
+    director: { budget, roster, setPieces, pacing, combinations },
   };
 }
 

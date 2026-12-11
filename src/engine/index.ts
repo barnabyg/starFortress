@@ -17,12 +17,19 @@ export type { SensorMode, SensorState } from "./systems/sensors.ts";
 export { sensorTuning } from "./tuning/sensors.ts";
 export {
   setPieceCost,
+  type HoldBackTolerance,
   type PacingPhase,
   type RosterEntry,
   type SetPiece,
   type ThreatDirectorSpec,
 } from "./systems/director.ts";
 export { directorTuning } from "./tuning/director.ts";
+export {
+  combinationRules,
+  type CombinationPart,
+  type CombinationRule,
+  type CombinationRuleId,
+} from "./data/combinations.ts";
 export {
   damageTypeOf,
   enemyTypes,

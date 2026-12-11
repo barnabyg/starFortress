@@ -60,6 +60,7 @@ describe("skirmish rounds", () => {
     );
     expect(late?.setPieces.map((piece) => piece.enemy)).toEqual(["battleship"]);
     expect(skirmishRound(1).director?.setPieces).toEqual([]);
+    expect(late?.combinations).toContain("cruiserCrossfire");
   });
 });
 

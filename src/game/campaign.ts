@@ -168,6 +168,8 @@ export function engagementScenario(
     enemyFire: { ...campaignTuning.enemyFire[difficulty] },
     ftlSpoolTime: campaignTuning.ftlSpoolTime[difficulty],
   };
+  const holdBack = campaignTuning.holdBack[difficulty];
+  if (holdBack) carried.holdBack = { ...holdBack };
   // A scenario that sets its own hull also sets its maximum (see the hull system).
   if (scenario.startingHull === undefined) carried.hullMax = condition.hullMax;
   return {
