@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { enemyTypes, type WaveSpec } from "../engine/index.ts";
-import { passivePlayer, referencePlayer, runScripted } from "./balance.ts";
+import { passivePlayer, competentPlayer, runScripted } from "./balance.ts";
 import { campaign, threatSpend } from "./campaign.ts";
 
 const engagement = (n: number) => {
@@ -80,14 +80,14 @@ describe("balance", () => {
     expect(outcome?.result).toBe("lost");
   });
 
-  it.each([1, 2, 3])("the reference strategy wins engagement 1 (seed %i)", (seed) => {
-    const { outcome } = runScripted(engagement(1).scenario, seed, referencePlayer(), 600);
+  it.each([1, 2, 3])("the competent player wins engagement 1 (seed %i)", (seed) => {
+    const { outcome } = runScripted(engagement(1).scenario, seed, competentPlayer(), 600);
     expect(outcome?.result).toBe("won");
   });
 
-  it("the reference strategy takes less damage in engagement 1 than doing nothing", () => {
+  it("the competent player takes less damage in engagement 1 than doing nothing", () => {
     const passive = runScripted(engagement(1).scenario, 3, passivePlayer, 600);
-    const reference = runScripted(engagement(1).scenario, 3, referencePlayer(), 600);
+    const reference = runScripted(engagement(1).scenario, 3, competentPlayer(), 600);
     expect(reference.snapshot.stats.damageTaken).toBeLessThan(passive.snapshot.stats.damageTaken);
   });
 });

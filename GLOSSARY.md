@@ -4,6 +4,7 @@
 - **Wave** — a group of threats the threat director releases together; waves within an engagement may overlap.
 - **Threat budget** — the points the threat director may spend on enemies in an engagement.
 - **Refit** — the step between engagements that partly repairs damage, restocks ammunition and replaces crew; the rest carries over.
+- **Balance band** — the outcome and final-hull range a scripted player (passive, careless or competent) must reach in each campaign engagement and difficulty; the bands are the tuning contract, checked headlessly.
 - **Threat tier** — an enemy type's weight class (swarm, munition, light, medium, heavy, boss), as in the design doc's roster.
 - **Capital ship** — an enemy of heavy tier or above (e.g. the battleship); arrives as a set piece.
 - **Major warship** — an enemy of medium tier or above (cruisers and capital ships); identifying one is urgent and destroying one is a major event.

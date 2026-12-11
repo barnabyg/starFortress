@@ -128,9 +128,9 @@ export function refit(
 }
 
 /**
- * The scenario to run: the engagement's data, the ship's condition, and difficulty. Ship state
- * the scenario sets itself (e.g. a test scenario's `startingHull` or `pdAmmo`) wins over the
- * carried-over condition.
+ * The scenario to run: the engagement's data, the ship's condition, and difficulty (enemy count
+ * and enemy fire). Ship state the scenario sets itself (e.g. a test scenario's `startingHull`
+ * or `pdAmmo`) wins over the carried-over condition.
  */
 export function engagementScenario(
   scenario: Scenario,
@@ -149,6 +149,7 @@ export function engagementScenario(
     railSlugs: { ...condition.railSlugs },
     startingCompartments: compartments,
     startingDcTeams: { ...condition.dcTeams },
+    enemyFire: { ...campaignTuning.enemyFire[difficulty] },
   };
   // A scenario that sets its own hull also sets its maximum (see the hull system).
   if (scenario.startingHull === undefined) carried.hullMax = condition.hullMax;

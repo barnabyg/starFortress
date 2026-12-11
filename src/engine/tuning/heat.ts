@@ -13,9 +13,9 @@ export const heatTuning = {
   extendedMultiplier: 3,
 
   /** Chance an enemy hit strikes the radiators while they are extended / retracted. */
-  radiatorHitChance: { extended: 0.35, retracted: 0 },
-  /** Radiator integrity (0 to 1) lost per point of hit damage. Hornet shot 1, missile 8. */
-  radiatorDamagePerDamage: 0.04,
+  radiatorHitChance: { extended: 0.15, retracted: 0 },
+  /** Radiator integrity (0 to 1) lost per point of hit damage. Hornet shot 2, missile 4. */
+  radiatorDamagePerDamage: 0.02,
 
   /** While the sink is full, bus power delivered is scaled by this. */
   throttleFactor: 0.5,

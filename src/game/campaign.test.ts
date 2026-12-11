@@ -7,6 +7,7 @@ import {
   freshCondition,
   parseCampaignSave,
   refit,
+  type Difficulty,
   type ShipCondition,
 } from "./campaign.ts";
 
@@ -116,6 +117,28 @@ describe("difficulty", () => {
     expect(count(engagementScenario(drones, fresh, "normal"))).toBe(8);
     expect(count(engagementScenario(drones, fresh, "easy"))).toBeLessThan(8);
     expect(count(engagementScenario(drones, fresh, "hard"))).toBeGreaterThan(8);
+  });
+
+  it("makes enemy fire less accurate and weaker on easy, and deadlier on hard", () => {
+    const parked: Scenario = {
+      ...drones,
+      waves: [{ id: "w", enemy: "hornet", count: 8, bearing: 0, range: 1_600, startTime: 0 }],
+    };
+    // The same eight drones at every difficulty, so only their fire differs.
+    const damageTaken = (difficulty: Difficulty) => {
+      const scenario = { ...engagementScenario(parked, freshCondition(), difficulty) };
+      scenario.waves = parked.waves;
+      scenario.startingHull = 10_000;
+      const engagement = createEngagement(scenario, 5);
+      engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
+      engagement.advance(60);
+      return engagement.snapshot().stats.damageTaken;
+    };
+    const easy = damageTaken("easy");
+    const normal = damageTaken("normal");
+    const hard = damageTaken("hard");
+    expect(easy).toBeLessThan(normal * 0.8);
+    expect(hard).toBeGreaterThan(normal * 1.1);
   });
 
   it("never removes a lone capital ship", () => {

@@ -38,6 +38,8 @@ The game runs in real time. An optional **tactical pause** exists on the easiest
 - **Campaign:** a sequence of engagements with escalating *threat budgets* (§7). Between engagements: a short repair/refit screen (repair what you can, restock ammunition, replace crew partially). Meta-progression (ship upgrades) is out of scope for the first playable version.
 - **Score:** each engagement's end screen shows a score built from hull kept, the result, kills, missiles stopped, speed and ammunition used (a cost), multiplied by difficulty, with a bronze / silver / gold rating of the fight before the multiplier. The campaign keeps a running total of its won engagements and shows it on its final screen.
 - **Loss conditions:** hull integrity reaches zero; reactor containment breach; magazine detonation; crew effectiveness falls to zero (life support failure).
+- **Difficulty** scales the enemy, never the rules: enemy count per wave (capital ships excepted), enemy hit chance and enemy damage, plus how much the refit restores. Easy also allows the tactical pause.
+- **Balance bands are the tuning contract.** Three scripted players are run headlessly over every campaign engagement and difficulty, on a fixed set of seeds, both with a fresh ship and through the whole campaign in sequence with refit. A *passive* player (does nothing) loses engagements 2–5 and finishes engagement 1 below 70 % hull; a *careless* player (sets power once, never steers or sends DC teams) loses from engagement 3 on; a *competent* player wins everything on Easy above 60 % hull, wins everything on Normal at 30–80 % hull (and the whole campaign in sequence), and loses at least once on Hard. Retune through tuning data until the bands pass; change a band only on purpose. The exact bands live with the band tests (`src/scenarios/balanceBands.ts`).
 
 ## 5. Ship systems
 
@@ -164,6 +166,7 @@ One adversary faction (name TBD) with a consistent design language: dark, angula
 
 - Each engagement has a **threat budget**. Each enemy type has a cost. The director spends the budget across **waves** whose timing overlaps.
 - **Combination rules** make overlaps produce dilemmas rather than just more HP: e.g. *jammer + missile salvo* (PD accuracy falls exactly when it matters), *carrier + destroyers* (escort screen), *boarding tender during a fire* (DC teams stretched), *cruiser on one arc + bombers on the opposite arc*.
+- **Tuning to bands:** threat budgets and wave sizes are tuned against the balance bands (§4), not by feel alone. Missile waves are sized around what boosted PD can stop, so a captain who powers PD up takes a few leaks and one who doesn't is overwhelmed.
 - **Pacing curve:** build → spike → breathing space → bigger spike. The director watches player state (hull, fires, heat) and holds back the next wave if the player is drowning on early levels; on hard levels it does not.
 - **Early engagements** teach one system each (drones → PD; cruiser → shield arcs; fire → damage control; carrier → lance + rotation). By engagement 6–8, two concurrent threats are normal; by the late campaign, three or more.
 

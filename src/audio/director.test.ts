@@ -161,7 +161,7 @@ describe("weapon and impact sounds", () => {
       {
         id: "pd",
         name: "PD",
-        waves: [{ id: "w", enemy: "hornet", count: 8, bearing: 0, range: 4_500, startTime: 0 }],
+        waves: [{ id: "w", enemy: "hornet", count: 8, bearing: 0, range: 2_400, startTime: 0 }],
       },
       1,
     );

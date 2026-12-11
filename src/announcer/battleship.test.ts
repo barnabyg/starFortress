@@ -74,7 +74,7 @@ describe("announcer: battleships", () => {
         id: "battleship",
         name: "Battleship",
         waves: [
-          { id: "b", enemy: "battleship", count: 1, bearing: 90, range: 30_000, startTime: 0 },
+          { id: "b", enemy: "battleship", count: 1, bearing: 90, range: 27_000, startTime: 0 },
         ],
       },
       1,

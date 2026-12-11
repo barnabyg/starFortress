@@ -1,7 +1,7 @@
 /** Compartments, fire, crew, DC teams and life support tuning. Starting values; expect to tune. */
 export const damageControlTuning = {
   // --- hits ---
-  /** Compartment damage (0 to 1) per point of hull damage a hit does. Missile 8 -> 0.24. */
+  /** Compartment damage (0 to 1) per point of hull damage a hit does. Missile 4 -> 0.12. */
   damagePerHit: 0.03,
   /** Crew killed per point of hull damage a hit does (rounded down, at least 0). */
   crewKilledPerDamage: 0.5,
