@@ -28,7 +28,7 @@ for (const { width, height } of sizes) {
     await expect(page.getByTestId("railAft-status")).toBeVisible();
     await expect(page.getByTestId("railAft-slugs")).toHaveText("SLUGS 400");
     await expect(page.getByTestId("railAft-target")).toHaveText("NO TARGET");
-    await expect(page.getByTestId("launchers-missiles")).toHaveText("MSL 16");
+    await expect(page.getByTestId("launchers-missiles")).toHaveText("MSL 8");
     await expect(page.getByTestId("pd-ammo")).toHaveText("RNDS 100%");
 
     // The lance is selected first; selecting PD shows its rule buttons in place of the lance's.

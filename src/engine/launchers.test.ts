@@ -88,6 +88,17 @@ describe("missile launchers", () => {
     expect(engagement.snapshot().launchers.status).toBe("unpowered");
   });
 
+  it("draw bus power only while they have a target to engage", () => {
+    const engagement = started(scenario([wave("frigate")]));
+    const idle = engagement.snapshot().power;
+    expect(idle.bus.launchers.delivered).toBe(0);
+    engagement.submit({ type: "assignWeapon", weapon: "launchers", targetId: "frigate-1" });
+    engagement.advance(1);
+    const busy = engagement.snapshot().power;
+    expect(busy.bus.launchers.delivered).toBe(busy.bus.launchers.allocation);
+    expect(busy.demand).toBe(idle.demand + busy.bus.launchers.allocation);
+  });
+
   it("do not launch at targets beyond their range", () => {
     const engagement = started(scenario([wave("frigate", 55_000)]));
     engagement.submit({ type: "assignWeapon", weapon: "launchers", targetId: "frigate-1" });

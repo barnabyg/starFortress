@@ -10,6 +10,7 @@ import type { Vec2 } from "../model.ts";
 import type { System } from "../system.ts";
 import { launcherTuning } from "../tuning/launchers.ts";
 import { addHeat } from "./heat.ts";
+import { requestPower } from "./power.ts";
 import { systemPerformance } from "./systemPerformance.ts";
 
 /**
@@ -89,7 +90,7 @@ function hitChanceFor(kind: EnemyTypeId): number {
  * Ship missile launchers: a long-range anti-ship weapon on a finite magazine. The player
  * assigns them like a rail battery; each reload they launch a salvo (one missile per tube)
  * that flies to the target and, on arrival, may be shot down, miss or strike. Reload speed
- * scales with launcher bus power.
+ * scales with launcher bus power, which they draw only while they have a target to engage.
  */
 export const launchers: System = {
   id: "launchers",
@@ -108,6 +109,7 @@ export const launchers: System = {
       inFlight: [],
       launched: 0,
     };
+    requestPower(world, "launchers", 0);
   },
 
   command(command, { world }) {
@@ -158,21 +160,34 @@ export const launchers: System = {
     });
 
     state.hitChance = 0;
+    // Idle launchers draw nothing from the bus; they ask for their allocation once they have
+    // something to shoot at.
+    const idle = (status: LauncherStatus): void => {
+      state.status = status;
+      requestPower(world, "launchers", 0);
+    };
     const target = targetableContact(world, state.targetId);
     if (!target) {
       state.targetId = null;
-      state.status = "unassigned";
+      idle("unassigned");
       return;
     }
     if (state.missiles <= 0) {
-      state.status = "empty";
+      idle("empty");
       return;
     }
     if (range(world.ship.position, target.position) > launcherTuning.maxRange) {
-      state.status = "outOfRange";
+      idle("outOfRange");
       return;
     }
     state.hitChance = hitChanceFor(target.kind);
+    const line = world.power.bus.launchers;
+    if (line.request === 0) {
+      // Power arrives from the next tick.
+      requestPower(world, "launchers", null);
+      state.status = "loading";
+      return;
+    }
     const power =
       Math.min(1, Math.max(0, world.power.bus.launchers.delivered / launcherTuning.fullPower)) *
       systemPerformance(world, "launchers");
