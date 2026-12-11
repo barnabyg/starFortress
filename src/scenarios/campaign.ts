@@ -132,7 +132,7 @@ export const campaign: readonly CampaignEngagement[] = [
       name: "Engagement 05",
       waves: [],
       director: {
-        budget: 103,
+        budget: 126,
         roster: [
           { enemy: "hornet", perWave: 12, weight: 3 },
           { enemy: "missile", perWave: 10 },
@@ -142,8 +142,9 @@ export const campaign: readonly CampaignEngagement[] = [
           { id: "e5-battleship", enemy: "battleship", count: 1, time: 30, bearing: 0 },
           { id: "e5-cruiser", enemy: "cruiser", count: 1, time: 140, bearing: 210 },
         ],
-        // Build, spike, breathing space, bigger spike.
-        pacing: [phase(20, 0.35), breather(40), phase(30, 0.3), breather(40), phase(20, 0.35)],
+        // Build, spike, breathing space, bigger spike: a cruiser and a salvo on opposite arcs.
+        pacing: [phase(20, 0.3), breather(40), phase(30, 0.25), breather(40), phase(20, 0.45)],
+        combinations: ["cruiserCrossfire"],
       },
     },
   },

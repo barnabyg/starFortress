@@ -199,6 +199,34 @@ describe("difficulty", () => {
     expect(hard?.roster[0]?.perWave).toBe(10);
   });
 
+  it("holds the next wave on normal while the ship is drowning, but never on hard", () => {
+    const directed: Scenario = {
+      id: "drowning",
+      name: "Drowning",
+      waves: [],
+      director: {
+        budget: 10,
+        roster: [{ enemy: "hornet" }],
+        setPieces: [],
+        pacing: [{ duration: 10, share: 1, waves: 1 }],
+      },
+    };
+    // A fifth of the hull left, and fires in three compartments.
+    const drowning = { ...freshCondition(), hull: freshCondition().hullMax * 0.2 };
+    const firstWave = (difficulty: Difficulty) => {
+      const scenario = {
+        ...engagementScenario(directed, drowning, difficulty),
+        startingFires: { crewDeckA: 0.3, crewDeckB: 0.3, hangar: 0.3 },
+      };
+      const engagement = createEngagement(scenario, 1);
+      engagement.advance(10);
+      return engagement.drainEvents().find((e) => e.type === "waveHeld" || e.type === "waveArrived")
+        ?.type;
+    };
+    expect(firstWave("normal")).toBe("waveHeld");
+    expect(firstWave("hard")).toBe("waveArrived");
+  });
+
   it("never removes a lone capital ship", () => {
     const lone: Scenario = {
       ...drones,

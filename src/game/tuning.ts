@@ -1,4 +1,4 @@
-import type { EnemyFireFactors } from "../engine/index.ts";
+import type { EnemyFireFactors, HoldBackTolerance } from "../engine/index.ts";
 
 /** Difficulty levels, easiest first. Tactical pause is only available on the easiest. */
 export const difficulties = ["easy", "normal", "hard"] as const;
@@ -18,6 +18,15 @@ export const campaignTuning = {
     normal: { hitChance: 1, damage: 1 },
     hard: { hitChance: 1, damage: 1.25 },
   } satisfies Record<Difficulty, EnemyFireFactors>,
+  /**
+   * When the threat director holds back its next wave because the player is overwhelmed (hull
+   * fraction, burning compartments, heat throttle; see `HoldBackTolerance`). Hard never holds.
+   */
+  holdBack: {
+    easy: { hullBelow: 0.5, fires: 2, heatThrottle: true, maxHold: 25 },
+    normal: { hullBelow: 0.3, fires: 3, heatThrottle: true, maxHold: 15 },
+    hard: null,
+  } satisfies Record<Difficulty, HoldBackTolerance | null>,
   /** Seconds the FTL spool takes to withdraw from an engagement (design doc §5.5: 60–120 s). */
   ftlSpoolTime: { easy: 60, normal: 90, hard: 120 } satisfies Record<Difficulty, number>,
   /**

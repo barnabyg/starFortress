@@ -79,6 +79,17 @@ describe("campaign data", () => {
     },
   );
 
+  it.each(BALANCE_SEEDS)(
+    "sends the cruiser crossfire combination in engagement 5 (seed %i)",
+    (seed) => {
+      const scenario = engagementScenario(engagement(5).scenario, freshCondition(), "normal");
+      const run = createEngagement(scenario, seed, { systems: [threatDirector, threats] });
+      run.advance(600);
+      const sent = run.drainEvents().filter((e) => e.type === "combinationSent");
+      expect(sent.map((e) => e.rule)).toEqual(["cruiserCrossfire"]);
+    },
+  );
+
   it("starts engagement 4 with a fire below decks", () => {
     expect(Object.keys(engagement(4).scenario.startingFires ?? {})).not.toHaveLength(0);
   });
