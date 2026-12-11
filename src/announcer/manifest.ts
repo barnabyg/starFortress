@@ -63,6 +63,10 @@ export const voiceManifest = {
   "subject.contact": fragment("subject", "unknown contact", TAC),
   "subject.contact-many": fragment("subject", "unknown contacts", TAC),
 
+  // Sensor mode switches.
+  "sensors.active": fragment("subject", "sensors going active", TAC),
+  "sensors.passive": fragment("subject", "sensors back to passive", TAC),
+
   // Signature size of contacts not yet identified.
   "size.small": fragment("size", "small signature", TAC),
   "size.medium": fragment("size", "medium signature", TAC),

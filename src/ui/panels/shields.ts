@@ -1,17 +1,11 @@
 import { arcBusLine, arcs, type Arc } from "../../engine/index.ts";
-import { h, s, setText } from "../dom.ts";
+import { h, isTextField, s, setText } from "../dom.ts";
 import type { PanelDefinition } from "../panel.ts";
 import { arcNames, arcPercent, arcStatus } from "../shieldStatus.ts";
 import "./shields.css";
 
 /** Keyboard digit for each arc: 1–4 clockwise from the bow (`arcs` order). */
 const digitArc = new Map<string, Arc>(arcs.map((arc, i) => [`Digit${String(i + 1)}`, arc]));
-
-/** Typing targets where digits must reach the field rather than the shortcuts. */
-const isTextField = (target: EventTarget | null): boolean =>
-  target instanceof HTMLTextAreaElement ||
-  (target instanceof HTMLElement && target.isContentEditable) ||
-  (target instanceof HTMLInputElement && !["range", "button", "checkbox"].includes(target.type));
 
 /**
  * Right panel: shield arc quadrant control. Select an arc (click or 1–4), boost it (Shift+1–4
