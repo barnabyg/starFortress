@@ -1,4 +1,4 @@
-import type { EnemyFireFactors } from "../engine/index.ts";
+import type { EnemyFireFactors, ThreatTier } from "../engine/index.ts";
 
 /** Difficulty levels, easiest first. Tactical pause is only available on the easiest. */
 export const difficulties = ["easy", "normal", "hard"] as const;
@@ -68,4 +68,36 @@ export const scoreTuning = {
     { rating: "silver", min: 1400 },
     { rating: "bronze", min: 1000 },
   ] as const,
+};
+
+/**
+ * Skirmish rounds: the threat director's inputs for round `n` (from 1). Starting values;
+ * expect to tune.
+ */
+export const skirmishTuning = {
+  /** Threat budget of round 1, and what each later round adds. */
+  budget: { first: 30, perRound: 20 },
+  /** Most of one type in a paced wave, by threat tier. Types of other tiers aren't paced. */
+  perWave: { swarm: 12, munition: 10, light: 2, medium: 1 } satisfies Partial<
+    Record<ThreatTier, number>
+  >,
+  /**
+   * Capital ships come as set pieces, one of each type whose cost is at most this share of the
+   * round's budget, arriving `capitalTime` seconds in.
+   */
+  capitalShare: 0.5,
+  capitalTime: 45,
+  /**
+   * Threat points a paced wave aims to spend: a phase sends at least its profile's waves, and
+   * more as the budget grows, so later rounds bring more overlapping waves, not just bigger ones
+   * (per-wave limits keep any one wave in check).
+   */
+  waveBudget: 15,
+  /** Every round's pacing profile: build, spike, breathing space, bigger spike. */
+  pacing: [
+    { duration: 30, share: 0.25, waves: 1 },
+    { duration: 30, share: 0.3, waves: 1 },
+    { duration: 30, share: 0, waves: 0 },
+    { duration: 40, share: 0.45, waves: 2 },
+  ],
 };
