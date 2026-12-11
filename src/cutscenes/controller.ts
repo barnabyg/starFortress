@@ -27,6 +27,13 @@ function loadRenderer(): Promise<RendererFactory | undefined> {
   return rendererModule;
 }
 
+/** Tears the cut-scenes down when called. */
+export interface CutsceneMount {
+  (): void;
+  /** A full-screen scene is on screen (until it ends or is skipped). */
+  playingFullScreen(): boolean;
+}
+
 export interface CutsceneOptions {
   /** Keep a full-screen scene up until skipped (end-to-end tests). */
   holdFullScreen?: boolean;
@@ -39,14 +46,15 @@ export interface CutsceneOptions {
  * slowed, any key skips) and camera-feed scenes in a picture-in-picture inset on the tactical
  * plot, which appears only while a scene plays, with a LIVE light and a border flash. Without
  * WebGL the scenes still play, slow-motion and skip included, showing only caption and
- * subtitle. Returns a function that tears everything down.
+ * subtitle. Returns a function that tears everything down, which also says whether a
+ * full-screen scene is still playing (so the end screen can wait for the last one).
  */
 export function mountCutscenes(
   root: HTMLElement,
   session: Session,
   setting: CinematicsSetting = cinematicsSetting,
   options: CutsceneOptions = {},
-): () => void {
+): CutsceneMount {
   const director = createDirector({ cinematics: () => setting.get() });
   let factory: RendererFactory | undefined;
   let rendererState: "loading" | "ready" | "webgl" | "none" = "loading";
@@ -195,7 +203,7 @@ export function mountCutscenes(
     }
   });
 
-  return () => {
+  const teardown = (): void => {
     unsubscribe();
     window.removeEventListener("keydown", onKey, { capture: true });
     endFullScreen();
@@ -204,4 +212,5 @@ export function mountCutscenes(
     stage.renderer?.dispose();
     feed.renderer?.dispose();
   };
+  return Object.assign(teardown, { playingFullScreen: () => stage.playing !== undefined });
 }

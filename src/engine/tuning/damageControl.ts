@@ -36,6 +36,17 @@ export const damageControlTuning = {
   /** Fire casualties are reported in batches at most this often, seconds. */
   casualtyReportInterval: 5,
 
+  // --- magazine ---
+  /**
+   * Seconds a fire in the magazine may burn before the missiles cook off and the ship is lost.
+   * Putting the fire out stops the countdown; a new fire starts it afresh.
+   */
+  cookOffSeconds: 40,
+  /** Seconds left at which Damage Control calls the countdown, highest first. */
+  cookOffCallouts: [10, 5],
+  /** Share of the stored missiles flooding or venting the magazine destroys (rounded up). */
+  magazineSpoilage: 0.5,
+
   // --- DC teams ---
   teamSize: 4,
   /** Seconds to get going, plus seconds per compartment walked through. */

@@ -99,6 +99,19 @@ export const voiceManifest = {
   "dc.hull": fragment("subject", "hull integrity at", DC),
   "dc.fire": fragment("subject", "fire in", DC),
   "dc.cannot-vent": fragment("subject", "cannot vent", DC),
+  "dc.cook-off": fragment("subject", "magazine cook-off in", DC),
+  "dc.magazine-fire-out": fragment("subject", "magazine fire is out", DC),
+
+  // Seconds left on a countdown (the magazine cook-off): every value its tuning can call.
+  "seconds.60": fragment("state", "sixty seconds", DC),
+  "seconds.45": fragment("state", "forty-five seconds", DC),
+  "seconds.40": fragment("state", "forty seconds", DC),
+  "seconds.30": fragment("state", "thirty seconds", DC),
+  "seconds.20": fragment("state", "twenty seconds", DC),
+  "seconds.15": fragment("state", "fifteen seconds", DC),
+  "seconds.10": fragment("state", "ten seconds", DC),
+  "seconds.5": fragment("state", "five seconds", DC),
+  "seconds.unknown": fragment("state", "moments", DC),
 
   // Ship systems, by bus line (and the reactor): what stops a compartment being vented.
   "system.shieldBow": fragment("system", "the bow shields", DC),

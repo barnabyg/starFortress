@@ -43,11 +43,12 @@ describe("end screen summary", () => {
   });
 
   it("a defeat names its cause", () => {
-    const lost = (cause: "hullDestroyed" | "containmentBreach") =>
+    const lost = (cause: "hullDestroyed" | "containmentBreach" | "magazineDetonation") =>
       summariseOutcome({ result: "lost", cause, time: 9, stats, hullKept: 0 }, "normal");
     expect(lost("hullDestroyed").title).toBe("Defeat");
     expect(lost("hullDestroyed").reason).toBe("Hull integrity lost");
     expect(lost("containmentBreach").reason).toBe("Reactor containment breached");
+    expect(lost("magazineDetonation").reason).toBe("Missile magazine detonated");
   });
 
   it("a withdrawal says the ship jumped out", () => {

@@ -136,6 +136,33 @@ describe("announcer", () => {
     expect(lines[0]).toMatchObject({ speaker: "damageControl", priority: "urgent" });
   });
 
+  it("has Damage Control call a magazine fire's cook-off countdown and its end", () => {
+    const at = (event: DomainEvent) => createAnnouncer().announce([event], snapshot());
+    const [started] = at({
+      type: "cookOffStarted",
+      time: 10,
+      compartment: "magazine",
+      seconds: 40,
+    });
+    expect(started).toMatchObject({
+      speaker: "damageControl",
+      fragments: ["dc.cook-off", "seconds.40", "address.captain"],
+      text: "Magazine cook-off in forty seconds, Captain.",
+      priority: "critical",
+    });
+    const [final] = at({ type: "cookOffCountdown", time: 40, compartment: "magazine", seconds: 5 });
+    expect(final).toMatchObject({
+      text: "Magazine cook-off in five seconds, Captain.",
+      priority: "critical",
+    });
+    const [stopped] = at({ type: "cookOffStopped", time: 20, compartment: "magazine" });
+    expect(stopped).toMatchObject({
+      speaker: "damageControl",
+      text: "Magazine fire is out, Captain.",
+      priority: "urgent",
+    });
+  });
+
   it("names engine compartments by their spoken names", () => {
     const fire = (compartment: string): DomainEvent =>
       ({ type: "fireStarted", time: 10, compartment, cause: "hit" }) as DomainEvent;

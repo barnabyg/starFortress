@@ -3,6 +3,7 @@ import {
   busSystemIds,
   compartmentIds,
   compartments as compartmentSpecs,
+  damageControlTuning as t,
   enemyTypes,
   type Arc,
   type DomainEvent,
@@ -110,6 +111,17 @@ function everythingTheAnnouncerCanSay(): Pick<LineDraft, "speaker" | "fragments"
     { type: "ftlJumped", time: 100 },
   ];
   for (const event of ftl) lines.push(...createAnnouncer().announce([event], snapshot()));
+  const cookOff: DomainEvent[] = [
+    { type: "cookOffStarted", time: 10, compartment: "magazine", seconds: t.cookOffSeconds },
+    ...t.cookOffCallouts.map((seconds): DomainEvent => ({
+      type: "cookOffCountdown",
+      time: 40,
+      compartment: "magazine",
+      seconds,
+    })),
+    { type: "cookOffStopped", time: 20, compartment: "magazine" },
+  ];
+  for (const event of cookOff) lines.push(...createAnnouncer().announce([event], snapshot()));
   return lines;
 }
 
@@ -136,6 +148,15 @@ describe("voice manifest", () => {
       expect(entry.speakers.length, id).toBeGreaterThan(0);
       expect([...entry.urgencies].sort(), id).toEqual(["calm", "urgent"]);
       expect(entry.takes, id).toBeGreaterThan(0);
+    }
+  });
+
+  it("voices every cook-off callout the tuning asks for with its own number", () => {
+    const numbers = said.flatMap((line) =>
+      line.fragments.filter((id) => id.startsWith("seconds.")),
+    );
+    for (const seconds of [t.cookOffSeconds, ...t.cookOffCallouts]) {
+      expect(numbers).toContain(`seconds.${String(seconds)}`);
     }
   });
 

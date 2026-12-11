@@ -23,6 +23,7 @@ import {
   compartmentFragment,
   hullFragment,
   locationFragment,
+  secondsFragment,
   sizeFragment,
   subjectFragment,
   systemListFragments,
@@ -90,6 +91,13 @@ export const damageControl = {
     };
   },
 };
+
+/** "Magazine cook-off in ten seconds, Captain." Critical: it loses the ship. */
+const cookOffLine = (seconds: number): LineDraft => ({
+  speaker: "damageControl",
+  fragments: ["dc.cook-off", secondsFragment(seconds), "address.captain"],
+  priority: "critical",
+});
 
 /** A one-fragment Helm report to the Captain. */
 const helm = (fragment: FragmentId, priority: Priority): LineDraft => ({
@@ -269,6 +277,16 @@ const rules: Rules = {
       damageControl.fire(group[0]?.compartment ?? ""),
     );
   },
+
+  /** "Magazine cook-off in forty seconds, Captain.", then the final seconds. */
+  cookOffStarted: (events) => events.slice(-1).map((e) => cookOffLine(e.seconds)),
+  cookOffCountdown: (events) => events.slice(-1).map((e) => cookOffLine(e.seconds)),
+  cookOffStopped: (events) =>
+    events.slice(-1).map(() => ({
+      speaker: "damageControl",
+      fragments: ["dc.magazine-fire-out", "address.captain"],
+      priority: "urgent",
+    })),
 
   /** "Spooling the FTL drive, Captain." */
   ftlSpoolStarted: () => [helm("helm.ftl-spooling", "routine")],

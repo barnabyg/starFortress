@@ -6,7 +6,8 @@ import {
 } from "../combat.ts";
 import type { EnemyTypeId } from "../data/enemies.ts";
 import { bearing, polar, range } from "../geometry.ts";
-import type { Vec2 } from "../model.ts";
+import { compartmentIds, compartments } from "../data/compartments.ts";
+import type { Vec2, WorldState } from "../model.ts";
 import type { System } from "../system.ts";
 import { launcherTuning } from "../tuning/launchers.ts";
 import { addHeat } from "./heat.ts";
@@ -15,12 +16,13 @@ import { systemPerformance } from "./systemPerformance.ts";
 
 /**
  * What the launchers are doing, for the weapon row:
- * `unassigned` no target; `unpowered` no launcher bus power; `empty` magazine dry;
+ * `unassigned` no target; `offline` the magazine is flooded or vented; `unpowered` no
+ * launcher bus power; `empty` magazine dry;
  * `outOfRange` target beyond `maxRange`; `loading` reloading the tubes; `firing` a salvo
  * went this tick or goes as soon as the tubes are loaded.
  */
 export type LauncherStatus =
-  "unassigned" | "unpowered" | "empty" | "outOfRange" | "loading" | "firing";
+  "unassigned" | "offline" | "unpowered" | "empty" | "outOfRange" | "loading" | "firing";
 
 /** One of our missiles in flight: drawn on the plot with its own glyph. */
 export interface OwnMissile {
@@ -79,6 +81,27 @@ declare module "../combat.ts" {
 }
 
 const isLaunchers = (id: AssignableWeaponId): id is "launchers" => id === "launchers";
+
+/**
+ * Destroy `share` of the missiles in the magazine (rounded up), e.g. when it is flooded.
+ * Returns how many were lost. A world without launchers has nothing to lose.
+ */
+export function spoilMissiles(world: WorldState, share: number): number {
+  const state = (world as Partial<WorldState>).launchers;
+  if (!state) return 0;
+  const count = Math.min(state.missiles, Math.ceil(state.missiles * share));
+  state.missiles -= count;
+  return count;
+}
+
+/** The launchers cannot load while any magazine compartment is flooded or vented. */
+function magazineClosed(world: WorldState): boolean {
+  return compartmentIds.some((id) => {
+    if (!compartments[id].magazine) return false;
+    const room = world.damageControl.compartments[id];
+    return room.flooded || room.vented;
+  });
+}
 
 /** Chance one of our missiles hits a target of `kind` once it arrives. */
 function hitChanceFor(kind: EnemyTypeId): number {
@@ -170,6 +193,10 @@ export const launchers: System = {
     if (!target) {
       state.targetId = null;
       idle("unassigned");
+      return;
+    }
+    if (magazineClosed(world)) {
+      idle("offline");
       return;
     }
     if (state.missiles <= 0) {

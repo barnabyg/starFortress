@@ -148,10 +148,38 @@ const hullHit: ShotRule = (event, snapshot) => {
   };
 };
 
+/**
+ * The magazine cooks off and the ship is lost: the same interior shot as a heavy hit, on the
+ * side the magazine faces, over every other scene.
+ */
+const magazineDetonation: ShotRule = (event, snapshot) => {
+  if (event.type !== "magazineDetonated") return undefined;
+  const room = compartments[event.compartment];
+  const arc = room.exposure[0] ?? "bow";
+  const percent = Math.round((100 * snapshot.hull.integrity) / Math.max(1, snapshot.hull.max));
+  return {
+    shot: "hullHit",
+    major: true,
+    priority: shotPriority.magazineDetonation,
+    entityIds: [],
+    // Our own missiles are what cook off.
+    subjectKind: "missile",
+    focus: { ...snapshot.ship.position },
+    time: event.time,
+    arc,
+    caption: `INT CAM · ${room.label.toUpperCase()} · ${arc.toUpperCase()} ARC · HULL ${String(percent)}% · ${clockLabel(event.time)}`,
+    subtitle: {
+      speaker: "Damage Control",
+      text: "The magazine's going up — all hands, brace!",
+    },
+  };
+};
+
 /** Every shot template's trigger. Add one line per new template. */
 export const shotRules: readonly ShotRule[] = [
   pdIntercept,
   enemyDestroyed,
   capitalArrival,
   hullHit,
+  magazineDetonation,
 ];
