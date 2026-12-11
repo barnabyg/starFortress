@@ -75,9 +75,11 @@ describe("point defence", () => {
   });
 
   /** Drones arrive at their standoff just as a salvo comes into PD range behind them. */
-  const mixed = scenario(drones(12, 2_500, 15), salvo(6, 30_000, 0));
+  const mixed = scenario(drones(12, 2_500, 15), salvo(4, 30_000, 0));
   const hitsWithRule = (rule: "nearest" | "missilesFirst"): number => {
     const engagement = createEngagement(mixed, 3);
+    // Boosted PD: one cluster on its own kills a missile only above default power.
+    engagement.submit({ type: "setBusAllocation", system: "pd", power: 22 });
     engagement.submit({ type: "setPdRule", rule });
     engagement.advance(22);
     return ofType(engagement.drainEvents(), "hitTaken").filter((h) => h.sourceKind === "missile")
@@ -127,7 +129,7 @@ describe("engagement outcome", () => {
   });
 
   it("is lost when hull integrity reaches zero, and the battle stops there", () => {
-    const engagement = withoutPd(createEngagement({ ...scenario(salvo(6)), startingHull: 20 }, 1));
+    const engagement = withoutPd(createEngagement({ ...scenario(salvo(6)), startingHull: 10 }, 1));
     engagement.advance(60);
     const events = engagement.drainEvents();
     const lost = ofType(events, "engagementLost");

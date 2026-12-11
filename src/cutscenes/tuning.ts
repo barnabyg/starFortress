@@ -20,7 +20,7 @@ export const directorTuning = {
    * scene: a missile through a weak shield or a battleship main-gun round, not drone fire,
    * shield-blunted warheads or cruiser beams.
    */
-  majorHitDamage: 5,
+  majorHitDamage: 4,
 } as const;
 
 /** Event priorities: higher wins a frame and pre-empts a playing feed scene. */

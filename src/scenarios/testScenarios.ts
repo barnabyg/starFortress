@@ -51,7 +51,7 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
         enemy: "frigate",
         count: 1,
         bearing: 30,
-        range: 25_000,
+        range: 20_000,
         startTime: 0.2,
         spread: 0,
       },
@@ -106,7 +106,8 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
         enemy: "battleship",
         count: 1,
         bearing: 90,
-        range: 30_000,
+        // Just inside main-gun range, so the charge starts within seconds.
+        range: 27_000,
         startTime: 0.5,
         spread: 0,
       },
@@ -143,7 +144,7 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
         id: "t-salvo",
         enemy: "missile",
         // Enough that the default (half-strength) starboard shield can't save the hull.
-        count: 5,
+        count: 10,
         bearing: 95,
         range: 9_000,
         startTime: 0.5,
@@ -206,7 +207,7 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
     ],
   },
   /**
-   * One missile launched 600 m out: full-power PD kills it ~220 m from the hull, a close
+   * One missile launched 900 m out: full-power PD kills it ~220 m from the hull, a close
    * intercept that plays full-screen. A far-off late wave keeps the engagement from ending.
    */
   "e2e-close-intercept": {
@@ -218,7 +219,7 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
         enemy: "missile",
         count: 1,
         bearing: 95,
-        range: 600,
+        range: 900,
         startTime: 1,
         spread: 0,
       },

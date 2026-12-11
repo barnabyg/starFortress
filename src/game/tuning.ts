@@ -24,8 +24,8 @@ export const campaignTuning = {
    * to full strength.
    */
   refit: {
-    easy: { repair: 0.75, restock: 0.75, crew: 0.75 },
-    normal: { repair: 0.5, restock: 0.5, crew: 0.5 },
-    hard: { repair: 0.3, restock: 0.35, crew: 0.3 },
+    easy: { repair: 0.85, restock: 0.85, crew: 0.85 },
+    normal: { repair: 0.8, restock: 0.8, crew: 0.8 },
+    hard: { repair: 0.4, restock: 0.4, crew: 0.4 },
   } satisfies Record<Difficulty, { repair: number; restock: number; crew: number }>,
 };
