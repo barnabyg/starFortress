@@ -1,6 +1,6 @@
 import { pdRules, type PdRule, type Snapshot } from "../../engine/index.ts";
 import { h, setText } from "../dom.ts";
-import type { WeaponCardDefinition } from "./card.ts";
+import type { WeaponGroupDefinition } from "./card.ts";
 
 const ruleLabels: Record<PdRule, { short: string; status: string }> = {
   missilesFirst: { short: "Missiles 1st", status: "MISSILES 1ST" },
@@ -27,11 +27,11 @@ function mountsText(snapshot: Snapshot): string {
 }
 
 /** PD cannons: auto status, which clusters are engaged, rounds left and the rule selector. */
-export const pdCard: WeaponCardDefinition = {
+export const pdGroup: WeaponGroupDefinition = {
   id: "pd",
   create(ctx) {
     const state = h("span", { class: "st", "data-testid": "pd-status" });
-    const mounts = h("span", { class: "mono" });
+    const mounts = h("span", { class: "mono tgt" });
     const ammo = h("span", { class: "st mono", "data-testid": "pd-ammo" });
     const ruleButtons = pdRules.map((rule) => {
       const button = h(
@@ -50,16 +50,21 @@ export const pdCard: WeaponCardDefinition = {
       return button;
     });
     const element = h(
-      "div",
-      { class: "wcard", "data-weapon": "pd" },
+      "span",
+      { class: "wrow", "data-weapon": "pd" },
       h("span", { class: "nm" }, "PD cannons"),
       state,
       mounts,
       ammo,
-      h("div", { class: "rules", role: "group", "aria-label": "PD rule" }, ...ruleButtons),
+    );
+    const controls = h(
+      "div",
+      { class: "rules", role: "group", "aria-label": "PD rule", "data-weapon": "pd" },
+      ...ruleButtons,
     );
     return {
-      element,
+      summary: element,
+      controls,
       update(snapshot) {
         const { pd } = snapshot;
         const { text, tone } = status(snapshot);

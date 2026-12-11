@@ -1,65 +1,139 @@
-/* `.panel.weapons`, not `.weapons`: base.css's `.panel { overflow: hidden }` loads later and
-   would win a same-specificity tie, clipping the PD card. */
+/* `.panel.weapons`, not `.weapons`: base.css's `.panel` loads later and would win a
+   same-specificity tie. */
 .panel.weapons {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  /* Lance + rail + PD cards outgrow short windows: scroll rather than clip. */
-  overflow-y: auto;
+  gap: 4px;
+  padding-block: 10px;
 }
 
-.weapons .wcard {
+.weapons .title {
+  margin-bottom: 0;
+}
+
+/* Every weapon group, one compact row each: all visible at once. */
+.weapons .wlist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   flex: none;
 }
 
-/* A weapon card, shared by every weapon (see ui/weapons/card.ts). */
-.weapons .wcard {
+/* The row is a tab button; its summary (`.wrow`, see ui/weapons/card.ts) fills it. */
+.weapons .wtab {
+  display: block;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.weapons .wtab:focus-visible {
+  outline: 1px solid var(--amber);
+  outline-offset: 1px;
+}
+
+.weapons .wrow {
   display: grid;
-  grid-template-columns: 1fr 160px;
-  gap: 3px 10px;
-  padding: 6px 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  padding: 2px 8px;
   background: #0a0e12;
   border: 1px solid #1f262d;
   border-left: 3px solid var(--cyan);
   border-radius: 3px;
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
 }
 
-.weapons .wcard .nm {
-  font-size: 14px;
+.weapons .wtab[aria-selected="true"] .wrow {
+  background: #101820;
+  border-color: var(--cyan-dim);
+  box-shadow: inset 0 0 10px rgba(79, 227, 255, 0.12);
+}
+
+.weapons .wrow > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.weapons .wrow .nm {
+  font-size: 12px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
-.weapons .wcard .st {
+.weapons .wrow .st {
   text-align: right;
-  font-size: 11px;
   letter-spacing: 0.12em;
 }
 
-.weapons .wcard.warn {
+.weapons .wrow .tgt {
+  color: var(--text);
+}
+
+.weapons .wrow.warn {
   border-left-color: var(--amber);
 }
 
-.weapons .wcard.off {
+.weapons .wrow.off {
   border-left-color: var(--red);
   opacity: 0.75;
 }
 
-.weapons .wcard .rules {
-  grid-column: 1 / -1;
+.weapons .wrow.lance {
+  border-left-color: #b48cff;
+}
+
+.weapons .wrow.lance .nm {
+  color: #c9a8ff;
+}
+
+/* The selected group's controls. */
+.weapons .wdetail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+}
+
+.weapons .wdetail[hidden] {
+  display: none;
+}
+
+.weapons .rail-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.weapons .rules {
   display: flex;
   /* Lets the lance rate slider take its own row when the column is narrow. */
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
+  align-items: center;
+  gap: 4px 6px;
 }
 
-.weapons .wcard .rule {
+.weapons .rules-label {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+
+.weapons .rule {
   flex: 1;
-  padding: 4px 6px;
+  padding: 2px 6px;
   font: inherit;
   font-size: 11px;
+  line-height: 14px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--dim);
@@ -69,28 +143,20 @@
   cursor: pointer;
 }
 
-.weapons .wcard .rule[aria-pressed="true"] {
+.weapons .rule[aria-pressed="true"] {
   color: var(--green);
   border-color: var(--green-dim);
   box-shadow: 0 0 10px rgba(89, 255, 138, 0.25);
 }
 
-.weapons .wcard .rule:disabled {
+.weapons .rule:disabled {
   opacity: 0.4;
   cursor: default;
 }
 
-.weapons .wcard.lance {
-  border-left-color: #b48cff;
-}
-
-.weapons .wcard.lance .nm {
-  color: #c9a8ff;
-}
-
-.weapons .wcard .rate {
+.weapons .rate {
   display: flex;
-  flex: 2 1 200px;
+  flex: 2 1 180px;
   min-width: 0;
   align-items: center;
   gap: 6px;
@@ -100,14 +166,14 @@
   text-transform: uppercase;
 }
 
-.weapons .wcard .rate input {
+.weapons .rate input {
   flex: 1;
   min-width: 0;
   accent-color: #b48cff;
 }
 
 /* Rail controls: the shared auto rule (a button group) beside Assign all. */
-.weapons .wcard .rule-group {
+.weapons .rule-group {
   display: flex;
   flex: 2;
   gap: 6px;

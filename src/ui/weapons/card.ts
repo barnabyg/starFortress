@@ -1,10 +1,25 @@
-import type { Panel, PanelContext } from "../panel.ts";
+import type { DomainEvent, Snapshot } from "../../engine/index.ts";
+import type { PanelContext } from "../panel.ts";
 
 /**
- * One weapon's card in the weapons panel (`.wcard`: name and status on the first row, detail
- * and counter on the second, controls below). Same shape as a panel, minus the grid area.
+ * A mounted weapon group: its summary row in the weapons panel and the controls shown when
+ * that row is selected.
  */
-export interface WeaponCardDefinition {
+export interface WeaponGroup {
+  /**
+   * Summary row (`.wrow`): name and status on the first line, target and ammunition on the
+   * second. Phrasing content only, as it sits inside the row's tab button. Its `.nm` span names
+   * the group.
+   */
+  readonly summary: HTMLElement;
+  /** The group's controls (`.rules`), shown in the detail area while the group is selected. */
+  readonly controls: HTMLElement;
+  /** Called every frame, selected or not. */
+  update(snapshot: Snapshot, events: readonly DomainEvent[]): void;
+}
+
+/** One weapon group in the weapons panel: the spinal lance, one rail battery, or the PD. */
+export interface WeaponGroupDefinition {
   readonly id: string;
-  create(ctx: PanelContext): Panel;
+  create(ctx: PanelContext): WeaponGroup;
 }
