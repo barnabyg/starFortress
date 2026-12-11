@@ -31,6 +31,7 @@ const SUBJECT_SIZE: Partial<Record<string, number>> = {
   frigate: 120,
   destroyer: 140,
   cruiser: 300,
+  jammer: 150,
   battleship: 600,
 };
 

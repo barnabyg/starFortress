@@ -8,6 +8,7 @@ import { enemyAttacks } from "./enemyAttacks.ts";
 import { enemyFire } from "./enemyFire.ts";
 import { enemyMovement } from "./enemyMovement.ts";
 import { heat, radiatorHits } from "./heat.ts";
+import { jamming } from "./jamming.ts";
 import { ftl } from "./ftl.ts";
 import { evasion, helm } from "./helm.ts";
 import { hull } from "./hull.ts";
@@ -38,6 +39,7 @@ export const systems: readonly System[] = [
   threats,
   enemyMovement,
   sensors,
+  jamming,
   pd,
   rail,
   lance,

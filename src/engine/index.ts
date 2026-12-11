@@ -14,6 +14,7 @@ export type {
   WorldView,
 } from "./model.ts";
 export type { SensorMode, SensorState } from "./systems/sensors.ts";
+export type { JammingState, Phantom } from "./systems/jamming.ts";
 export { sensorTuning } from "./tuning/sensors.ts";
 export {
   setPieceCost,
@@ -39,6 +40,7 @@ export {
   type DamageType,
   type EnemyType,
   type EnemyTypeId,
+  type Jamming,
   type MainGun,
   type SizeClass,
   type ThreatTier,

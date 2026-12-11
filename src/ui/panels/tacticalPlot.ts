@@ -34,7 +34,7 @@ const TRACK_SECONDS = 20;
 
 const toPlot = (p: DeepReadonly<Vec2>): { x: number; y: number } => ({ x: p.x * K, y: -p.y * K });
 
-const glyphPaths: Record<Exclude<PlotGlyph, "unknown">, string> = {
+const glyphPaths: Record<Exclude<PlotGlyph, "unknown" | "false">, string> = {
   drone: "M0,-16 L16,0 L0,16 L-16,0 Z",
   missile: "M0,-14 L9,10 L0,5 L-9,10 Z",
   // Longer and thinner than a missile, with a bar for its heavier warhead.
@@ -43,6 +43,9 @@ const glyphPaths: Record<Exclude<PlotGlyph, "unknown">, string> = {
   // A long, narrow dart: built for speed.
   destroyer: "M-30,-7 L6,-7 L36,0 L6,7 L-30,7 L-24,0 Z M-30,-14 L-10,-14 M-30,14 L-10,14",
   cruiser: "M-30,-12 L28,-12 L36,0 L28,12 L-30,12 L-22,0 Z M-40,-22 L40,-22",
+  // A blunt hull carrying a broad emitter dish, with jagged noise either side.
+  jammer:
+    "M-24,-10 L18,-10 L24,0 L18,10 L-24,10 Z M-8,-10 L-4,-10 L-4,-20 L-8,-20 Z M-18,-30 L6,-30 L-6,-20 Z M-34,-4 L-29,-16 L-26,-4 Z M28,-4 L31,-16 L36,-4 Z",
   battleship:
     "M-40,-16 L34,-16 L46,0 L34,16 L-40,16 L-30,0 Z M-50,-26 L50,-26 M-50,26 L50,26 M-10,-6 L20,-6 L20,6 L-10,6 Z",
 };
@@ -74,6 +77,15 @@ const unknownRadius: Record<SizeClass, number> = { small: 12, medium: 18, large:
 /** The marker for a contact: its type glyph, or a hollow ring with `?` sized by size class. */
 function glyphFor(contact: PlotContact): SVGGElement {
   const glyph = plotGlyph(contact);
+  if (glyph === "false") {
+    // A phantom seen through: a dashed ring struck out.
+    return s(
+      "g",
+      { class: "glyph", "data-testid": "false-glyph" },
+      s("circle", { cx: 0, cy: 0, r: 18, class: "false-ring" }),
+      s("path", { d: "M-13,-13 L13,13 M13,-13 L-13,13", class: "false-cross" }),
+    );
+  }
   if (glyph === "unknown") {
     const r = unknownRadius[contact.sizeClass];
     return s(
@@ -386,6 +398,7 @@ export const tacticalPlot: PanelDefinition = {
           const munition = first.kind !== null && enemyTypes[first.kind].category === "munition";
           label.classList.toggle("munition", munition);
           label.classList.toggle("unknown", glyph === "unknown");
+          label.classList.toggle("false", glyph === "false");
           setText(label, groupLabel(group, origin));
         }
         for (const [key, label] of labels) {

@@ -84,6 +84,24 @@ export type MovementBehaviour =
   | { kind: "fallBackWhenHit"; distance: number }
   | { kind: "attackRun"; runRange: number; turnRate: number };
 
+/**
+ * Electronic warfare: what an enemy does to our sensors and PD while we are inside `range` of
+ * it. The strongest jammer in range sets each effect; active sensors cut every effect by
+ * `sensorTuning.mode.active.jamming`.
+ */
+export interface Jamming {
+  /** Metres from the ship within which it jams. */
+  range: number;
+  /** Seconds between phantom contacts it puts on the plot, near the bearings of real ones. */
+  phantomInterval: number;
+  /** Most phantoms on the plot at once from jamming. */
+  maxPhantoms: number;
+  /** Fraction of PD effectiveness lost (0.3 = PD at 70 %). */
+  pdPenalty: number;
+  /** Fraction of identification speed lost (0.5 = contacts take twice as long). */
+  identifyPenalty: number;
+}
+
 /** Enemy types as data. Add a type by adding an entry; tune numbers here, not in rules. */
 export interface EnemyType {
   name: string;
@@ -93,7 +111,8 @@ export interface EnemyType {
   /** Short upper-case label for the tactical plot. */
   plotLabel: string;
   /** Plot glyph the UI draws for this type. */
-  glyph: "drone" | "missile" | "torpedo" | "frigate" | "destroyer" | "cruiser" | "battleship";
+  glyph:
+    "drone" | "missile" | "torpedo" | "frigate" | "destroyer" | "cruiser" | "jammer" | "battleship";
   /**
    * `craft` are ships and drones (killed -> `shipDestroyed`); `munition` are missiles and
    * the like (killed -> `munitionIntercepted`, launched -> `munitionLaunched`).
@@ -107,6 +126,8 @@ export interface EnemyType {
   /** Damage it takes to destroy one, in weapon damage units. */
   hull: number;
   attack: EnemyAttack;
+  /** Jammers only: jams our sensors and PD while we are in its range. */
+  jamming?: Jamming;
   /** Capital ships only: a telegraphed main gun on top of `attack`. */
   mainGun?: MainGun;
   /** `jump`: arrives out of FTL with a grav wake (a `jumpArrived` event), not from the dark. */
@@ -239,6 +260,31 @@ export const enemyTypes = {
     spawnRange: 42_000,
     movement: { kind: "flankWeakestArc", turnRate: 1 },
     spawnSpread: 8,
+    rangeJitter: 0.05,
+  },
+  jammer: {
+    tier: "medium",
+    name: "Jammer",
+    plotLabel: "JAMMER",
+    glyph: "jammer",
+    sizeClass: "medium",
+    category: "craft",
+    hull: 12,
+    // A light self-defence gun: its real threat is the jamming.
+    attack: { kind: "gun", damage: 1, interval: 4, range: 18_000, damageType: "energy" },
+    jamming: {
+      range: 30_000,
+      phantomInterval: 3,
+      maxPhantoms: 6,
+      pdPenalty: 0.35,
+      identifyPenalty: 0.5,
+    },
+    speed: 140,
+    standoffRange: 16_000,
+    cost: 10,
+    spawnRange: 42_000,
+    movement: { kind: "approachAndHold" },
+    spawnSpread: 6,
     rangeJitter: 0.05,
   },
   battleship: {
