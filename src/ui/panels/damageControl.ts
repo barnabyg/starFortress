@@ -42,6 +42,7 @@ const layout: Record<CompartmentId, Rect> = {
   bridge: { x: 572, y: rows.mid, w: 105, h: rowHeight },
   shieldGenBow: { x: 682, y: rows.top + 6, w: 95, h: rowHeight - 6 },
   sensors: { x: 682, y: rows.mid, w: 95, h: rowHeight },
+  magazine: { x: 572, y: rows.bottom, w: 105, h: rowHeight },
 };
 
 /** Names too long for their box on the schematic. */
@@ -78,6 +79,7 @@ const pct = (value: number): string => `${String(Math.round(value * 100))}%`;
 
 function stateOf(room: CompartmentView): string {
   if (room.vented) return "vented";
+  if (room.flooded) return "flooded";
   if (room.fire > 0) return "fire";
   if (room.damage > 0) return "damaged";
   return "ok";
@@ -85,24 +87,35 @@ function stateOf(room: CompartmentView): string {
 
 /** Fire or damage; the pressure doors have their own marker (`doorsOf`). */
 function statusLine(room: CompartmentView): string {
+  if (room.cookOff !== null) return `COOK-OFF ${String(Math.ceil(room.cookOff))}s`;
   if (room.fire > 0) return `FIRE ${pct(room.fire)}`;
   if (room.damage > 0) return `DAMAGED ${pct(room.damage)}`;
   return "";
 }
 
-type Doors = "vented" | "sealed" | "open";
+type Doors = "vented" | "flooded" | "sealed" | "open";
 
-/** A vented compartment is sealed too; opening its doors repressurises it. */
+/**
+ * A vented or flooded compartment is sealed too; opening its doors repressurises it or clears
+ * the gas.
+ */
 function doorsOf(room: CompartmentView): Doors {
   if (room.vented) return "vented";
+  if (room.flooded) return "flooded";
   return room.sealed ? "sealed" : "open";
 }
 
-const doorMarkers: Record<Doors, string> = { vented: "VENTED", sealed: "SEALED", open: "" };
+const doorMarkers: Record<Doors, string> = {
+  vented: "VENTED",
+  flooded: "FLOODED",
+  sealed: "SEALED",
+  open: "",
+};
 
 /** What throwing the seal switch will do to the compartment's doors. */
 const sealFaces: Record<Doors, string> = {
   vented: "REPRESSURISE",
+  flooded: "CLEAR GAS",
   sealed: "OPEN DOORS",
   open: "SEAL DOORS",
 };
@@ -139,7 +152,8 @@ const tokenSpot = (rect: Rect, index: number): { x: number; y: number } => ({
 /**
  * Bottom panel: the damage-control schematic. Compartments coloured by state with crew
  * counts; DC team tokens to drag (or click, then click a compartment) to dispatch; guarded
- * vent and seal switches for the selected compartment; crew total and effectiveness.
+ * vent, flood and seal switches for the selected compartment; crew total and effectiveness.
+ * A burning magazine shows its cook-off countdown in place of the fire.
  */
 export const damageControlPanel: PanelDefinition = {
   id: "damage-control",
@@ -223,6 +237,7 @@ export const damageControlPanel: PanelDefinition = {
           selected = id;
           // A cover lifted for the last compartment must not carry over to this one.
           vent.reset();
+          flood.reset();
           seal.reset();
         }
         render();
@@ -331,10 +346,17 @@ export const damageControlPanel: PanelDefinition = {
     });
     const ventPlate = h("span", { class: "label dc-plate", "data-testid": "dc-vent-plate" });
     const sealPlate = h("span", { class: "label dc-plate", "data-testid": "dc-seal-plate" });
+    const floodPlate = h("span", { class: "label dc-plate", "data-testid": "dc-flood-plate" });
     const vent = guardedSwitch({
       label: "VENT",
       onThrow: () => {
         ctx.submit({ type: "ventCompartment", compartment: selected });
+      },
+    });
+    const flood = guardedSwitch({
+      label: "FLOOD",
+      onThrow: () => {
+        ctx.submit({ type: "floodCompartment", compartment: selected });
       },
     });
     const seal = guardedSwitch({
@@ -370,6 +392,7 @@ export const damageControlPanel: PanelDefinition = {
         teamList,
         h("div", { class: "dc-target" }, selectedName, requirement, evacuate),
         h("div", { class: "dc-switch dc-vent" }, vent.element, ventPlate, refusal),
+        h("div", { class: "dc-switch dc-flood" }, flood.element, floodPlate),
         h("div", { class: "dc-switch dc-seal" }, seal.element, sealPlate),
       ),
     );
@@ -434,7 +457,7 @@ export const damageControlPanel: PanelDefinition = {
       const spec = compartments[selected];
       setText(
         selectedName,
-        `${spec.label.toUpperCase()} · ${String(room.crew)} crew inside${room.evacuated > 0 ? ` · ${String(room.evacuated)} out` : ""}${room.vented ? " · VENTED" : ""}`,
+        `${spec.label.toUpperCase()} · ${String(room.crew)} crew inside${room.evacuated > 0 ? ` · ${String(room.evacuated)} out` : ""}${room.vented ? " · VENTED" : room.flooded ? " · FLOODED" : ""}`,
       );
       setText(evacuate, room.evacuating ? "Return crew" : "Evacuate");
       evacuate.setAttribute("aria-pressed", String(room.evacuating));
@@ -468,6 +491,10 @@ export const damageControlPanel: PanelDefinition = {
       vent.setAvailable(!room.vented);
       vent.setEngaged(room.vented);
       vent.setFace(room.vented ? "VENTED" : "VENT");
+      setText(floodPlate, `FLOOD · ${name}`);
+      flood.setAvailable(!room.vented && !room.flooded);
+      flood.setEngaged(room.flooded);
+      flood.setFace(room.flooded ? "FLOODED" : "FLOOD");
       setText(sealPlate, `${sealFaces[doors]} · ${name}`);
       seal.setFace(sealFaces[doors]);
     }

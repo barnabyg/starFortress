@@ -310,6 +310,29 @@ describe("campaign progress", () => {
     }
   });
 
+  it("loads a save from before the magazine with the magazine at full crew and no damage", () => {
+    const fresh = freshCondition();
+    const rooms: Partial<ShipCondition["compartments"]> = {
+      ...fresh.compartments,
+      engineering: { damage: 0.4, crew: 10, crewMax: 22 },
+    };
+    delete rooms.magazine;
+    for (const version of [1, 2]) {
+      const condition = { ...fresh, compartments: rooms };
+      const text = JSON.stringify({ version, next: 2, condition, score: 0 });
+      const loaded = parseCampaignSave(text)?.condition;
+      expect(loaded?.compartments.magazine).toEqual({ damage: 0, crew: 10, crewMax: 10 });
+      expect(loaded?.compartments.engineering).toEqual({ damage: 0.4, crew: 10, crewMax: 22 });
+      const scenario = engagementScenario(
+        { id: "q", name: "Q", waves: [] },
+        loaded ?? fresh,
+        "normal",
+      );
+      const room = createEngagement(scenario, 1).snapshot().damageControl.compartments.magazine;
+      expect(room).toMatchObject({ crew: 10, damage: 0, fire: 0 });
+    }
+  });
+
   it("ignores missing or corrupt saves", () => {
     const storage = memoryStorage();
     expect(createCampaignStore(storage).load()).toBeNull();

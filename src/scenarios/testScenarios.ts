@@ -197,6 +197,26 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
     waves: [],
   },
   /**
+   * The missile magazine already burning, a frigate far off for the launchers and no other
+   * danger: the cook-off countdown runs, and flooding the magazine stops it.
+   */
+  "e2e-magazine-fire": {
+    id: "e2e-magazine-fire",
+    name: "Engagement 01",
+    radiatorsExtended: true,
+    startingFires: { magazine: 0.3 },
+    waves: [{ id: "t-far", enemy: "frigate", count: 1, bearing: 0, range: 40_000, startTime: 0 }],
+  },
+  /** The magazine burning with seconds left on its countdown: the ship is lost to a cook-off. */
+  "e2e-magazine-detonation": {
+    id: "e2e-magazine-detonation",
+    name: "Engagement 01",
+    radiatorsExtended: true,
+    startingFires: { magazine: 0.3 },
+    cookOffLeft: 4,
+    waves: [],
+  },
+  /**
    * One missile 600 m off the starboard beam, no PD rounds and the starboard shield room wrecked:
    * it strikes nearly unshielded, a heavy hit that plays the hull-hit scene full-screen. A
    * far-off late wave keeps the engagement from ending.

@@ -165,6 +165,8 @@ function play(progress: CampaignProgress): void {
   const stopWatching = session.onFrame((snapshot) => {
     const outcome = snapshot.outcome;
     if (!outcome) return;
+    // The scene of the ship's last moments (e.g. a magazine detonation) plays out first.
+    if (stopCutscenes.playingFullScreen()) return;
     teardown();
     // Silent on the end screen and through the refit and briefing that follow.
     setAudioSuspended(true);

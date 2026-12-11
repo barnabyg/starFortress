@@ -40,9 +40,10 @@ export function applyPerformance(world: WorldState): void {
   const air = airFactor(world);
   for (const id of compartmentIds) {
     const compartment = state[id];
-    compartment.performance = compartment.vented
-      ? 0
-      : (1 - compartment.damage) * staffing(compartment) * air;
+    compartment.performance =
+      compartment.vented || compartment.flooded
+        ? 0
+        : (1 - compartment.damage) * staffing(compartment) * air;
   }
 
   const performance = world.damageControl.performance;

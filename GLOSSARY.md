@@ -24,7 +24,10 @@
 - **Compartment** — a section of the ship on the damage-control schematic; the unit of fire, breach, crew and venting.
 - **Seal** — shut a compartment's pressure doors, so fire cannot spread into or out of it and DC teams cannot pass through it.
 - **Vent** — open a compartment to space: puts its fire out and kills the crew still inside. Refused while any of its systems runs. A vented compartment is sealed; opening its doors again repressurises it.
-- **Guarded switch** — a control for a drastic action (SCRAM, coolant dump, vent, seal, FTL spool) under a striped cover that must be lifted before the switch can be thrown. The damage-control switches act on the selected compartment, and their covers close when the selection changes.
+- **Flood** — fill a compartment with inert gas: puts its fire out and kills the crew still inside, without shutting its systems down first; its systems are offline until the gas is cleared by opening its doors (flooding shuts them).
+- **Missile magazine** — the compartment beside the forward battery that holds the launchers' missile stock. Flooding or venting it destroys half the missiles and takes the launchers offline until it is cleared.
+- **Cook-off** — the countdown a fire in the missile magazine starts; if the fire still burns when it runs out, the magazine detonates and the ship is lost (**magazine detonation**).
+- **Guarded switch** — a control for a drastic action (SCRAM, coolant dump, vent, flood, seal, FTL spool) under a striped cover that must be lifted before the switch can be thrown. The damage-control switches act on the selected compartment, and their covers close when the selection changes.
 - **DC team** — a damage-control team of crew that moves between compartments to fight fires and repair systems.
 - **FTL spool** — charging the FTL drive to jump out of an engagement: started and cancelled from the helm, it draws a large constant power and heavy hits set it back. When it completes the ship jumps.
 - **Withdrawal** — an engagement ended by an FTL jump rather than victory or loss. It scores less than a victory and is not rated, but the campaign moves on through the refit as after a win.

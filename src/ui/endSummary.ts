@@ -19,6 +19,7 @@ export interface EndSummary {
 const lossReasons: Record<LossCause, string> = {
   hullDestroyed: "Hull integrity lost",
   containmentBreach: "Reactor containment breached",
+  magazineDetonation: "Missile magazine detonated",
   crewLost: "Crew can no longer fight the ship",
 };
 

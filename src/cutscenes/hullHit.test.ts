@@ -92,4 +92,23 @@ describe("hull-hit cut-scene", () => {
     }
     expect(plans[0]).toMatchObject({ shot: "hullHit", display: "fullScreen" });
   });
+
+  it("plays a magazine detonation as the interior shot, full-screen even after another scene", () => {
+    const d = director("reduced");
+    expect(d.direct([hit(30, 7)], snapshot)[0]?.display).toBe("fullScreen");
+    const detonation: DomainEvent = {
+      type: "magazineDetonated",
+      time: 32,
+      compartment: "magazine",
+    };
+    const plans = d.direct([detonation, hit(32, 7)], snapshot);
+    expect(plans[0]).toMatchObject({
+      shot: "hullHit",
+      display: "fullScreen",
+      arc: "bow",
+      subtitle: { speaker: "Damage Control" },
+    });
+    expect(plans[0]?.caption).toContain("INT CAM · MAGAZINE · BOW ARC");
+    expect(plans[0]?.subtitle.text).toBe("The magazine's going up — all hands, brace!");
+  });
 });

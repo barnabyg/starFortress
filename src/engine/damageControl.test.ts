@@ -25,7 +25,7 @@ const room = (engagement: Engagement, id: (typeof compartmentIds)[number]) =>
 
 describe("compartments", () => {
   it("are about sixteen, joined both ways, with ~480 crew aboard", () => {
-    expect(compartmentIds.length).toBe(16);
+    expect(compartmentIds.length).toBe(17);
     for (const id of compartmentIds) {
       for (const next of compartments[id].adjacent) {
         expect(compartments[next].adjacent).toContain(id);

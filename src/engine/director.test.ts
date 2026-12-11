@@ -168,23 +168,25 @@ describe("threat director", () => {
   });
 
   it("is not won before the director has released its last wave", () => {
+    // Missiles, which PD stops well short of the hull, so the ship is safe in the lull.
     const scenario = director({
-      budget: 8,
-      roster: [{ enemy: "hornet" }],
+      budget: 4,
+      roster: [{ enemy: "missile" }],
       pacing: [
         { duration: 5, share: 0.5, waves: 1 },
-        { duration: 300, share: 0, waves: 0 },
+        { duration: 200, share: 0, waves: 0 },
         { duration: 5, share: 0.5, waves: 1 },
       ],
     });
     const engagement = createEngagement(scenario, 1, { systems });
-    engagement.advance(290);
+    engagement.advance(200);
     expect(engagement.snapshot().outcome).toBeNull();
-    engagement.advance(400);
+    expect(engagement.snapshot().contacts).toHaveLength(0);
+    engagement.advance(200);
     const events = engagement.drainEvents();
     const won = events.find((e) => e.type === "engagementWon");
     const lastWave = events.filter((e) => e.type === "waveArrived").at(-1);
-    expect(lastWave?.time).toBeGreaterThan(300);
+    expect(lastWave?.time).toBeGreaterThan(200);
     expect(won?.time).toBeGreaterThan(lastWave?.time ?? Infinity);
   });
 });
