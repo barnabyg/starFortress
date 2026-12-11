@@ -18,12 +18,8 @@ import {
 } from "./balance.ts";
 import { campaign } from "./campaign.ts";
 
-/**
- * The seeds every band is checked on. Seed 3 is a known outlier, left out on purpose: on Normal
- * the competent player loses engagement 4 in sequence with it (PD compartments are hit early,
- * then a missile wave saturates the weakened PD). Fresh, it stays inside every band.
- */
-export const BALANCE_SEEDS = [1, 2, 4, 5] as const;
+/** The seeds every band is checked on. Don't drop a seed to make a band pass: retune instead. */
+export const BALANCE_SEEDS = [1, 2, 3, 4, 5] as const;
 
 /**
  * Per-test limit for headless runs. One seed of a whole campaign takes 1–3 s locally but
