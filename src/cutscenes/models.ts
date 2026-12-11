@@ -853,8 +853,11 @@ function missile(kit: ModelKit): Group {
 
 const BUILDERS: Partial<Record<string, (kit: ModelKit) => Group>> = {
   missile,
+  // No models of their own yet: a torpedo is a (larger) missile, a destroyer a frigate.
+  torpedo: missile,
   hornet,
   frigate,
+  destroyer: frigate,
   cruiser,
   battleship,
 };

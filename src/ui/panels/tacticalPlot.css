@@ -77,12 +77,14 @@
   letter-spacing: 0.05em;
 }
 
-.tactical-plot .contact-missile .glyph {
+.tactical-plot .contact-missile .glyph,
+.tactical-plot .contact-torpedo .glyph {
   fill: var(--red);
   filter: drop-shadow(0 0 6px var(--red));
 }
 
-.tactical-plot .contact-missile .track {
+.tactical-plot .contact-missile .track,
+.tactical-plot .contact-torpedo .track {
   stroke: rgba(255, 59, 48, 0.7);
 }
 
@@ -125,7 +127,8 @@
   visibility: visible;
 }
 
-.tactical-plot .contact-frigate .glyph {
+.tactical-plot .contact-frigate .glyph,
+.tactical-plot .contact-destroyer .glyph {
   fill: var(--red);
   filter: drop-shadow(0 0 6px var(--red));
 }

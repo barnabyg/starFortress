@@ -58,6 +58,34 @@ describe("announcer", () => {
     expect(texts).toContain("Enemy cruiser off the starboard bow, Captain.");
   });
 
+  it("calls a destroyer's attack run and its torpedo launch from Tactical", () => {
+    const engagement = createEngagement(
+      {
+        id: "destroyer",
+        name: "Destroyer",
+        waves: [
+          { id: "d", enemy: "destroyer", count: 1, bearing: 90, range: 30_000, startTime: 0 },
+        ],
+      },
+      1,
+    );
+    engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
+    const announcer = createAnnouncer();
+    const lines: { text: string; priority: string }[] = [];
+    for (let frame = 0; frame < 900; frame++) {
+      engagement.advance(0.1);
+      lines.push(...announcer.announce(engagement.drainEvents(), engagement.snapshot()));
+    }
+    const texts = lines.map((l) => l.text);
+    expect(texts).toContain("Enemy destroyer to starboard starting an attack run, Captain.");
+    expect(lines).toContainEqual(
+      expect.objectContaining({
+        text: "Enemy destroyer to starboard launching torpedoes, Captain.",
+        priority: "critical",
+      }),
+    );
+  });
+
   it("has Tactical announce each sensor mode switch", () => {
     const announcer = createAnnouncer();
     const lines = (mode: "passive" | "active") =>

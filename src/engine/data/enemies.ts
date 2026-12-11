@@ -3,7 +3,8 @@
  * - `gun`: fires every `interval` seconds while inside `range` (drones, later frigates' guns).
  * - `impact`: hits once on reaching the hull and is used up (missiles, torpedoes).
  * - `salvo`: launches `count` munitions every `interval` seconds while inside `range`
- *   (frigates). The munitions are new contacts that fly and strike on their own.
+ *   (frigates' missiles, destroyers' torpedoes). The munitions are new contacts that fly and
+ *   strike on their own.
  * - `beam`: while inside `range`, continuously soaks `drain` PU from the generator of the
  *   shield arc facing it, and hits that arc for `damage` every `interval` seconds (cruisers).
  */
@@ -12,7 +13,7 @@ export type EnemyAttack =
   | { kind: "impact"; damage: number; damageType?: DamageType }
   | {
       kind: "salvo";
-      munition: "missile";
+      munition: "missile" | "torpedo";
       count: number;
       interval: number;
       range: number;
@@ -30,10 +31,10 @@ export type EnemyAttack =
 
 /**
  * How shields treat a hit: `energy` is stopped outright by a strong arc, `missile` warheads are
- * blunted, `kinetic` rounds partly bleed through to the hull. Defaults: gun -> kinetic,
- * impact -> missile (see `damageTypeOf`).
+ * blunted, `kinetic` rounds partly bleed through to the hull, `torpedo` warheads pierce shields
+ * most of all. Defaults: gun -> kinetic, impact -> missile (see `damageTypeOf`).
  */
-export type DamageType = "energy" | "kinetic" | "missile";
+export type DamageType = "energy" | "kinetic" | "missile" | "torpedo";
 
 /**
  * Threat tier, as in the design doc's enemy roster (§6). Rules about "how big a deal" an enemy
@@ -71,12 +72,17 @@ export interface MainGun {
  *   towards the centre of the ship's weakest shield arc (cruisers).
  * - `fallBackWhenHit`: when hit, backs off `distance` metres (but no further than that past its
  *   standoff range), then closes again to its standoff range (frigates).
+ * - `attackRun`: once inside `runRange`, makes a run straight in towards its standoff range;
+ *   when it has launched (see `attack`), breaks off, swinging round the ship at `turnRate`
+ *   degrees per second as it opens back out to `runRange`, then starts the next run from
+ *   there (destroyers). Each run starting is an `attackRunStarted` event.
  */
 export type MovementBehaviour =
   | { kind: "approachAndHold" }
   | { kind: "orbit"; speed: number }
   | { kind: "flankWeakestArc"; turnRate: number }
-  | { kind: "fallBackWhenHit"; distance: number };
+  | { kind: "fallBackWhenHit"; distance: number }
+  | { kind: "attackRun"; runRange: number; turnRate: number };
 
 /** Enemy types as data. Add a type by adding an entry; tune numbers here, not in rules. */
 export interface EnemyType {
@@ -87,12 +93,17 @@ export interface EnemyType {
   /** Short upper-case label for the tactical plot. */
   plotLabel: string;
   /** Plot glyph the UI draws for this type. */
-  glyph: "drone" | "missile" | "frigate" | "cruiser" | "battleship";
+  glyph: "drone" | "missile" | "torpedo" | "frigate" | "destroyer" | "cruiser" | "battleship";
   /**
    * `craft` are ships and drones (killed -> `shipDestroyed`); `munition` are missiles and
    * the like (killed -> `munitionIntercepted`, launched -> `munitionLaunched`).
    */
   category: "craft" | "munition";
+  /**
+   * Munitions only: Tactical calls each launch of it (torpedoes, which pierce shields). Others
+   * are called only once sensors identify them.
+   */
+  launchCalled?: boolean;
   /** Damage it takes to destroy one, in weapon damage units. */
   hull: number;
   attack: EnemyAttack;
@@ -143,6 +154,23 @@ export const enemyTypes = {
     spawnSpread: 3,
     rangeJitter: 0.03,
   },
+  torpedo: {
+    tier: "munition",
+    name: "Torpedo",
+    sizeClass: "small",
+    plotLabel: "TORPEDO",
+    glyph: "torpedo",
+    category: "munition",
+    launchCalled: true,
+    // Slower and tougher than a missile: PD has longer to work on it, and needs it.
+    hull: 2.5,
+    attack: { kind: "impact", damage: 6, damageType: "torpedo" },
+    speed: 700,
+    standoffRange: 0,
+    movement: { kind: "approachAndHold" },
+    spawnSpread: 3,
+    rangeJitter: 0.03,
+  },
   frigate: {
     tier: "light",
     name: "Frigate",
@@ -156,6 +184,23 @@ export const enemyTypes = {
     standoffRange: 18_000,
     movement: { kind: "fallBackWhenHit", distance: 3_000 },
     spawnSpread: 10,
+    rangeJitter: 0.05,
+  },
+  destroyer: {
+    tier: "light",
+    name: "Destroyer",
+    plotLabel: "DESTROYER",
+    glyph: "destroyer",
+    sizeClass: "medium",
+    category: "craft",
+    hull: 8,
+    // Launches once a run brings it inside 9 km, then breaks off: the interval outlasts the
+    // break-off back out of range, so each run launches one salvo.
+    attack: { kind: "salvo", munition: "torpedo", count: 2, interval: 10, range: 9_000 },
+    speed: 450,
+    standoffRange: 6_000,
+    movement: { kind: "attackRun", runRange: 24_000, turnRate: 1.5 },
+    spawnSpread: 8,
     rangeJitter: 0.05,
   },
   cruiser: {

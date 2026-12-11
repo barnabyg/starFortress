@@ -69,7 +69,7 @@ All numbers are first-pass tuning values, expressed in abstract **power units (P
 ### 5.3 Shields
 
 - Four arcs: **bow, stern, port, starboard.** Each arc has its own generator and power allocation.
-- Shields stop energy weapons and blunt missiles; kinetic rounds partially penetrate to **armour**.
+- Shields stop energy weapons and blunt missiles; kinetic rounds partially penetrate to **armour**, and torpedoes pierce them most of all.
 - Re-balancing power between arcs is instant but generators *ramp* (2–4 s to reach strength), so the player must anticipate.
 - Overloading an arc beyond its rating gives a short burst of extra strength and risks burning out the generator.
 
@@ -152,6 +152,7 @@ One adversary faction (name TBD) with a consistent design language: dark, angula
 | Swarm | **Fighters** | wing formations | Strafe radiators, PD clusters | PD; retract radiators |
 | Swarm | **Torpedo bombers** | slow, heavy fighters | Shield-piercing torpedoes | Kill before launch, or PD the torpedoes late |
 | Munition | **Missile salvo** | fast closing tracks | Standard warheads | PD, decoys |
+| Munition | **Torpedo** | slower, tougher tracks | Shield-piercing warhead: bleeds through a full-strength arc far more than a missile | PD (needs longer on each), rotate a strong arc |
 | Munition | **MIRV missile** | splits at 20 km | One track becomes six | Kill before split, or saturate PD |
 | Munition | **EMP warhead** | — | Knocks out a compartment's systems | Shields on the arc |
 | Light | **Corvette** | fast, erratic | Lays mines, harasses radiators | Rail batteries; ignore at your peril |
@@ -165,7 +166,7 @@ One adversary faction (name TBD) with a consistent design language: dark, angula
 | Heavy | **Battleship** | jump flash, huge return | Heavy kinetics + telegraphed main-gun charge | Present strongest arc, evade, or lance first |
 | Boss | **Dreadnought** | — | All of the above | Campaign finale |
 
-Every enemy type has a **movement behaviour** in its data, and movement rules use the behaviour, never the enemy kind. Each closes to its standoff range; then drones **orbit** the ship (so every PD quadrant gets work), cruisers **flank** slowly towards the weakest shield arc, frigates **fall back** a set distance when hit and close again, and missiles and battleships **approach and hold**. The plot draws a threat vector ahead of every moving contact.
+Every enemy type has a **movement behaviour** in its data, and movement rules use the behaviour, never the enemy kind. Each closes to its standoff range; then drones **orbit** the ship (so every PD quadrant gets work), cruisers **flank** slowly towards the weakest shield arc, frigates **fall back** a set distance when hit and close again, destroyers make **attack runs** (from their run range they close fast on one arc, launch torpedoes at the end of the run, then break off, swinging round the ship as they open the range, and come in again on another arc), and missiles, torpedoes and battleships **approach and hold**. Tactical calls each attack run and each torpedo launch. Engagement 4 is the first to field a destroyer. The plot draws a threat vector ahead of every moving contact.
 
 ## 7. Escalation and the threat director
 
