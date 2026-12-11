@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createEngagement, type Scenario } from "../engine/index.ts";
 import {
+  concludeEngagement,
   conditionOf,
   createCampaignStore,
   engagementScenario,
@@ -177,6 +178,62 @@ describe("difficulty", () => {
       waves: [{ id: "b", enemy: "battleship", count: 1, bearing: 0, range: 36_000, startTime: 1 }],
     };
     expect(count(engagementScenario(lone, freshCondition(), "easy"))).toBe(1);
+  });
+
+  it("spools the FTL drive faster on easy and slower on hard, 60 to 120 s", () => {
+    const spool = (difficulty: Difficulty, scenario: Scenario = drones) =>
+      createEngagement(engagementScenario(scenario, freshCondition(), difficulty), 1).snapshot().ftl
+        .spoolTime;
+    expect(spool("easy")).toBe(60);
+    expect(spool("normal")).toBeGreaterThan(60);
+    expect(spool("normal")).toBeLessThan(120);
+    expect(spool("hard")).toBe(120);
+    // A test scenario's own spool time wins.
+    expect(spool("hard", { ...drones, ftlSpoolTime: 5 })).toBe(5);
+  });
+});
+
+describe("after an engagement", () => {
+  const start = { next: 1, condition: freshCondition(), score: 1000 };
+
+  /** Spool the FTL drive under a missile salvo, and jump out damaged. */
+  function withdrawnDamaged() {
+    const scenario: Scenario = {
+      ...salvoAtUs,
+      ftlSpoolTime: 10,
+      // A wave still to come, so the salvo spending itself doesn't win the engagement.
+      waves: [
+        ...salvoAtUs.waves,
+        { id: "later", enemy: "hornet", count: 1, bearing: 0, range: 50_000, startTime: 999 },
+      ],
+    };
+    const engagement = createEngagement(scenario, 1);
+    engagement.submit({ type: "startFtlSpool" });
+    engagement.advance(60);
+    return engagement.snapshot();
+  }
+
+  it("a withdrawal advances the campaign, carrying the damage into the refit and banking its score", () => {
+    const snapshot = withdrawnDamaged();
+    expect(snapshot.outcome?.result).toBe("withdrawn");
+    expect(snapshot.hull.integrity).toBeLessThan(snapshot.hull.max);
+
+    const after = concludeEngagement(start, snapshot, "normal");
+    expect(after).not.toBeNull();
+    if (!after) return;
+    expect(after.progress.next).toBe(2);
+    expect(after.report.hullRepaired).toBeGreaterThan(0);
+    expect(after.progress.condition).toEqual(refit(conditionOf(snapshot), "normal").condition);
+    expect(after.progress.condition.hull).toBeLessThan(snapshot.hull.max);
+    expect(after.progress.score).toBeGreaterThan(start.score);
+  });
+
+  it("a defeat does not advance the campaign", () => {
+    const engagement = createEngagement({ ...salvoAtUs, startingHull: 1 }, 1);
+    engagement.advance(20);
+    const snapshot = engagement.snapshot();
+    expect(snapshot.outcome?.result).toBe("lost");
+    expect(concludeEngagement(start, snapshot, "normal")).toBeNull();
   });
 });
 

@@ -44,3 +44,49 @@ describe("enemy fire factors", () => {
     for (const hit of hits) expect(hit.rawDamage).toBeCloseTo(shot * 1.5, 9);
   });
 });
+
+describe("active sensors", () => {
+  const hitsWith = (scenario: Scenario, mode: "passive" | "active"): number => {
+    const engagement = createEngagement(scenario, 11);
+    engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
+    engagement.submit({ type: "setBusAllocation", system: "rail", power: 0 });
+    engagement.submit({ type: "setSensorMode", mode });
+    engagement.advance(60);
+    return engagement.drainEvents().filter((e) => e.type === "hitTaken").length;
+  };
+
+  it("lets more enemy shots land than passive sensors do", () => {
+    const easy = { ...hornets, enemyFire: { hitChance: 0.6, damage: 1 } };
+    const passive = hitsWith(easy, "passive");
+    const active = hitsWith(easy, "active");
+    expect(active).toBeGreaterThan(passive * 1.15);
+  });
+
+  it("lets more enemy shots through evasive thrust", () => {
+    const evading = (mode: "passive" | "active"): number => {
+      const engagement = createEngagement(hornets, 11);
+      engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
+      engagement.submit({ type: "setBusAllocation", system: "rail", power: 0 });
+      engagement.submit({ type: "setBusAllocation", system: "drive", power: 16 });
+      engagement.submit({ type: "setThrust", thrust: 1 });
+      engagement.submit({ type: "setSensorMode", mode });
+      engagement.advance(60);
+      return engagement.drainEvents().filter((e) => e.type === "hitTaken").length;
+    };
+    expect(evading("active")).toBeGreaterThan(evading("passive") * 1.15);
+  });
+
+  it("costs hull on Normal with no thrust: the same fight hurts more active than passive", () => {
+    const normal = { ...hornets, enemyFire: { hitChance: 1, damage: 1 } };
+    const hullLost = (mode: "passive" | "active"): number => {
+      const engagement = createEngagement(normal, 11);
+      engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
+      engagement.submit({ type: "setBusAllocation", system: "rail", power: 0 });
+      engagement.submit({ type: "setSensorMode", mode });
+      engagement.advance(60);
+      const { integrity, max } = engagement.snapshot().hull;
+      return max - integrity;
+    };
+    expect(hullLost("active")).toBeGreaterThan(hullLost("passive") * 1.15);
+  });
+});

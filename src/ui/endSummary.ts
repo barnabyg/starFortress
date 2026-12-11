@@ -5,7 +5,7 @@ import type { Difficulty } from "../game/tuning.ts";
 import { formatClock } from "./panels/alertBar.ts";
 
 export interface EndSummary {
-  title: "Victory" | "Defeat";
+  title: "Victory" | "Withdrawn" | "Defeat";
   reason: string;
   stats: { id: string; label: string; value: string }[];
   score: {
@@ -22,13 +22,19 @@ const lossReasons: Record<LossCause, string> = {
   crewLost: "Crew can no longer fight the ship",
 };
 
+const titles: Record<Outcome["result"], EndSummary["title"]> = {
+  won: "Victory",
+  withdrawn: "Withdrawn",
+  lost: "Defeat",
+};
+
 /** What the end screen says about a finished engagement, including its score. */
 export function summariseOutcome(
   outcome: DeepReadonly<Outcome>,
   difficulty: Difficulty,
 ): EndSummary {
   const { stats } = outcome;
-  const title = outcome.result === "won" ? "Victory" : "Defeat";
+  const title = titles[outcome.result];
   const score = scoreEngagement(outcome, difficulty);
   const describe: Record<ScorePart["id"], { label: string; value: string }> = {
     hull: { label: "Hull kept", value: `${String(Math.round(100 * outcome.hullKept))}%` },
@@ -40,6 +46,10 @@ export function summariseOutcome(
       label: "Ammunition used",
       value: `${String(Math.round(stats.pdRoundsFired))} rounds · ${String(stats.slugsFired)} slugs`,
     },
+    limit: {
+      label: outcome.result === "withdrawn" ? "Withdrawal cap" : "Victory minimum",
+      value: "",
+    },
     difficulty: {
       label: `${difficultyLabels[difficulty]} difficulty`,
       value: `×${String(score.multiplier)}`,
@@ -47,7 +57,12 @@ export function summariseOutcome(
   };
   return {
     title,
-    reason: outcome.result === "won" ? "All threats destroyed" : lossReasons[outcome.cause],
+    reason:
+      outcome.result === "won"
+        ? "All threats destroyed"
+        : outcome.result === "withdrawn"
+          ? "FTL jump: the ship withdrew from the engagement"
+          : lossReasons[outcome.cause],
     stats: [
       { id: "time", label: "Time", value: formatClock(outcome.time) },
       { id: "kills", label: "Kills", value: String(stats.kills) },

@@ -13,7 +13,7 @@ export type {
   WaveSpec,
   WorldView,
 } from "./model.ts";
-export type { SensorState } from "./systems/sensors.ts";
+export type { SensorMode, SensorState } from "./systems/sensors.ts";
 export { sensorTuning } from "./tuning/sensors.ts";
 export {
   setPieceCost,
@@ -110,6 +110,8 @@ export { isSystemRunning } from "./systems/damageControl.ts";
 export { damageControlTuning } from "./tuning/damageControl.ts";
 export { type DriveStatus, type HelmState } from "./systems/helm.ts";
 export { helmTuning } from "./tuning/helm.ts";
+export type { FtlState, FtlStatus } from "./systems/ftl.ts";
+export { ftlTuning } from "./tuning/ftl.ts";
 export { type LanceState, type LanceStatus } from "./systems/lance.ts";
 export { lanceTuning } from "./tuning/lance.ts";
 export type { EnemyFireFactors } from "./systems/enemyFire.ts";

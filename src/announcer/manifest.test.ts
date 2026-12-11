@@ -93,6 +93,13 @@ function everythingTheAnnouncerCanSay(): Pick<LineDraft, "speaker" | "fragments"
     lines.push(damageControl.ventRefused(compartment, compartmentSpecs[compartment].systems));
   }
   lines.push(damageControl.ventRefused("engineering", [...busSystemIds, "reactor", "unknown"]));
+  const ftl: DomainEvent[] = [
+    { type: "ftlSpoolStarted", time: 10, spoolTime: 90 },
+    { type: "ftlSpoolHalfway", time: 55 },
+    { type: "ftlSpoolFinalSeconds", time: 90, remaining: 10 },
+    { type: "ftlJumped", time: 100 },
+  ];
+  for (const event of ftl) lines.push(...createAnnouncer().announce([event], snapshot()));
   return lines;
 }
 

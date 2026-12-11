@@ -10,8 +10,11 @@ interface OutcomeBase {
   hullKept: number;
 }
 
+/** `withdrawn`: the FTL spool completed and the ship jumped out before the fight was decided. */
 export type Outcome =
-  ({ result: "won" } & OutcomeBase) | ({ result: "lost"; cause: LossCause } & OutcomeBase);
+  | ({ result: "won" } & OutcomeBase)
+  | ({ result: "withdrawn" } & OutcomeBase)
+  | ({ result: "lost"; cause: LossCause } & OutcomeBase);
 
 declare module "../model.ts" {
   interface WorldState {
@@ -21,12 +24,14 @@ declare module "../model.ts" {
   interface DomainEventMap {
     engagementWon: { stats: CombatStats };
     engagementLost: { cause: LossCause; stats: CombatStats };
+    engagementWithdrawn: { stats: CombatStats };
   }
 }
 
 /**
- * Win and loss. Won when every wave (timed or from the threat director) has arrived and no threat is left; lost when hull
- * integrity reaches zero, reactor containment breaches or crew effectiveness reaches zero.
+ * Win, loss and withdrawal. Won when every wave (timed or from the threat director) has arrived and no threat is left; lost when hull
+ * integrity reaches zero, reactor containment breaches or crew effectiveness reaches zero;
+ * withdrawn when the FTL drive jumps (a loss on the same tick wins over the jump).
  * Ticks last. Other loss conditions (magazine detonation) add a `LossCause` and a check here.
  */
 export const outcome: System = {
@@ -53,6 +58,11 @@ export const outcome: System = {
     if (cause) {
       world.outcome = { result: "lost", cause, time: world.time, stats, hullKept };
       emit({ type: "engagementLost", cause, stats });
+      return;
+    }
+    if (world.ftl.status === "jumped") {
+      world.outcome = { result: "withdrawn", time: world.time, stats, hullKept };
+      emit({ type: "engagementWithdrawn", stats });
       return;
     }
     // A scenario without waves (a sandbox or system test) never ends in victory.

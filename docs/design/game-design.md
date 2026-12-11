@@ -36,7 +36,7 @@ The game runs in real time. An optional **tactical pause** exists on the easiest
 
 - **Engagement:** one battle, 3–12 minutes. Ends when all threats are destroyed or withdrawn, when the FTL drive finishes spooling and you jump out, or when the ship is lost.
 - **Campaign:** a sequence of engagements with escalating *threat budgets* (§7). Between engagements: a short repair/refit screen (repair what you can, restock ammunition, replace crew partially). Meta-progression (ship upgrades) is out of scope for the first playable version.
-- **Score:** each engagement's end screen shows a score built from hull kept, the result, kills, missiles stopped, speed and ammunition used (a cost), multiplied by difficulty, with a bronze / silver / gold rating of the fight before the multiplier. The campaign keeps a running total of its won engagements and shows it on its final screen.
+- **Score:** each engagement's end screen shows a score built from hull kept, the result, kills, missiles stopped, speed and ammunition used (a cost), multiplied by difficulty, with a bronze / silver / gold rating of the fight before the multiplier. The campaign keeps a running total of its won and withdrawn engagements and shows it on its final screen.
 - **Loss conditions:** hull integrity reaches zero; reactor containment breach; magazine detonation; crew effectiveness falls to zero (life support failure).
 - **Difficulty** scales the enemy, never the rules: enemy count per wave (capital ships excepted), enemy hit chance and enemy damage, plus how much the refit restores. Easy also allows the tactical pause.
 - **Balance bands are the tuning contract.** Three scripted players are run headlessly over every campaign engagement and difficulty, on a fixed set of seeds, both with a fresh ship and through the whole campaign in sequence with refit. A *passive* player (does nothing) loses engagements 2–5 and finishes engagement 1 below 70 % hull; a *careless* player (sets power once, never steers or sends DC teams) loses from engagement 3 on; a *competent* player wins everything on Easy above 60 % hull, wins everything on Normal at 30–80 % hull (and the whole campaign in sequence), and loses at least once on Hard. Retune through tuning data until the bands pass; change a band only on purpose. The exact bands live with the band tests (`src/scenarios/balanceBands.ts`).
@@ -92,12 +92,13 @@ Rail batteries start each engagement on **manual**; switching a battery to **aut
 
 - **Main drive:** thrust gives evasion (reduces enemy hit chance) and range control. Costs power and heat.
 - **Attitude thrusters:** rotate the ship — to present a strong shield arc, to bring the spinal lance or broadside batteries to bear. Slow for a ship this size (~8 s for 90°).
-- **FTL drive:** spooling takes 60–120 s at a large constant power draw. Completing the spool ends the engagement as a *withdrawal* (lower reward). Damage during spooling can reset it.
+- **FTL drive:** the player starts (and can cancel, losing the progress) the spool from the helm with a guarded switch. Spooling takes 60 s on Easy, 90 s on Normal and 120 s on Hard, at a large constant draw (30 PU) on its own bus line, the last in the default brown-out priority: without room made for it on the bus, a brown-out sheds it and the spool stalls. Less power spools proportionally slower. Each heavy hit during the spool (4 hull damage or more, after shields) sets it back by a fifth of the spool time. The Helm officer calls the spool starting, halfway, the final seconds and the jump. Completing the spool ends the engagement as a *withdrawal*: the end screen says so, the score has a smaller result award than a victory (150 against 500), no speed bonus and no rating, and is capped below the lowest score any victory can make (before the difficulty multiplier, a withdrawal scores at most 400 and a victory at least 500), and the campaign moves on through the refit with the damage carried as usual.
 
 ### 5.6 Sensors
 
-- **Passive:** low power, short warning time, coarse identification ("unknown contact, large").
-- **Active:** high power, long warning time, exact type and target lock (raises weapon accuracy) — but every enemy now knows exactly where you are, raising incoming accuracy.
+- **Passive** (the default): short warning time, coarse identification at first ("unknown contact, large"). Sensor bus power and damage set the detection range and identification speed.
+- **Active:** longer detection range and faster identification at the same power — but every enemy now knows exactly where you are, raising incoming accuracy: a tuned share of every enemy miss chance (difficulty misses and evasive thrust) is lost while active, and enemy hits deal more damage (they find weak points), so going active costs hull on every difficulty. Target lock for our own weapons is not built yet.
+- The player switches mode with the sensor control in the tactical plot's title bar or the **S** key; Tactical announces each switch ("Sensors going active, Captain."), mirrored in the transcript. Multipliers live in `sensorTuning.mode`.
 - Sensor damage and enemy jamming produce false or missing contacts on the plot.
 
 ### 5.7 Life support and crew
@@ -161,6 +162,8 @@ One adversary faction (name TBD) with a consistent design language: dark, angula
 | Heavy | **Siege monitor** | outside weapon range | Long-range artillery | Close distance with drive (power & heat) |
 | Heavy | **Battleship** | jump flash, huge return | Heavy kinetics + telegraphed main-gun charge | Present strongest arc, evade, or lance first |
 | Boss | **Dreadnought** | — | All of the above | Campaign finale |
+
+Every enemy type has a **movement behaviour** in its data, and movement rules use the behaviour, never the enemy kind. Each closes to its standoff range; then drones **orbit** the ship (so every PD quadrant gets work), cruisers **flank** slowly towards the weakest shield arc, frigates **fall back** a set distance when hit and close again, and missiles and battleships **approach and hold**. The plot draws a threat vector ahead of every moving contact.
 
 ## 7. Escalation and the threat director
 

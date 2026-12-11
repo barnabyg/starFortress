@@ -1,5 +1,5 @@
 import { enemyTypes, type EnemyTypeId } from "../data/enemies.ts";
-import { bearing, polar, range } from "../geometry.ts";
+import { polar } from "../geometry.ts";
 import type { System } from "../system.ts";
 
 declare module "../model.ts" {
@@ -32,7 +32,7 @@ declare module "../model.ts" {
   }
 }
 
-/** Brings in scheduled waves on time and flies enemies towards the ship. */
+/** Brings in scheduled waves on time and leaves flying them to `enemyMovement`. */
 export const threats: System = {
   id: "threats",
 
@@ -42,7 +42,7 @@ export const threats: System = {
     world.wavesToCome = false;
   },
 
-  tick({ world, rng, dt, emit }) {
+  tick({ world, rng, emit }) {
     for (const wave of world.scheduledWaves) {
       if (world.time < wave.startTime || world.wavesArrived.includes(wave.id)) continue;
       world.wavesArrived.push(wave.id);
@@ -82,24 +82,6 @@ export const threats: System = {
         bearing: wave.bearing,
         range: wave.range,
       });
-    }
-
-    const ship = world.ship.position;
-    for (const contact of world.contacts) {
-      const type = enemyTypes[contact.kind];
-      const distance = range(contact.position, ship);
-      if (distance <= type.standoffRange) {
-        contact.velocity = { x: 0, y: 0 };
-        continue;
-      }
-      const step = Math.min(type.speed * dt, distance - type.standoffRange);
-      const heading = bearing(contact.position, ship);
-      const next = polar(contact.position, heading, step);
-      contact.velocity = {
-        x: (next.x - contact.position.x) / dt,
-        y: (next.y - contact.position.y) / dt,
-      };
-      contact.position = next;
     }
   },
 };

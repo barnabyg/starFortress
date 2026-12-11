@@ -67,6 +67,7 @@ const systemLabels: Record<CompartmentSystemId, string> = {
   sensors: "SENSORS",
   lifeSupport: "LIFE SUPPORT",
   damageControl: "DC",
+  ftl: "FTL",
   reactor: "REACTOR",
 };
 

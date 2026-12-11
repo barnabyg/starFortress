@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createEngagement, type DomainEvent, type Scenario } from "./index.ts";
+import { bearing, createEngagement, type DomainEvent, type Scenario } from "./index.ts";
 
 const cruiserAt = (bearing: number, extra: Partial<Scenario> = {}): Scenario => ({
   id: "cruiser",
@@ -67,8 +67,11 @@ describe("cruisers", () => {
     engagement.submit({ type: "setHeading", heading: 120 });
     engagement.advance(15);
     const events = engagement.drainEvents();
-    // The lance fires as soon as the bow is within tolerance; the kill ends the engagement.
-    expect(Math.abs(engagement.snapshot().ship.heading - 120)).toBeLessThan(2.5);
+    // The lance fires as soon as the bow is within tolerance of the cruiser (which slides
+    // round towards a weaker arc as the ship turns); the kill ends the engagement.
+    const [kill] = ofType(events, "shipDestroyed");
+    const killBearing = kill ? bearing({ x: 0, y: 0 }, kill.position) : Number.NaN;
+    expect(Math.abs(engagement.snapshot().ship.heading - killBearing)).toBeLessThan(2.5);
     expect(ofType(events, "lanceFired")).toEqual([
       expect.objectContaining({ targetId: "k-1", destroyed: true }),
     ]);

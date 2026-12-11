@@ -4,6 +4,7 @@ import {
   range,
   timeToImpact,
   type DeepReadonly,
+  type SensorMode,
   type SizeClass,
   type Snapshot,
   type Vec2,
@@ -17,7 +18,7 @@ import {
   type PlotGlyph,
 } from "../contactLabels.ts";
 import type { PanelDefinition } from "../panel.ts";
-import { h, s, setText } from "../dom.ts";
+import { h, isTextField, s, setText } from "../dom.ts";
 import { helmOverlay } from "../plot/helmOverlay.ts";
 import { mainGunOverlay } from "../plot/mainGunOverlay.ts";
 import { shieldBands } from "../plot/shieldBands.ts";
@@ -28,7 +29,7 @@ export const PLOT_RANGE = 60_000;
 const RINGS = [20_000, 40_000, 60_000];
 /** SVG units per metre: the outer ring sits at radius 1000. */
 const K = 1000 / PLOT_RANGE;
-/** Seconds of projected track drawn ahead of each contact. */
+/** Seconds of threat vector (projected track) drawn ahead of each moving contact. */
 const TRACK_SECONDS = 20;
 
 const toPlot = (p: DeepReadonly<Vec2>): { x: number; y: number } => ({ x: p.x * K, y: -p.y * K });
@@ -100,7 +101,7 @@ const glyphKey = (contact: PlotContact): string => `${plotGlyph(contact)}-${cont
 
 function contactMarker(contact: PlotContact, onSelect: () => void): ContactMarker {
   const title = s("title");
-  const track = s("line", { class: "track" });
+  const track = s("line", { class: "track", "data-testid": "threat-vector" });
   const glyph = glyphFor(contact);
   const root = s(
     "g",
@@ -152,7 +153,10 @@ function refreshGlyph(marker: ContactMarker, contact: PlotContact): void {
   marker.root.setAttribute("aria-label", `Select ${contactName(contact)} ${contact.id}`);
 }
 
-/** Centre panel: range rings, sensor reach, the ship at the centre, and detected contacts. */
+/**
+ * Centre panel: range rings, sensor reach, the ship at the centre, and detected contacts. Its
+ * title bar holds the sensor mode switch (also the S key).
+ */
 export const tacticalPlot: PanelDefinition = {
   id: "tactical-plot",
   area: "centre",
@@ -182,6 +186,23 @@ export const tacticalPlot: PanelDefinition = {
       labelLayer,
     );
     const sensorLabel = h("span", { "data-testid": "sensor-range" });
+    const modeButton = h(
+      "button",
+      {
+        type: "button",
+        class: "btn sensor-mode",
+        "aria-pressed": "false",
+        "aria-label": "Sensors passive",
+        title: "Switch sensors passive / active (S)",
+        "data-testid": "sensor-mode",
+      },
+      "Passive",
+    );
+    let mode: SensorMode = "passive";
+    const toggleMode = (): void => {
+      ctx.submit({ type: "setSensorMode", mode: mode === "active" ? "passive" : "active" });
+    };
+    modeButton.addEventListener("click", toggleMode);
     const element = h(
       "section",
       { class: "panel tactical-plot", "aria-label": "Tactical plot" },
@@ -194,6 +215,8 @@ export const tacticalPlot: PanelDefinition = {
           { class: "label" },
           `Range ${PLOT_RANGE / 1000} km · North-up · Sensors `,
           sensorLabel,
+          " ",
+          modeButton,
         ),
       ),
       h("div", { class: "screen plot-screen", "data-testid": "tactical-plot" }, svg),
@@ -201,6 +224,20 @@ export const tacticalPlot: PanelDefinition = {
 
     const contacts = new Map<string, ContactMarker>();
     const labels = new Map<string, SVGTextElement>();
+
+    const onKey = (event: KeyboardEvent): void => {
+      if (!element.isConnected) {
+        // The control room was torn down (e.g. retry): stop listening.
+        document.removeEventListener("keydown", onKey);
+        return;
+      }
+      if (event.code !== "KeyS" || event.repeat) return;
+      if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      if (isTextField(event.target)) return;
+      event.preventDefault();
+      toggleMode();
+    };
+    document.addEventListener("keydown", onKey);
 
     return {
       element,
@@ -211,6 +248,15 @@ export const tacticalPlot: PanelDefinition = {
         const sensorRange = snapshot.sensors.detectionRange;
         sensorRing.setAttribute("r", (Math.min(sensorRange, PLOT_RANGE * 1.05) * K).toFixed(1));
         setText(sensorLabel, `${Math.round(sensorRange / 1000)} km`);
+        if (snapshot.sensors.mode !== mode) {
+          mode = snapshot.sensors.mode;
+          const active = mode === "active";
+          modeButton.setAttribute("aria-pressed", String(active));
+          modeButton.setAttribute("aria-label", `Sensors ${mode}`);
+          setText(modeButton, active ? "Active" : "Passive");
+          element.dataset.sensorMode = mode;
+          svg.classList.toggle("sensors-active", active);
+        }
         bands.update(snapshot.ship.heading, snapshot.shields.arcs);
         helm.update(snapshot);
         mainGuns.update(snapshot);
@@ -237,13 +283,20 @@ export const tacticalPlot: PanelDefinition = {
             const heading = Math.atan2(contact.velocity.x, contact.velocity.y) * (180 / Math.PI);
             view.glyph.setAttribute("transform", `rotate(${heading.toFixed(1)})`);
           }
-          // Project ahead, but not past the ship.
+          // Threat vector: project ahead along its velocity, but not past the ship. A contact
+          // holding still has none.
+          const moving = contact.velocity.x !== 0 || contact.velocity.y !== 0;
           const ahead = Math.min(
             TRACK_SECONDS,
             timeToImpact(contact.position, contact.velocity, origin),
           );
-          view.track.setAttribute("x2", (contact.velocity.x * ahead * K).toFixed(1));
-          view.track.setAttribute("y2", (-contact.velocity.y * ahead * K).toFixed(1));
+          if (moving) view.track.removeAttribute("display");
+          else view.track.setAttribute("display", "none");
+          view.track.setAttribute("x2", moving ? (contact.velocity.x * ahead * K).toFixed(1) : "0");
+          view.track.setAttribute(
+            "y2",
+            moving ? (-contact.velocity.y * ahead * K).toFixed(1) : "0",
+          );
           setText(
             view.title,
             `${contactName(contact)} · ${deg(bearing(origin, contact.position))} · ${(range(origin, contact.position) / 1000).toFixed(1)} km`,
