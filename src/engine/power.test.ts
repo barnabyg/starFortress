@@ -164,6 +164,7 @@ describe("brown-out", () => {
     "launchers",
     "lance",
     "drive",
+    "ftl",
   ] as const;
 
   it("with the battery empty, sheds systems from the bottom of the priority list", () => {

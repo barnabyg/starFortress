@@ -4,7 +4,7 @@ import type { EnemyFireFactors } from "../engine/index.ts";
 export const difficulties = ["easy", "normal", "hard"] as const;
 export type Difficulty = (typeof difficulties)[number];
 
-/** Campaign tuning: difficulty and refit. Starting values; expect to tune. */
+/** Campaign tuning: difficulty, FTL spool time and refit. Starting values; expect to tune. */
 export const campaignTuning = {
   /** Enemy count multiplier per wave (capital ships excepted), rounded, at least 1. */
   enemyCount: { easy: 0.75, normal: 1, hard: 1.25 } satisfies Record<Difficulty, number>,
@@ -18,6 +18,8 @@ export const campaignTuning = {
     normal: { hitChance: 1, damage: 1 },
     hard: { hitChance: 1, damage: 1.25 },
   } satisfies Record<Difficulty, EnemyFireFactors>,
+  /** Seconds the FTL spool takes to withdraw from an engagement (design doc §5.5: 60–120 s). */
+  ftlSpoolTime: { easy: 60, normal: 90, hard: 120 } satisfies Record<Difficulty, number>,
   /**
    * Refit between engagements, as fractions of what was lost: `repair` hull and compartment
    * damage, `restock` PD rounds, rail slugs and missiles, `crew` replacement crew. DC teams
@@ -36,6 +38,15 @@ export const scoreTuning = {
   hull: 1000,
   /** Points for winning; a defeat gets none. */
   victory: 500,
+  /** Points for withdrawing by FTL jump: well below a victory. A withdrawal gets no speed bonus. */
+  withdrawal: 150,
+  /**
+   * Fighting on is the reward for the risk: a victory's score before the multiplier never falls
+   * below `victoryFloor`, and a withdrawal's never rises above `withdrawalCap`. Keep the cap
+   * below the floor, so every withdrawal scores below every victory on the same difficulty.
+   */
+  victoryFloor: 500,
+  withdrawalCap: 400,
   /**
    * Points per enemy craft destroyed and per munition shot down. Kept small: counts grow with
    * the engagement and the difficulty, and must not drown out how well the ship came through.

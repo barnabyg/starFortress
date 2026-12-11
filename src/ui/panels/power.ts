@@ -23,9 +23,10 @@ const busLabels: Record<BusSystemId, string> = {
   sensors: "Sensors",
   lifeSupport: "Life sup",
   damageControl: "Dmg ctrl",
+  ftl: "FTL",
 };
 
-/** Column heads under the bus sliders: four characters at most, so 12 columns fit. */
+/** Column heads under the bus sliders: four characters at most, so 13 columns fit. */
 const busShortLabels: Record<BusSystemId, string> = {
   shieldBow: "BOW",
   shieldStarboard: "STBD",
@@ -39,6 +40,7 @@ const busShortLabels: Record<BusSystemId, string> = {
   sensors: "SENS",
   lifeSupport: "LIFE",
   damageControl: "DC",
+  ftl: "FTL",
 };
 
 const modes: readonly { mode: ReactorMode; label: string }[] = [

@@ -15,6 +15,7 @@ import {
   type Scenario,
   type Snapshot,
 } from "../engine/index.ts";
+import { scoreEngagement } from "./score.ts";
 import { campaignTuning, type Difficulty } from "./tuning.ts";
 
 export { difficulties, type Difficulty } from "./tuning.ts";
@@ -139,8 +140,8 @@ export function refit(
 }
 
 /**
- * The scenario to run: the engagement's data, the ship's condition, and difficulty (enemy count
- * and enemy fire). Ship state the scenario sets itself (e.g. a test scenario's `startingHull`
+ * The scenario to run: the engagement's data, the ship's condition, and difficulty (enemy count,
+ * enemy fire and FTL spool time). Ship state the scenario sets itself (e.g. a test scenario's `startingHull`
  * or `pdAmmo`) wins over the carried-over condition.
  */
 export function engagementScenario(
@@ -162,6 +163,7 @@ export function engagementScenario(
     startingCompartments: compartments,
     startingDcTeams: { ...condition.dcTeams },
     enemyFire: { ...campaignTuning.enemyFire[difficulty] },
+    ftlSpoolTime: campaignTuning.ftlSpoolTime[difficulty],
   };
   // A scenario that sets its own hull also sets its maximum (see the hull system).
   if (scenario.startingHull === undefined) carried.hullMax = condition.hullMax;
@@ -179,12 +181,35 @@ export function engagementScenario(
 
 /**
  * Where the campaign stands: the next engagement (0-based), the ship's condition for it, and
- * the running score (the sum of the won engagements' scores).
+ * the running score (the sum of the won and withdrawn engagements' scores).
  */
 export interface CampaignProgress {
   next: number;
   condition: ShipCondition;
   score: number;
+}
+
+/**
+ * Where the campaign goes after a finished engagement. A victory or a withdrawal advances it: the
+ * ship's condition goes through the refit and the engagement's score is banked. A defeat (or an
+ * engagement still running) returns null: it is retried from the condition the ship entered with.
+ */
+export function concludeEngagement(
+  progress: CampaignProgress,
+  snapshot: Snapshot,
+  difficulty: Difficulty,
+): { progress: CampaignProgress; report: RefitReport } | null {
+  const outcome = snapshot.outcome;
+  if (!outcome || outcome.result === "lost") return null;
+  const after = refit(conditionOf(snapshot), difficulty);
+  return {
+    progress: {
+      next: progress.next + 1,
+      condition: after.condition,
+      score: progress.score + scoreEngagement(outcome, difficulty).total,
+    },
+    report: after.report,
+  };
 }
 
 export type ProgressStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;

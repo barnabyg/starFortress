@@ -10,8 +10,9 @@ export interface EndAction {
 }
 
 /**
- * Victory or defeat overlay over the frozen control room, with the engagement's stats, its
- * score (total, rating and how it was built up) and the given actions (retry after a defeat, continue to the refit after a victory). The first action
+ * Victory, withdrawal or defeat overlay over the frozen control room, with the engagement's
+ * stats, its score (total, rating and how it was built up) and the given actions (retry after
+ * a defeat, continue to the refit after a victory or withdrawal). The first action
  * gets focus. Returns a function that removes it.
  */
 export function mountEndScreen(

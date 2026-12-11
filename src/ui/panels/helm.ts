@@ -1,6 +1,7 @@
 import { bearing, normaliseDegrees, type Snapshot } from "../../engine/index.ts";
 import { h, s, setText } from "../dom.ts";
-import { driveStatus, helmLine } from "../helmStatus.ts";
+import { guardedSwitch } from "../guardedSwitch.ts";
+import { driveStatus, ftlReadout, helmLine } from "../helmStatus.ts";
 import type { PanelDefinition } from "../panel.ts";
 import "./helm.css";
 
@@ -14,7 +15,8 @@ const needle = (deg: number, length: number): { x2: string; y2: string } => {
 
 /**
  * Helm (bottom right, above the cinematics setting): heading dial (click to order a heading), heading entry, "bow
- * to target", main-drive thrust and the drive on-line switch.
+ * to target", main-drive thrust, the drive on-line switch, and the FTL spool: a guarded switch
+ * that starts (or cancels) it, with its progress.
  */
 export const helmPanel: PanelDefinition = {
   id: "helm",
@@ -99,6 +101,22 @@ export const helmPanel: PanelDefinition = {
     });
     const status = h("span", { class: "label drive-status", "data-testid": "drive-status" });
 
+    let spooling = false;
+    const ftlSwitch = guardedSwitch({
+      label: "FTL",
+      onThrow: () => {
+        ctx.submit({ type: spooling ? "cancelFtlSpool" : "startFtlSpool" });
+      },
+    });
+    const ftlFill = h("div", { class: "fill" });
+    const ftlText = h("span", { class: "mono ftl-text", "data-testid": "ftl-progress" });
+    const ftlRow = h(
+      "div",
+      { class: "helm-row helm-ftl" },
+      ftlText,
+      h("div", { class: "bar" }, ftlFill),
+    );
+
     const element = h(
       "section",
       { class: "panel helm", "aria-label": "Helm", "data-panel": "helm" },
@@ -113,7 +131,8 @@ export const helmPanel: PanelDefinition = {
           line,
           h("div", { class: "helm-row" }, headingInput, toTarget),
           h("label", { class: "helm-row label" }, "Thrust ", thrust),
-          h("div", { class: "helm-row" }, offline),
+          h("div", { class: "helm-row" }, offline, ftlSwitch.element),
+          ftlRow,
         ),
       ),
     );
@@ -141,6 +160,14 @@ export const helmPanel: PanelDefinition = {
         offline.setAttribute("aria-pressed", String(!online));
         offline.classList.toggle("on-r", !online);
         toTarget.disabled = ctx.selection.current() === null;
+        const ftl = ftlReadout(snapshot.ftl);
+        spooling = snapshot.ftl.status === "spooling";
+        ftlSwitch.setFace(spooling ? "CANCEL FTL" : "SPOOL FTL");
+        ftlSwitch.setEngaged(spooling);
+        ftlSwitch.setAvailable(snapshot.ftl.status !== "jumped");
+        setText(ftlText, ftl.text);
+        ftlFill.style.width = `${String(Math.round(ftl.fraction * 100))}%`;
+        ftlRow.classList.toggle("spooling", spooling);
         const ordered = String(Math.round(helm.thrustOrder * 100));
         if (document.activeElement !== thrust && thrust.value !== ordered) thrust.value = ordered;
       },

@@ -9,15 +9,13 @@ import {
 import { audioTuning } from "./audio/tuning.ts";
 import { mountCutscenes } from "./cutscenes/controller.ts";
 import {
-  conditionOf,
+  concludeEngagement,
   createCampaignStore,
   engagementScenario,
   freshCondition,
-  refit,
   type CampaignProgress,
 } from "./game/campaign.ts";
 import { createDifficultySetting, tacticalPauseAllowed } from "./game/difficulty.ts";
-import { scoreEngagement } from "./game/score.ts";
 import { createSession } from "./game/session.ts";
 import { browserStorage } from "./settings.ts";
 import { campaign, type CampaignEngagement } from "./scenarios/campaign.ts";
@@ -130,7 +128,7 @@ function brief(progress: CampaignProgress): void {
   });
 }
 
-/** Run the engagement; when it is won or lost, freeze it and show the end screen. */
+/** Run the engagement; when it is won, withdrawn or lost, freeze it and show the end screen. */
 function play(progress: CampaignProgress): void {
   const engagement = engagements[progress.next];
   if (!engagement) return;
@@ -170,7 +168,8 @@ function play(progress: CampaignProgress): void {
     teardown();
     // Silent on the end screen and through the refit and briefing that follow.
     setAudioSuspended(true);
-    if (outcome.result === "lost") {
+    const after = concludeEngagement(progress, snapshot, level);
+    if (!after) {
       // Retry replays the engagement from the condition the ship entered it in.
       mountEndScreen(app, outcome, level, [
         {
@@ -182,13 +181,8 @@ function play(progress: CampaignProgress): void {
       ]);
       return;
     }
-    const after = refit(conditionOf(snapshot), level);
-    // Only the winning attempt scores: a lost engagement is retried, not banked.
-    const next: CampaignProgress = {
-      next: progress.next + 1,
-      condition: after.condition,
-      score: progress.score + scoreEngagement(outcome, level).total,
-    };
+    // A victory or withdrawal scores and moves on; a lost attempt is retried, not banked.
+    const next = after.progress;
     const following = engagements[next.next];
     store.save(next);
     mountEndScreen(app, outcome, level, [
@@ -201,7 +195,7 @@ function play(progress: CampaignProgress): void {
           }
           mountRefit(app, {
             report: after.report,
-            condition: after.condition,
+            condition: next.condition,
             next: following.scenario.name,
             onProceed: () => {
               brief(next);

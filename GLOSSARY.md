@@ -17,8 +17,10 @@
 - **Compartment** — a section of the ship on the damage-control schematic; the unit of fire, breach, crew and venting.
 - **Seal** — shut a compartment's pressure doors, so fire cannot spread into or out of it and DC teams cannot pass through it.
 - **Vent** — open a compartment to space: puts its fire out and kills the crew still inside. Refused while any of its systems runs. A vented compartment is sealed; opening its doors again repressurises it.
-- **Guarded switch** — a control for a drastic action (SCRAM, coolant dump, vent, seal) under a striped cover that must be lifted before the switch can be thrown. The damage-control switches act on the selected compartment, and their covers close when the selection changes.
+- **Guarded switch** — a control for a drastic action (SCRAM, coolant dump, vent, seal, FTL spool) under a striped cover that must be lifted before the switch can be thrown. The damage-control switches act on the selected compartment, and their covers close when the selection changes.
 - **DC team** — a damage-control team of crew that moves between compartments to fight fires and repair systems.
+- **FTL spool** — charging the FTL drive to jump out of an engagement: started and cancelled from the helm, it draws a large constant power and heavy hits set it back. When it completes the ship jumps.
+- **Withdrawal** — an engagement ended by an FTL jump rather than victory or loss. It scores less than a victory and is not rated, but the campaign moves on through the refit as after a win.
 - **Spinal lance** — the main gun, fixed along the bow; aimed by rotating the ship.
 - **PD (point defence)** — short-range weapons that kill missiles, drones and fighters.
 - **Rail battery** — a pair of slow-traversing turrets with a fixed arc (fore or aft), firing slugs at one target.
@@ -30,4 +32,4 @@
 - **Shot template** — a reusable camera/timing recipe the cut-scene director applies to an event.
 - **Announcement** — a voice line assembled from fragments and spoken by an officer role (Tactical, Engineering, Damage Control, Helm).
 - **In-game menu** — the pause menu opened with Esc or the Menu button during an engagement: resume, restart the engagement, or abandon to the title screen. Pauses on every difficulty, unlike the tactical pause, and silences all sound while open. Sound is also suspended between battles (end screen, refit, briefing).
-- **Score** — an engagement's points on the end screen, from hull kept, result, kills, missiles stopped, time and ammunition used, multiplied by difficulty. Its **rating** (bronze, silver, gold or none) judges the fight before the multiplier; only a victory is rated. The **campaign score** is the running total of the won engagements' scores.
+- **Score** — an engagement's points on the end screen, from hull kept, result, kills, missiles stopped, time and ammunition used, multiplied by difficulty. Its **rating** (bronze, silver, gold or none) judges the fight before the multiplier; only a victory is rated. The **campaign score** is the running total of the won and withdrawn engagements' scores.
