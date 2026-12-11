@@ -40,13 +40,16 @@ describe("helm", () => {
       engagement.submit({ type: "setBusAllocation", system: "rail", power: 0 });
       engagement.submit({ type: "setBusAllocation", system: "drive", power: 16 });
       engagement.submit({ type: "setThrust", thrust });
-      engagement.advance(60);
+      engagement.advance(1);
+      const thrustAtStart = engagement.snapshot().helm.thrust;
+      engagement.advance(59);
       const hits = engagement.drainEvents().filter((e) => e.type === "hitTaken").length;
-      return { hits, snapshot: engagement.snapshot() };
+      return { hits, thrustAtStart, snapshot: engagement.snapshot() };
     };
     const still = run(0);
     const burning = run(1);
-    expect(burning.snapshot.helm.thrust).toBe(1);
+    // Full thrust at first; orbiting drones may damage the drive later on.
+    expect(burning.thrustAtStart).toBe(1);
     expect(burning.hits).toBeLessThan(still.hits * 0.7);
     expect(burning.snapshot.heat.level).toBeGreaterThan(still.snapshot.heat.level);
 

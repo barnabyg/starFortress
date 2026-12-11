@@ -174,14 +174,15 @@ describe("engagement outcome", () => {
 });
 
 describe("hornet drones", () => {
-  it("close in and keep pecking at the hull from their side", () => {
+  it("close in from their side and keep pecking at the hull", () => {
     const engagement = withoutPd(createEngagement(scenario(drones(4)), 1));
     engagement.advance(30);
     const hits = ofType(engagement.drainEvents(), "hitTaken");
     // Four drones firing every couple of seconds for most of 30 s.
     expect(hits.length).toBeGreaterThan(30);
     expect(new Set(hits.map((h) => h.sourceKind))).toEqual(new Set(["hornet"]));
-    expect(new Set(hits.map((h) => h.arc))).toEqual(new Set(["port"]));
+    // They arrive to port; once engaging they orbit, so later hits come from other arcs too.
+    expect(hits[0]?.arc).toBe("port");
     expect(engagement.snapshot().hull.integrity).toBeLessThan(100 - 30);
   });
 });

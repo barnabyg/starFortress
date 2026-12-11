@@ -10,6 +10,8 @@
 - **Major warship** — an enemy of medium tier or above (cruisers and capital ships); identifying one is urgent and destroying one is a major event.
 - **Evacuate** — move a compartment's crew out of it, so venting or fire there does not kill them.
 - **Contact** — anything on the tactical plot; may be unidentified, misidentified, or a jamming phantom.
+- **Threat vector** — the line the tactical plot draws ahead of a moving contact along its velocity, showing where it is heading.
+- **Movement behaviour** — how an enemy type manoeuvres, set in its data: approach-and-hold, orbit, flank-to-weakest-arc or fall-back-when-hit. Movement rules use the behaviour, never the enemy kind.
 - **Arc** — one of the four shield quadrants: bow, stern, port, starboard.
 - **Bus** — the ship's power distribution network; split into port and starboard trunks.
 - **Brown-out** — demand exceeding reactor output plus battery; systems drop in the player's priority order.
