@@ -63,6 +63,20 @@ function everythingTheAnnouncerCanSay(): Pick<LineDraft, "speaker" | "fragments"
       },
     ];
     lines.push(...createAnnouncer().announce(capital, snapshot()));
+    // Attack runs and called launches, by this kind as attacker and as munition.
+    const attacker = contact("a", kindName, 90);
+    const runAndLaunch: DomainEvent[] = [
+      { type: "attackRunStarted", time: 10, contactId: "a", kind: kind(kindName), ...where },
+      ...Object.keys(enemyTypes).map((munition, i): DomainEvent => ({
+        type: "munitionLaunched",
+        time: 10,
+        munitionId: `m${String(i)}`,
+        kind: kind(munition),
+        launcherId: "a",
+        position: { x: 0, y: 0 },
+      })),
+    ];
+    lines.push(...createAnnouncer().announce(runAndLaunch, snapshot({ contacts: [attacker] })));
   }
   for (const arc of ARCS) {
     const hit: DomainEvent = {
@@ -131,7 +145,15 @@ describe("voice manifest", () => {
 
   it("voices first-playable kinds by name once identified, not as unknown contacts", () => {
     const subjects = new Set(said.map((line) => line.fragments[0]));
-    for (const kindName of ["hornet", "missile", "frigate", "cruiser", "battleship"]) {
+    for (const kindName of [
+      "hornet",
+      "missile",
+      "torpedo",
+      "frigate",
+      "destroyer",
+      "cruiser",
+      "battleship",
+    ]) {
       expect(subjects, kindName).toContain(`subject.${kindName}`);
     }
   });

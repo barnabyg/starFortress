@@ -18,12 +18,14 @@ export interface CampaignEngagement {
 
 /**
  * Threat-budget cost of one enemy of each type. Scripted missile salvos cost per missile;
- * a frigate's own salvos are part of its cost.
+ * a frigate's own salvos (and a destroyer's torpedoes) are part of its cost.
  */
 export const threatCost: Readonly<Record<EnemyTypeId, number>> = {
   hornet: 1,
   missile: 1,
+  torpedo: 2,
   frigate: 8,
+  destroyer: 10,
   cruiser: 15,
   battleship: 40,
 };
@@ -110,6 +112,7 @@ export const campaign: readonly CampaignEngagement[] = [
       notes: [
         "Overlapping waves from different bearings: decide what to kill first.",
         "Missile hits start fires. Send DC teams early, or vent if you must.",
+        "A destroyer makes torpedo runs: meet them with a strong arc, or kill it on approach.",
       ],
     },
     scenario: {
@@ -122,7 +125,7 @@ export const campaign: readonly CampaignEngagement[] = [
         wave("e4-w3", "cruiser", 1, 270, 42_000, 20),
         wave("e4-w4", "hornet", 12, 120, 40_000, 25),
         wave("e4-w5", "missile", 11, 330, 38_000, 70),
-        wave("e4-w6", "frigate", 1, 160, 45_000, 80),
+        wave("e4-w6", "destroyer", 1, 160, 45_000, 80),
       ],
     },
   },

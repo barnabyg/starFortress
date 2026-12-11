@@ -37,7 +37,11 @@ const toPlot = (p: DeepReadonly<Vec2>): { x: number; y: number } => ({ x: p.x * 
 const glyphPaths: Record<Exclude<PlotGlyph, "unknown">, string> = {
   drone: "M0,-16 L16,0 L0,16 L-16,0 Z",
   missile: "M0,-14 L9,10 L0,5 L-9,10 Z",
+  // Longer and thinner than a missile, with a bar for its heavier warhead.
+  torpedo: "M0,-22 L5,-12 L5,12 L0,18 L-5,12 L-5,-12 Z M-10,-6 L10,-6 L10,-2 L-10,-2 Z",
   frigate: "M-26,-10 L14,-10 L26,0 L14,10 L-26,10 L-18,0 Z",
+  // A long, narrow dart: built for speed.
+  destroyer: "M-30,-7 L6,-7 L36,0 L6,7 L-30,7 L-24,0 Z M-30,-14 L-10,-14 M-30,14 L-10,14",
   cruiser: "M-30,-12 L28,-12 L36,0 L28,12 L-30,12 L-22,0 Z M-40,-22 L40,-22",
   battleship:
     "M-40,-16 L34,-16 L46,0 L34,16 L-40,16 L-30,0 Z M-50,-26 L50,-26 M-50,26 L50,26 M-10,-6 L20,-6 L20,6 L-10,6 Z",
@@ -355,7 +359,8 @@ export const tacticalPlot: PanelDefinition = {
           label.setAttribute("x", (p.x + 70).toFixed(1));
           label.setAttribute("y", (p.y + 80).toFixed(1));
           const glyph = plotGlyph(first);
-          label.classList.toggle("munition", glyph === "missile");
+          const munition = first.kind !== null && enemyTypes[first.kind].category === "munition";
+          label.classList.toggle("munition", munition);
           label.classList.toggle("unknown", glyph === "unknown");
           setText(label, groupLabel(group, origin));
         }
