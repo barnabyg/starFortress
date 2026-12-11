@@ -73,7 +73,8 @@ export const compartments: Readonly<Record<CompartmentId, CompartmentSpec>> = {
     systems: [],
     crew: 10,
     adjacent: ["bridge", "forwardBattery"],
-    exposure: ["bow"],
+    // Armoured deep in the hull: no hit strikes it directly, but fire can spread in.
+    exposure: [],
     magazine: true,
   },
   pdForward: {

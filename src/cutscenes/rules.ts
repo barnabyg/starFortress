@@ -149,8 +149,9 @@ const hullHit: ShotRule = (event, snapshot) => {
 };
 
 /**
- * The magazine cooks off and the ship is lost: the same interior shot as a heavy hit, on the
- * side the magazine faces, over every other scene.
+ * The magazine cooks off and the ship is lost: the same interior shot as a heavy hit, over
+ * every other scene. The blast opens on the magazine's exposed side, or the bow for an armoured
+ * one.
  */
 const magazineDetonation: ShotRule = (event, snapshot) => {
   if (event.type !== "magazineDetonated") return undefined;

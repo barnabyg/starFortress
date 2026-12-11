@@ -113,7 +113,7 @@ Rail batteries start each engagement on **manual**; switching a battery to **aut
 
 The ship is divided into ~17 **compartments** on a schematic (bridge, reactor, engineering/drive, forward battery, aft battery, missile magazine, four shield generator rooms, PD clusters, sensors, life support plant, crew decks, hangar).
 
-The **missile magazine** sits beside the forward battery and under the bridge (joined to both), holds the launchers' missile stock and has a crew of 10; only hits on the bow can strike it. A save from before the magazine existed loads it at full crew and undamaged.
+The **missile magazine** sits beside the forward battery and under the bridge (joined to both), holds the launchers' missile stock and has a crew of 10. It is armoured deep in the hull, so no hit strikes it directly: fire reaches it by spreading from next door, or starts there when the heat sink runs hot. A save from before the magazine existed loads it at full crew and undamaged.
 
 Damage events:
 - **System damage:** a system loses efficiency or goes offline until repaired.
