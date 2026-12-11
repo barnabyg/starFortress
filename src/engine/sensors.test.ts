@@ -90,3 +90,51 @@ describe("identification", () => {
     expect(delay(12)).toBeLessThan(delay(3));
   });
 });
+
+describe("sensor mode", () => {
+  const startIn = (mode: "passive" | "active", scenario = farDrone): Engagement => {
+    const engagement = start(scenario, 8);
+    engagement.submit({ type: "setSensorMode", mode });
+    return engagement;
+  };
+
+  it("starts passive", () => {
+    const engagement = start(farDrone, 8);
+    engagement.advance(0.5);
+    expect(engagement.snapshot().sensors.mode).toBe("passive");
+  });
+
+  it("going active detects a contact earlier and further out at the same power", () => {
+    const passive = runUntil(startIn("passive"), "contactDetected");
+    const active = runUntil(startIn("active"), "contactDetected");
+
+    expect(active.time).toBeLessThan(passive.time);
+    expect(active.range).toBeGreaterThan(passive.range + 10_000);
+  });
+
+  it("going active identifies a detected contact sooner at the same power", () => {
+    // Close enough that both modes detect it at once, so only identification differs.
+    const close: Scenario = {
+      ...farDrone,
+      waves: [{ id: "w1", enemy: "hornet", count: 1, bearing: 45, range: 30_000, startTime: 0 }],
+    };
+    const delay = (mode: "passive" | "active"): number => {
+      const engagement = startIn(mode, close);
+      const detected = runUntil(engagement, "contactDetected");
+      return runUntil(engagement, "contactIdentified").time - detected.time;
+    };
+    expect(delay("active")).toBeLessThan(delay("passive"));
+  });
+
+  it("announces the switch once, and not when the mode is unchanged", () => {
+    const engagement = start(farDrone, 8);
+    engagement.submit({ type: "setSensorMode", mode: "passive" });
+    engagement.advance(0.1);
+    engagement.submit({ type: "setSensorMode", mode: "active" });
+    engagement.advance(0.1);
+    engagement.submit({ type: "setSensorMode", mode: "passive" });
+    engagement.advance(0.1);
+    const switches = engagement.drainEvents().filter((e) => e.type === "sensorModeChanged");
+    expect(switches.map((e) => e.mode)).toEqual(["active", "passive"]);
+  });
+});
