@@ -3,8 +3,8 @@
 .panel.weapons {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding-block: 6px;
+  gap: 2px;
+  padding-block: 4px;
 }
 
 .weapons .title {
@@ -16,7 +16,7 @@
 .weapons .wlist {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 0;
   flex: none;
 }
 
@@ -42,7 +42,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 10px;
-  padding: 1px 8px;
+  padding: 0 8px;
   background: #0a0e12;
   border: 1px solid #1f262d;
   border-left: 3px solid var(--cyan);
@@ -112,7 +112,7 @@
 .weapons .rail-detail {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .weapons .rules {
@@ -132,7 +132,7 @@
 
 .weapons .rule {
   flex: 1;
-  padding: 1px 6px;
+  padding: 0 6px;
   font: inherit;
   font-size: 11px;
   line-height: 14px;
