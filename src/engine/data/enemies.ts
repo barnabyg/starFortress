@@ -87,6 +87,10 @@ export interface EnemyType {
   speed: number;
   /** The range at which it stops closing, metres. 0 flies into the hull. */
   standoffRange: number;
+  /** Threat-budget points one costs the threat director (a frigate's own salvos are included). */
+  cost: number;
+  /** Distance from the ship at which the threat director releases its waves, metres. */
+  spawnRange: number;
   /** Default half-width of a wave's spawn fan, degrees. */
   spawnSpread: number;
   /** Fractional jitter on a wave's spawn range (0.1 = ±10 %). */
@@ -106,6 +110,8 @@ export const enemyTypes = {
     attack: { kind: "gun", damage: 2, interval: 2, range: 3_000 },
     speed: 300,
     standoffRange: 2_000,
+    cost: 1,
+    spawnRange: 42_000,
     spawnSpread: 6,
     rangeJitter: 0.05,
   },
@@ -120,6 +126,8 @@ export const enemyTypes = {
     attack: { kind: "impact", damage: 4 },
     speed: 1_500,
     standoffRange: 0,
+    cost: 1,
+    spawnRange: 38_000,
     spawnSpread: 3,
     rangeJitter: 0.03,
   },
@@ -134,6 +142,8 @@ export const enemyTypes = {
     attack: { kind: "salvo", munition: "missile", count: 4, interval: 20, range: 30_000 },
     speed: 150,
     standoffRange: 18_000,
+    cost: 8,
+    spawnRange: 45_000,
     spawnSpread: 10,
     rangeJitter: 0.05,
   },
@@ -155,6 +165,8 @@ export const enemyTypes = {
     },
     speed: 120,
     standoffRange: 15_000,
+    cost: 15,
+    spawnRange: 42_000,
     spawnSpread: 8,
     rangeJitter: 0.05,
   },
@@ -173,6 +185,8 @@ export const enemyTypes = {
     arrival: "jump",
     speed: 60,
     standoffRange: 20_000,
+    cost: 40,
+    spawnRange: 36_000,
     spawnSpread: 4,
     rangeJitter: 0.03,
   },

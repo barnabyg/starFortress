@@ -25,7 +25,7 @@ declare module "../model.ts" {
 }
 
 /**
- * Win and loss. Won when every wave has arrived and no threat is left; lost when hull
+ * Win and loss. Won when every wave (timed or from the threat director) has arrived and no threat is left; lost when hull
  * integrity reaches zero, reactor containment breaches or crew effectiveness reaches zero.
  * Ticks last. Other loss conditions (magazine detonation) add a `LossCause` and a check here.
  */
@@ -36,7 +36,7 @@ export const outcome: System = {
     world.outcome = null;
   },
 
-  tick({ world, scenario, emit }) {
+  tick({ world, emit }) {
     if (world.outcome) return;
     const stats = { ...world.stats };
     // Hull is never repaired mid-engagement, so what it entered with is what is left plus losses.
@@ -56,8 +56,11 @@ export const outcome: System = {
       return;
     }
     // A scenario without waves (a sandbox or system test) never ends in victory.
+    const waves = world.scheduledWaves;
     const allArrived =
-      scenario.waves.length > 0 && scenario.waves.every((w) => world.wavesArrived.includes(w.id));
+      !world.wavesToCome &&
+      waves.length > 0 &&
+      waves.every((w) => world.wavesArrived.includes(w.id));
     if (allArrived && world.contacts.length === 0) {
       world.outcome = { result: "won", time: world.time, stats, hullKept };
       emit({ type: "engagementWon", stats });
