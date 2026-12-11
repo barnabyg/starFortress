@@ -7,8 +7,8 @@
  * urgency x take, at `clipPath(...)`. Adding a phrase means adding an entry here.
  */
 
-/** Officer roles with a voice in the first playable. Engineering and Helm come later. */
-export type Speaker = "tactical" | "damageControl";
+/** Officer roles with a voice in the first playable. Engineering comes later. */
+export type Speaker = "tactical" | "damageControl" | "helm";
 
 /** Calm for routine reports, urgent for critical ones. Each fragment is recorded in both. */
 export type Urgency = "calm" | "urgent";
@@ -41,8 +41,10 @@ export interface FragmentEntry {
 }
 
 const BOTH: readonly Speaker[] = ["tactical", "damageControl"];
+const ALL: readonly Speaker[] = ["tactical", "damageControl", "helm"];
 const TAC: readonly Speaker[] = ["tactical"];
 const DC: readonly Speaker[] = ["damageControl"];
+const HELM: readonly Speaker[] = ["helm"];
 
 function fragment(slot: Slot, text: string, speakers: readonly Speaker[]): FragmentEntry {
   return { slot, text, speakers, urgencies: ["calm", "urgent"], takes: 3 };
@@ -106,6 +108,7 @@ export const voiceManifest = {
   "system.sensors": fragment("system", "sensors", DC),
   "system.lifeSupport": fragment("system", "life support", DC),
   "system.damageControl": fragment("system", "damage-control gear", DC),
+  "system.ftl": fragment("system", "the FTL drive", DC),
   "system.reactor": fragment("system", "the reactor", DC),
   "system.unknown": fragment("system", "a system", DC),
   "conjunction.and": fragment("conjunction", "and", DC),
@@ -143,7 +146,13 @@ export const voiceManifest = {
   "compartment.hangar": fragment("compartment", "the hangar", DC),
   "compartment.unknown": fragment("compartment", "an unmarked compartment", DC),
 
-  "address.captain": fragment("address", "Captain", BOTH),
+  // Helm: the FTL spool, from starting it to the jump.
+  "helm.ftl-spooling": fragment("subject", "spooling the FTL drive", HELM),
+  "helm.ftl-halfway": fragment("subject", "FTL spool at fifty percent", HELM),
+  "helm.ftl-final": fragment("subject", "stand by to jump", HELM),
+  "helm.ftl-jump": fragment("subject", "jumping now", HELM),
+
+  "address.captain": fragment("address", "Captain", ALL),
 } as const satisfies Record<string, FragmentEntry>;
 
 export type FragmentId = keyof typeof voiceManifest;

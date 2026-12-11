@@ -92,6 +92,7 @@ const SPEECH_VOICE: Readonly<Record<Speaker, { pitch: number; rate: number; voic
   {
     tactical: { pitch: 1.05, rate: 1.1, voiceIndex: 0 },
     damageControl: { pitch: 0.75, rate: 1.0, voiceIndex: 1 },
+    helm: { pitch: 0.9, rate: 1.05, voiceIndex: 2 },
   };
 
 /** Speaking-time estimate, used as a safety net when a browser never fires `end`. */

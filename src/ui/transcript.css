@@ -2,6 +2,7 @@
 .ticker {
   --tactical: var(--cyan);
   --damage-control: #ff9a6a;
+  --helm: #b48cff;
   /* Long lines ellipsize instead of widening the grid column. */
   min-width: 0;
 }
@@ -32,6 +33,11 @@
   text-shadow: 0 0 8px var(--damage-control);
 }
 
+.ticker .line[data-speaker="helm"] .spk {
+  color: var(--helm);
+  text-shadow: 0 0 8px var(--helm);
+}
+
 .speaking {
   display: flex;
   align-items: center;
@@ -43,6 +49,10 @@
 
 .speaking[data-speaker="damageControl"] {
   --voice: #ff9a6a;
+}
+
+.speaking[data-speaker="helm"] {
+  --voice: #b48cff;
 }
 
 .speaking[data-speaker="none"] .wave {

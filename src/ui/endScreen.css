@@ -31,6 +31,11 @@
   text-shadow: 0 0 16px rgba(89, 255, 138, 0.6);
 }
 
+.end-screen[data-result="withdrawn"] .end-title {
+  color: var(--cyan);
+  text-shadow: 0 0 16px rgba(79, 227, 255, 0.6);
+}
+
 .end-screen[data-result="lost"] .end-title {
   color: var(--red);
   text-shadow: 0 0 16px rgba(255, 59, 48, 0.7);
