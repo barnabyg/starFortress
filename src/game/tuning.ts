@@ -37,10 +37,20 @@ export const campaignTuning = {
   refit: {
     easy: { repair: 0.85, restock: 0.85, crew: 0.85 },
     normal: { repair: 0.8, restock: 0.8, crew: 0.8 },
-    // Hard repairs and recrews like Normal (the competent captain should usually get past
-    // engagement 2 in sequence) but restocks only part of what was fired.
+    // Hard repairs and recrews like Normal (the competent captain should get past engagement 2
+    // in sequence on at least one seed in five) but restocks only part of what was fired.
     hard: { repair: 0.8, restock: 0.4, crew: 0.8 },
   } satisfies Record<Difficulty, { repair: number; restock: number; crew: number }>,
+  /**
+   * Compartment damage the refit leaves below this is cleared, so a room once hit can come back
+   * clean instead of keeping a sliver of damage for the rest of the campaign.
+   */
+  refitClearsDamageBelow: 0.05,
+  /**
+   * Seconds of repair window after a victory: the win is locked in and damage control works on
+   * until the ship jumps out (or the captain ends it).
+   */
+  repairWindow: 45,
 };
 
 /** Engagement score: what each part of the fight is worth. Starting values; expect to tune. */

@@ -80,7 +80,7 @@ export type {
 } from "./systems/launchers.ts";
 export { launcherTuning } from "./tuning/launchers.ts";
 export type { HullState } from "./systems/hull.ts";
-export type { LossCause, Outcome } from "./systems/outcome.ts";
+export type { LossCause, Outcome, RepairWindow, RepairWindowEnd } from "./systems/outcome.ts";
 export { TICK_HZ } from "./tuning/core.ts";
 export type { AlertCondition } from "./systems/alert.ts";
 export {

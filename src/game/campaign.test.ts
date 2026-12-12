@@ -122,6 +122,30 @@ describe("ship condition between engagements", () => {
     );
   });
 
+  it("refit clears light damage it leaves and keeps heavier damage in part", () => {
+    const fresh = freshCondition();
+    const before: ShipCondition = {
+      ...fresh,
+      compartments: {
+        ...fresh.compartments,
+        engineering: { ...fresh.compartments.engineering, damage: 0.2 },
+        hangar: { ...fresh.compartments.hangar, damage: 1 },
+      },
+    };
+    const { compartments } = refit(before, "normal").condition;
+    // Normal repairs 80 %: 0.2 leaves 0.04, under the threshold; 1 leaves 0.2.
+    expect(compartments.engineering.damage).toBe(0);
+    expect(compartments.hangar.damage).toBeCloseTo(0.2, 6);
+  });
+
+  it("gives campaign engagements a repair window after victory, unless the scenario sets its own", () => {
+    const fresh = freshCondition();
+    expect(engagementScenario(salvoAtUs, fresh, "normal").repairWindow).toBe(45);
+    expect(engagementScenario({ ...salvoAtUs, repairWindow: 0 }, fresh, "hard").repairWindow).toBe(
+      0,
+    );
+  });
+
   it("refit replaces some lost crew", () => {
     const before = battered();
     const crew = (c: ShipCondition) =>

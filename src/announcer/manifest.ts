@@ -116,6 +116,7 @@ export const voiceManifest = {
   "dc.cannot-vent": fragment("subject", "cannot vent", DC),
   "dc.cook-off": fragment("subject", "magazine cook-off in", DC),
   "dc.magazine-fire-out": fragment("subject", "magazine fire is out", DC),
+  "dc.area-secure": fragment("subject", "area secure, we jump in", DC),
 
   // Seconds left on a countdown (the magazine cook-off): every value its tuning can call.
   "seconds.60": fragment("state", "sixty seconds", DC),

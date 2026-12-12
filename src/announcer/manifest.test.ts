@@ -137,6 +137,8 @@ function everythingTheAnnouncerCanSay(): Pick<LineDraft, "speaker" | "fragments"
     { type: "cookOffStopped", time: 20, compartment: "magazine" },
   ];
   for (const event of cookOff) lines.push(...createAnnouncer().announce([event], snapshot()));
+  const secured: DomainEvent = { type: "areaSecured", time: 100, seconds: 45 };
+  lines.push(...createAnnouncer().announce([secured], snapshot()));
   for (let bearing = 0; bearing < 360; bearing += 45) {
     const position = polar({ x: 0, y: 0 }, bearing, 20_000);
     const jamming: DomainEvent[] = [

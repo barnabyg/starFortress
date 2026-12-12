@@ -16,6 +16,7 @@ declare module "../model.ts" {
 /** Green with nothing on the plot, yellow with detected hostiles, red when one is close. */
 export const alert: System = {
   id: "alert",
+  runsInRepairWindow: true,
 
   init(world) {
     world.alert = "green";

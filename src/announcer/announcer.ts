@@ -380,6 +380,14 @@ const rules: Rules = {
       priority: "urgent",
     })),
 
+  /** "Area secure, we jump in forty-five seconds, Captain." The repair window after a victory. */
+  areaSecured: (events) =>
+    events.slice(-1).map((e) => ({
+      speaker: "damageControl",
+      fragments: ["dc.area-secure", secondsFragment(e.seconds), "address.captain"],
+      priority: "urgent",
+    })),
+
   /** "Spooling the FTL drive, Captain." */
   ftlSpoolStarted: () => [helm("helm.ftl-spooling", "routine")],
   ftlSpoolHalfway: () => [helm("helm.ftl-halfway", "routine")],
