@@ -54,7 +54,9 @@ const app: HTMLElement = root;
  * separate keys so tests never touch a real campaign.
  */
 const params = new URLSearchParams(location.search);
-const testScenario = testScenarios[params.get("scenario") ?? ""];
+const chosen = testScenarios[params.get("scenario") ?? ""];
+// Test scenarios end at the last kill unless they ask for a repair window.
+const testScenario = chosen && { repairWindow: 0, ...chosen };
 const seed = Number(params.get("seed") ?? Date.now()) >>> 0;
 /** Test-only hook: `?holdCutscenes=1` keeps full-screen scenes up until skipped, so slow CI can't let them end mid-check. */
 const holdFullScreen = params.get("holdCutscenes") === "1";

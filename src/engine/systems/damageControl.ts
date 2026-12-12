@@ -467,7 +467,8 @@ function updateCookOff({ world, scenario, dt, emit }: SystemContext): void {
         emit({ type: "cookOffCountdown", compartment: id, seconds });
       }
     }
-    if (left <= 1e-9 && world.damageControl.detonated === null) {
+    // In the repair window the ship jumps out first (see `outcome`).
+    if (left <= 1e-9 && world.damageControl.detonated === null && !world.repairWindow) {
       compartment.cookOff = 0;
       world.damageControl.detonated = id;
       emit({ type: "magazineDetonated", compartment: id });
@@ -494,6 +495,7 @@ function updateRepairs({ world, dt, emit }: SystemContext): void {
  */
 export const damageControl: System = {
   id: "damageControl",
+  runsInRepairWindow: true,
 
   init(world, scenario) {
     const state = {} as Record<CompartmentId, CompartmentState>;

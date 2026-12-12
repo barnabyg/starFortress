@@ -66,6 +66,7 @@ export function addHeat(world: WorldState, amount: number): void {
  */
 export const heat: System = {
   id: "heat",
+  runsInRepairWindow: true,
 
   init(world, scenario) {
     world.heat = {

@@ -1,0 +1,47 @@
+/* Over the top of the tactical plot, below its title, inside the centre column. */
+.repair-window {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  z-index: 4;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 14px;
+  color: var(--green);
+  background: rgba(2, 8, 4, 0.85);
+  border: 1px solid var(--green-dim);
+  border-radius: 4px;
+  box-shadow: 0 0 18px rgba(89, 255, 138, 0.25);
+}
+
+.repair-window[hidden] {
+  display: none;
+}
+
+.repair-window > * {
+  white-space: nowrap;
+}
+
+.repair-window-title {
+  font-size: 16px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  text-shadow: 0 0 10px var(--green);
+}
+
+.repair-window-text {
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: var(--text);
+}
+
+.repair-window-text .mono {
+  font-size: 18px;
+  color: var(--green);
+}

@@ -5,6 +5,7 @@ import { damageControlPanel } from "./damageControl.ts";
 import { heatPanel } from "./heat.ts";
 import { helmPanel } from "./helm.ts";
 import { powerPanel } from "./power.ts";
+import { repairWindowBanner } from "./repairWindow.ts";
 import { shieldsPanel } from "./shields.ts";
 import { tacticalPlot } from "./tacticalPlot.ts";
 import { weaponsPanel } from "./weapons.ts";
@@ -18,6 +19,7 @@ export const panels: readonly PanelDefinition[] = [
   powerPanel,
   heatPanel,
   tacticalPlot,
+  repairWindowBanner,
   weaponsPanel,
   shieldsPanel,
   damageControlPanel,

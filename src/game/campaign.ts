@@ -169,6 +169,7 @@ export function engagementScenario(
     startingDcTeams: { ...condition.dcTeams },
     enemyFire: { ...campaignTuning.enemyFire[difficulty] },
     ftlSpoolTime: campaignTuning.ftlSpoolTime[difficulty],
+    repairWindow: campaignTuning.repairWindow,
   };
   const holdBack = campaignTuning.holdBack[difficulty];
   if (holdBack) carried.holdBack = { ...holdBack };

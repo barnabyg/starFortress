@@ -261,6 +261,7 @@ function tickBus({ world, dt, emit }: SystemContext): void {
 /** Reactor, battery, lance capacitors, bus allocation and brown-out. Ticks first. */
 export const power: System = {
   id: "power",
+  runsInRepairWindow: true,
 
   init(world, scenario) {
     const mode = scenario.reactorMode ?? "nominal";

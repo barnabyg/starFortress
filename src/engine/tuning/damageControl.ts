@@ -23,6 +23,8 @@ export const damageControlTuning = {
   // --- fire ---
   /** Intensity a new fire starts at (0 to 1). */
   fireStartIntensity: 0.15,
+  /** In the repair window after a victory, the ship jumps out once a cook-off has this many seconds left. */
+  repairWindowCookOffMargin: 1,
   /** Intensity gained per second while burning. Full fire in ~85 s if left alone. */
   fireGrowth: 0.01,
   /** Fires at or above this intensity can spread. */

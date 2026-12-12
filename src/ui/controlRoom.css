@@ -100,6 +100,8 @@
 }
 .area-centre {
   grid-area: centre;
+  /* Anchors the repair-window banner over the plot. */
+  position: relative;
 }
 .area-right {
   grid-area: right;

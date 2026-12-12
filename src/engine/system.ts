@@ -17,6 +17,11 @@ export interface SystemContext {
  */
 export interface System {
   readonly id: string;
+  /**
+   * Keeps ticking (and taking commands) through the repair window after a victory. Every other
+   * system stops at the last kill.
+   */
+  readonly runsInRepairWindow?: boolean;
   /** Add this system's initial state to the world. */
   init?(world: WorldState, scenario: Scenario): void;
   /** Called at the start of a tick for every queued player command; ignore unknown types. */

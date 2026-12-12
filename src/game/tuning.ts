@@ -46,6 +46,11 @@ export const campaignTuning = {
    * clean instead of keeping a sliver of damage for the rest of the campaign.
    */
   refitClearsDamageBelow: 0.05,
+  /**
+   * Seconds of repair window after a victory: the win is locked in and damage control works on
+   * until the ship jumps out (or the captain ends it).
+   */
+  repairWindow: 45,
 };
 
 /** Engagement score: what each part of the fight is worth. Starting values; expect to tune. */

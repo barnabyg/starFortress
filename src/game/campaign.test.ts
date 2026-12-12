@@ -138,6 +138,14 @@ describe("ship condition between engagements", () => {
     expect(compartments.hangar.damage).toBeCloseTo(0.2, 6);
   });
 
+  it("gives campaign engagements a repair window after victory, unless the scenario sets its own", () => {
+    const fresh = freshCondition();
+    expect(engagementScenario(salvoAtUs, fresh, "normal").repairWindow).toBe(45);
+    expect(engagementScenario({ ...salvoAtUs, repairWindow: 0 }, fresh, "hard").repairWindow).toBe(
+      0,
+    );
+  });
+
   it("refit replaces some lost crew", () => {
     const before = battered();
     const crew = (c: ShipCondition) =>

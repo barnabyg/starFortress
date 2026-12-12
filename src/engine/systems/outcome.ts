@@ -1,5 +1,6 @@
 import type { CombatStats } from "../combat.ts";
-import type { System } from "../system.ts";
+import type { System, SystemContext } from "../system.ts";
+import { damageControlTuning } from "../tuning/damageControl.ts";
 
 export type LossCause = "hullDestroyed" | "containmentBreach" | "magazineDetonation" | "crewLost";
 
@@ -16,12 +17,41 @@ export type Outcome =
   | ({ result: "withdrawn" } & OutcomeBase)
   | ({ result: "lost"; cause: LossCause } & OutcomeBase);
 
+/**
+ * The repair window after a victory: the last enemy is gone and the win is locked in, but the
+ * ship has `endsAt - time` seconds before it jumps out, for damage control to fight fires and
+ * repair. Only systems marked `runsInRepairWindow` tick, and nothing can now lose the
+ * engagement. `won` is the outcome as it stood at the last kill; it becomes `outcome` when the
+ * window closes.
+ */
+export interface RepairWindow {
+  endsAt: number;
+  won: Outcome & { result: "won" };
+}
+
+/** Why a repair window closed: its time ran out, the captain ended it, or a magazine was about to cook off. */
+export type RepairWindowEnd = "timeUp" | "endedNow" | "cookOff";
+
 declare module "../model.ts" {
   interface WorldState {
     /** Null while the battle runs. Once set, the engine stops advancing. */
     outcome: Outcome | null;
+    /** Set between a victory and the jump out, while damage control has time to work. */
+    repairWindow: RepairWindow | null;
+  }
+  interface Scenario {
+    /** Seconds of repair window after a victory; 0 or unset ends the engagement at the last kill. */
+    repairWindow?: number;
+  }
+  interface PlayerCommandMap {
+    /** End the repair window now and jump out. */
+    endRepairWindow: NoPayload;
   }
   interface DomainEventMap {
+    /** The last enemy is gone: the win is locked in, and `seconds` of repair window begin. */
+    areaSecured: { seconds: number };
+    /** The repair window closed; the engagement ends as a victory. */
+    repairWindowEnded: { reason: RepairWindowEnd };
     engagementWon: { stats: CombatStats };
     engagementLost: { cause: LossCause; stats: CombatStats };
     engagementWithdrawn: { stats: CombatStats };
@@ -37,13 +67,32 @@ declare module "../model.ts" {
  */
 export const outcome: System = {
   id: "outcome",
+  runsInRepairWindow: true,
 
   init(world) {
     world.outcome = null;
+    world.repairWindow = null;
   },
 
-  tick({ world, emit }) {
+  command(command, ctx) {
+    if (command.type === "endRepairWindow" && ctx.world.repairWindow) {
+      closeRepairWindow(ctx, "endedNow");
+    }
+  },
+
+  tick(ctx) {
+    const { world, scenario, emit } = ctx;
     if (world.outcome) return;
+    const window = world.repairWindow;
+    if (window) {
+      // The ship jumps out before a burning magazine can detonate.
+      const cookingOff = Object.values(world.damageControl.compartments).some(
+        (c) => c.cookOff !== null && c.cookOff <= damageControlTuning.repairWindowCookOffMargin,
+      );
+      if (cookingOff) closeRepairWindow(ctx, "cookOff");
+      else if (world.time >= window.endsAt - 1e-9) closeRepairWindow(ctx, "timeUp");
+      return;
+    }
     const stats = { ...world.stats };
     // Hull is never repaired mid-engagement, so what it entered with is what is left plus losses.
     const entered = world.hull.integrity + stats.damageTaken;
@@ -75,8 +124,28 @@ export const outcome: System = {
       waves.length > 0 &&
       waves.every((w) => world.wavesArrived.includes(w.id));
     if (allArrived && world.contacts.length === 0) {
-      world.outcome = { result: "won", time: world.time, stats, hullKept };
+      const won = { result: "won" as const, time: world.time, stats, hullKept };
+      const seconds = scenario.repairWindow ?? 0;
+      if (seconds > 0) {
+        world.repairWindow = { endsAt: world.time + seconds, won };
+        emit({ type: "areaSecured", seconds });
+        return;
+      }
+      world.outcome = won;
       emit({ type: "engagementWon", stats });
     }
   },
 };
+
+/** End the repair window: the engagement ends as the victory locked in at the last kill. */
+function closeRepairWindow(
+  { world, emit }: Pick<SystemContext, "world" | "emit">,
+  reason: RepairWindowEnd,
+): void {
+  const window = world.repairWindow;
+  if (!window || world.outcome) return;
+  world.repairWindow = null;
+  world.outcome = window.won;
+  emit({ type: "repairWindowEnded", reason });
+  emit({ type: "engagementWon", stats: window.won.stats });
+}

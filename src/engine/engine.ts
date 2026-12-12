@@ -77,10 +77,14 @@ export function createEngagement(
     world.time = world.tick / TICK_HZ;
     const commands = queued;
     queued = [];
+    // In the repair window after a victory only damage control and what it needs run on.
+    const active = world.repairWindow
+      ? running.filter(({ system }) => system.runsInRepairWindow)
+      : running;
     for (const command of commands) {
-      for (const { system, ctx } of running) system.command?.(command, ctx);
+      for (const { system, ctx } of active) system.command?.(command, ctx);
     }
-    for (const { system, ctx } of running) system.tick(ctx);
+    for (const { system, ctx } of active) system.tick(ctx);
   };
 
   return {

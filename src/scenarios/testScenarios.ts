@@ -210,6 +210,23 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /** The quick win with a repair window after it, for the Area secured banner and End now. */
+  "e2e-repair-window": {
+    id: "e2e-repair-window",
+    name: "Engagement 01",
+    repairWindow: 45,
+    waves: [
+      {
+        id: "t-pair",
+        enemy: "hornet",
+        count: 2,
+        bearing: 90,
+        range: 6_000,
+        startTime: 0.5,
+        spread: 3,
+      },
+    ],
+  },
   /** Engineering already burning and no enemies: damage-control flows. */
   "e2e-fire": {
     id: "e2e-fire",
