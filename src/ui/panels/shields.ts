@@ -1,7 +1,13 @@
 import { arcBusLine, arcs, type Arc } from "../../engine/index.ts";
 import { h, isTextField, s, setText } from "../dom.ts";
 import type { PanelDefinition } from "../panel.ts";
-import { arcNames, arcPercent, arcStatus } from "../shieldStatus.ts";
+import {
+  arcNames,
+  arcPercent,
+  arcPowerOffsets,
+  arcStatus,
+  formatPowerOffset,
+} from "../shieldStatus.ts";
 import "./shields.css";
 
 /** Keyboard digit for each arc: 1–4 clockwise from the bow (`arcs` order). */
@@ -9,7 +15,8 @@ const digitArc = new Map<string, Arc>(arcs.map((arc, i) => [`Digit${String(i + 1
 
 /**
  * Right panel: shield arc quadrant control. Select an arc (click or 1–4), boost it (Shift+1–4
- * or the button), balance all arcs, or overload the selected arc.
+ * or the button), balance all arcs, or overload the selected arc. Each arc shows its strength
+ * and how many PU it has above or below an even share; Balance all is disabled when all are even.
  */
 export const shieldsPanel: PanelDefinition = {
   id: "shields",
@@ -20,6 +27,8 @@ export const shieldsPanel: PanelDefinition = {
     const arcButtons = new Map(
       arcs.map((arc, i) => {
         const value = h("span", { class: "pct mono" });
+        // PU above or below the even share, so a boosted arc reads differently from a selected one.
+        const offset = h("span", { class: "offset mono", "data-testid": `shield-offset-${arc}` });
         const button = h(
           "button",
           {
@@ -30,18 +39,22 @@ export const shieldsPanel: PanelDefinition = {
             "data-testid": `shield-arc-${arc}`,
           },
           h("span", { class: "nm" }, `${String(i + 1)} · ${arcNames[arc].short}`),
-          value,
+          h("span", { class: "val" }, value, offset),
         );
         button.addEventListener("click", () => {
           select(arc);
         });
-        return [arc, { button, value }] as const;
+        return [arc, { button, value, offset }] as const;
       }),
     );
 
     const status = h("div", { class: "arc-status mono", "data-testid": "shield-status" });
     const boostButton = h("button", { type: "button", class: "btn" });
-    const balanceButton = h("button", { type: "button", class: "btn" }, "Balance all");
+    const balanceButton = h(
+      "button",
+      { type: "button", class: "btn", "data-testid": "shield-balance" },
+      "Balance all",
+    );
     const overloadButton = h("button", { type: "button", class: "btn overload" });
     boostButton.addEventListener("click", () => {
       ctx.submit({ type: "boostShieldArc", arc: selected });
@@ -110,12 +123,17 @@ export const shieldsPanel: PanelDefinition = {
       element,
       update(snapshot) {
         const { shields, power, time } = snapshot;
-        for (const [arc, { button, value }] of arcButtons) {
+        const offsets = arcPowerOffsets(power.bus);
+        for (const [arc, { button, value, offset }] of arcButtons) {
           const state = shields.arcs[arc];
           const { tone } = arcStatus(arc, state, power.bus[arcBusLine[arc]], time);
           setText(value, state.burnedOutUntil !== null ? "OUT" : arcPercent(state));
           button.dataset.tone = tone;
+          setText(offset, formatPowerOffset(offsets[arc]));
+          offset.dataset.sign = offsets[arc] > 0 ? "up" : offsets[arc] < 0 ? "down" : "even";
         }
+        // Already even: balancing would change nothing, so say so rather than ignore the click.
+        balanceButton.disabled = arcs.every((arc) => offsets[arc] === 0);
         const state = shields.arcs[selected];
         const line = power.bus[arcBusLine[selected]];
         const { text, tone } = arcStatus(selected, state, line, time);

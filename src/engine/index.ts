@@ -96,6 +96,7 @@ export { powerTuning } from "./tuning/power.ts";
 export {
   arcBusLine,
   arcs,
+  balancedShieldAllocation,
   shieldedDamage,
   type ShieldArc,
   type ShieldState,

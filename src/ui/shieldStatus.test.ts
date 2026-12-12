@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BusLine, ShieldArc } from "../engine/index.ts";
-import { arcStatus } from "./shieldStatus.ts";
+import { arcPowerOffsets, arcStatus, formatPowerOffset } from "./shieldStatus.ts";
 
 const arc = (over: Partial<ShieldArc> = {}): ShieldArc => ({
   strength: 0.8,
@@ -47,5 +47,43 @@ describe("arc status line", () => {
       text: "STERN · UNPOWERED",
       tone: "down",
     });
+  });
+});
+
+describe("arc power offsets", () => {
+  const bus = (bow: number, starboard: number, stern: number, port: number) =>
+    ({
+      shieldBow: { allocation: bow },
+      shieldStarboard: { allocation: starboard },
+      shieldStern: { allocation: stern },
+      shieldPort: { allocation: port },
+    }) as unknown as Parameters<typeof arcPowerOffsets>[0];
+
+  it("is zero on every arc when the power is shared evenly", () => {
+    expect(arcPowerOffsets(bus(10, 10, 10, 10))).toEqual({
+      bow: 0,
+      starboard: 0,
+      stern: 0,
+      port: 0,
+    });
+  });
+
+  it("counts a whole-PU remainder on the bow as balanced, like the button does", () => {
+    expect(Object.values(arcPowerOffsets(bus(11, 10, 10, 10)))).toEqual([0, 0, 0, 0]);
+  });
+
+  it("shows how far a boosted arc is above its even share", () => {
+    expect(arcPowerOffsets(bus(22, 6, 6, 6))).toEqual({
+      bow: 12,
+      starboard: -4,
+      stern: -4,
+      port: -4,
+    });
+  });
+
+  it("formats offsets with a sign, and nothing when even", () => {
+    expect(formatPowerOffset(12)).toBe("+12");
+    expect(formatPowerOffset(-4)).toBe("−4");
+    expect(formatPowerOffset(0)).toBe("");
   });
 });

@@ -165,7 +165,7 @@ One adversary faction (name TBD) with a consistent design language: dark, angula
 | Light | **Corvette** | fast, erratic | Lays mines, harasses radiators | Rail batteries; ignore at your peril |
 | Light | **Frigate** | missile boat | Sustained salvos | Rail/missiles |
 | Light | **Destroyer** | high-speed run | Torpedo runs | Rotate a strong arc; kill on approach |
-| Medium | **Cruiser** | beam bloom on plot | Drains one shield arc continuously | Rotate, rebalance, focus fire |
+| Medium | **Cruiser** | beam bloom on plot | Drains one shield arc continuously | Rotate, boost the drained arc, focus fire |
 | Medium | **Jammer** | plot noise, phantom contacts | Degrades sensors and PD accuracy | Active sensors; prioritise kill |
 | Medium | **Boarding tender** | docking approach | Attaches pods; boarders fight compartment-by-compartment | Kill on approach; seal doors; vent occupied compartments |
 | Heavy | **Carrier** | launch flashes | Endless fighter waves until killed | Lance it — but it sits behind escorts |

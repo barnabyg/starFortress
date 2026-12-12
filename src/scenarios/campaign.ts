@@ -77,7 +77,7 @@ export const campaign: readonly CampaignEngagement[] = [
       summary: "An enemy cruiser is closing with drone escorts.",
       notes: [
         "Cruiser beams drain one shield arc and burn through it.",
-        "Rotate the ship or rebalance the arcs, and bring the spinal lance to bear.",
+        "Rotate the ship or boost the drained arc, and bring the spinal lance to bear.",
       ],
     },
     scenario: {

@@ -86,9 +86,29 @@
   border-color: var(--red-dim);
 }
 
+/* Selection is a neutral outline, not a glow: a glow reads as extra power. */
 .shields .arc[aria-pressed="true"] {
-  border-width: 2px;
-  box-shadow: 0 0 10px rgba(79, 227, 255, 0.45);
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.shields .arc .val {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.shields .arc .offset {
+  font-size: 9px;
+  line-height: 1;
+}
+
+.shields .arc .offset[data-sign="up"] {
+  color: var(--green);
+}
+
+.shields .arc .offset[data-sign="down"] {
+  color: var(--amber);
 }
 
 /* Compact buttons: the right column's spare height goes to the weapons panel. */
