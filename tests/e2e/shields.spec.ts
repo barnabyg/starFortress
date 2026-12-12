@@ -25,3 +25,23 @@ test("Shift+arc key boosts that arc and its plot band thickens", async ({ page }
   await expect.poll(() => bandWidth(band), { timeout: 10_000 }).toBeGreaterThan(before + 2);
   await expect(page.getByTestId("shield-arc-starboard")).toContainText("80%");
 });
+
+test("Balance all is disabled while the arcs are even and evens out a boost", async ({ page }) => {
+  await page.goto("/?scenario=e2e-drones&seed=1");
+  await startCampaign(page);
+
+  const balance = page.getByTestId("shield-balance");
+  // The bow starts selected, but its power is no different from the other arcs'.
+  await expect(balance).toBeDisabled();
+  await expect(page.getByTestId("shield-offset-bow")).toHaveText("");
+
+  await page.keyboard.press("Shift+1");
+  await expect(page.getByTestId("shield-offset-bow")).toHaveText("+6");
+  await expect(page.getByTestId("shield-offset-port")).toHaveText("−2");
+  await expect(balance).toBeEnabled();
+
+  await balance.click();
+  await expect(page.getByTestId("bus-value-shieldBow")).toHaveText("10");
+  await expect(page.getByTestId("shield-offset-bow")).toHaveText("");
+  await expect(balance).toBeDisabled();
+});

@@ -84,15 +84,27 @@ function boost({ world }: SystemContext, arc: Arc): void {
   }
 }
 
-function balance({ world }: SystemContext): void {
-  const bus = world.power.bus;
+/**
+ * The allocation each arc gets when the shield power is balanced: the arcs' total shared
+ * equally in whole PU, like the sliders, with any remainder going to the first arcs (bow first).
+ */
+export function balancedShieldAllocation(
+  bus: Readonly<Record<BusSystemId, { readonly allocation: number }>>,
+): Record<Arc, number> {
   const total = arcs.reduce((sum, arc) => sum + bus[arcBusLine[arc]].allocation, 0);
-  // Whole PU, like the sliders; any remainder goes to the first arcs (bow first).
   const share = Math.floor(total / arcs.length);
   const remainder = total - share * arcs.length;
+  const result = {} as Record<Arc, number>;
   arcs.forEach((arc, i) => {
-    bus[arcBusLine[arc]].allocation = share + Math.max(0, Math.min(1, remainder - i));
+    result[arc] = share + Math.max(0, Math.min(1, remainder - i));
   });
+  return result;
+}
+
+function balance({ world }: SystemContext): void {
+  const bus = world.power.bus;
+  const balanced = balancedShieldAllocation(bus);
+  for (const arc of arcs) bus[arcBusLine[arc]].allocation = balanced[arc];
 }
 
 function overload({ world, emit }: SystemContext, arc: Arc): void {

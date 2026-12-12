@@ -1,4 +1,13 @@
-import type { Arc, BusLine, DeepReadonly, ShieldArc } from "../engine/index.ts";
+import {
+  arcBusLine,
+  arcs,
+  balancedShieldAllocation,
+  type Arc,
+  type BusLine,
+  type BusSystemId,
+  type DeepReadonly,
+  type ShieldArc,
+} from "../engine/index.ts";
 
 export const arcNames: Record<Arc, { name: string; short: string }> = {
   bow: { name: "Bow", short: "BOW" },
@@ -41,3 +50,20 @@ export function arcStatus(
     tone: arc.strength < WEAK_STRENGTH ? "weak" : "strong",
   };
 }
+
+/**
+ * PU each arc has above (positive) or below (negative) the share "Balance all" would give it.
+ * All zero means the arcs are already balanced and the button would change nothing.
+ */
+export function arcPowerOffsets(
+  bus: DeepReadonly<Record<BusSystemId, { allocation: number }>>,
+): Record<Arc, number> {
+  const balanced = balancedShieldAllocation(bus);
+  const offsets = {} as Record<Arc, number>;
+  for (const arc of arcs) offsets[arc] = bus[arcBusLine[arc]].allocation - balanced[arc];
+  return offsets;
+}
+
+/** An arc's power offset as its button shows it: "+12", "−4", or nothing when even. */
+export const formatPowerOffset = (offset: number): string =>
+  offset > 0 ? `+${String(offset)}` : offset < 0 ? `−${String(-offset)}` : "";
