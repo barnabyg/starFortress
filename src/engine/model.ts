@@ -56,6 +56,8 @@ export interface WaveSpec {
   startTime: number;
   /** Half-width of the spawn fan in degrees; defaults to the enemy type's spread. */
   spread?: number;
+  /** Hull each enemy in the wave starts with; defaults to the enemy type's. For short test fights. */
+  hull?: number;
 }
 
 /** An engagement defined as data. Systems may add optional fields via declaration merging. */

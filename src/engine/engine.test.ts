@@ -33,6 +33,26 @@ describe("waves and contacts", () => {
     }
     expect(engagement.snapshot().contacts).toHaveLength(3);
   });
+
+  it("a wave's contacts start with the type's hull, or the wave's own when it sets one", () => {
+    const hulls: number[] = [];
+    const probe: System = {
+      id: "probe",
+      tick: ({ world }) => {
+        hulls.splice(0, hulls.length, ...world.contacts.map((c) => c.hull));
+      },
+    };
+    const scenario: Scenario = {
+      id: "hulls",
+      name: "Hulls",
+      waves: [
+        { id: "a", enemy: "frigate", count: 1, bearing: 0, range: 20_000, startTime: 0 },
+        { id: "b", enemy: "frigate", count: 1, bearing: 90, range: 20_000, startTime: 0, hull: 5 },
+      ],
+    };
+    createEngagement(scenario, 1, { systems: [threats, probe] }).advance(0.1);
+    expect(hulls).toEqual([enemyTypes.frigate.hull, 5]);
+  });
 });
 
 const contactRange = (engagement: Engagement, id: string): number => {

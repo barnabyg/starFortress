@@ -62,7 +62,7 @@ export const threats: System = {
           position: at,
           velocity: { x: 0, y: 0 },
           detected: false,
-          hull: type.hull,
+          hull: wave.hull ?? type.hull,
         });
         if (type.category === "munition") {
           emit({

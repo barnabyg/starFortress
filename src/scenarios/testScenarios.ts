@@ -78,7 +78,9 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
   },
   /**
    * Two frigates close abeam to starboard, where both rail batteries bear: auto rails split
-   * them and kill both with no player input; or Assign all puts both on one.
+   * them and kill both with no player input; or Assign all puts both on one. Light hulls keep
+   * the fight to about 20-35 s, well inside the e2e timeouts; at full frigate hull it ran to
+   * 70 s or more, or was lost.
    */
   "e2e-frigates": {
     id: "e2e-frigates",
@@ -92,6 +94,7 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
         range: 12_000,
         startTime: 0.2,
         spread: 10,
+        hull: 5,
       },
     ],
   },
