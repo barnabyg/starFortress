@@ -9,7 +9,7 @@
 - **Pacing profile** — an engagement's phases (duration, share of the budget, number of waves) giving build, spike, breathing space and bigger spike.
 - **Hold-back** — the threat director holding its next wave while the player is overwhelmed (hull, fires, heat throttle past the difficulty's tolerance); Easy and Normal only.
 - **Combination rule** — threats the threat director sends together as one dilemma, defined as data with a name, budget cost and earliest phase (e.g. cruiser crossfire: a cruiser with a missile salvo on the opposite arc).
-- **Refit** — the step between engagements that partly repairs damage, restocks ammunition and replaces crew; the rest carries over.
+- **Refit** — the step between engagements that partly repairs damage, restocks ammunition and replaces crew; the rest carries over. Compartment damage it leaves below 5 % is cleared, so a room can come back clean.
 - **Balance band** — the outcome and final-hull range a scripted player (passive, careless or competent) must reach in each campaign engagement and difficulty; the bands are the tuning contract, checked headlessly.
 - **Threat tier** — an enemy type's weight class (swarm, munition, light, medium, heavy, boss), as in the design doc's roster.
 - **Capital ship** — an enemy of heavy tier or above (e.g. the battleship); arrives as a set piece.

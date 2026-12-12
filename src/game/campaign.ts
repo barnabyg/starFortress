@@ -93,7 +93,7 @@ export interface RefitReport {
 
 /**
  * Make good part of what was lost: hull, compartment damage, crew and ammunition (PD rounds,
- * rail slugs and missiles).
+ * rail slugs and missiles). Compartment damage left below `refitClearsDamageBelow` is cleared.
  */
 export function refit(
   before: ShipCondition,
@@ -121,7 +121,9 @@ export function refit(
     const crew = Math.round(restore(c.crew, c.crewMax, t.crew));
     crewReplaced += crew - c.crew;
     if (c.damage > 0) compartmentsRepaired += 1;
-    compartments[id] = { ...c, crew, damage: c.damage * (1 - t.repair) };
+    const repaired = c.damage * (1 - t.repair);
+    const damage = repaired < campaignTuning.refitClearsDamageBelow ? 0 : repaired;
+    compartments[id] = { ...c, crew, damage };
   }
   const dcTeams = { ...before.dcTeams };
   for (const id of dcTeamIds) {

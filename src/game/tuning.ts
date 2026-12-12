@@ -41,6 +41,11 @@ export const campaignTuning = {
     // in sequence on at least one seed in five) but restocks only part of what was fired.
     hard: { repair: 0.8, restock: 0.4, crew: 0.8 },
   } satisfies Record<Difficulty, { repair: number; restock: number; crew: number }>,
+  /**
+   * Compartment damage the refit leaves below this is cleared, so a room once hit can come back
+   * clean instead of keeping a sliver of damage for the rest of the campaign.
+   */
+  refitClearsDamageBelow: 0.05,
 };
 
 /** Engagement score: what each part of the fight is worth. Starting values; expect to tune. */
