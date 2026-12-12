@@ -37,8 +37,8 @@ export const campaignTuning = {
   refit: {
     easy: { repair: 0.85, restock: 0.85, crew: 0.85 },
     normal: { repair: 0.8, restock: 0.8, crew: 0.8 },
-    // Hard repairs and recrews like Normal (the competent captain should usually get past
-    // engagement 2 in sequence) but restocks only part of what was fired.
+    // Hard repairs and recrews like Normal (the competent captain should get past engagement 2
+    // in sequence on at least one seed in five) but restocks only part of what was fired.
     hard: { repair: 0.8, restock: 0.4, crew: 0.8 },
   } satisfies Record<Difficulty, { repair: number; restock: number; crew: number }>,
 };

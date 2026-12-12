@@ -22,6 +22,13 @@ import { campaign } from "./campaign.ts";
 export const BALANCE_SEEDS = [1, 2, 3, 4, 5] as const;
 
 /**
+ * Seeds for bands stated as a share of runs (how often the competent captain gets past
+ * engagement 2 on Hard in sequence): five seeds are too few to measure a share, since one
+ * run decided by a sliver of hull flips the result.
+ */
+export const SHARE_SEEDS = Array.from({ length: 20 }, (_, i) => i + 1);
+
+/**
  * Per-test limit for headless runs. One seed of a whole campaign takes 1–3 s locally but
  * several times that on a CI runner, past Vitest's 5 s default.
  */
