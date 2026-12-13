@@ -48,6 +48,9 @@ const glyphPaths: Record<Exclude<PlotGlyph, "unknown" | "false">, string> = {
     "M-24,-10 L18,-10 L24,0 L18,10 L-24,10 Z M-8,-10 L-4,-10 L-4,-20 L-8,-20 Z M-18,-30 L6,-30 L-6,-20 Z M-34,-4 L-29,-16 L-26,-4 Z M28,-4 L31,-16 L36,-4 Z",
   battleship:
     "M-40,-16 L34,-16 L46,0 L34,16 L-40,16 L-30,0 Z M-50,-26 L50,-26 M-50,26 L50,26 M-10,-6 L20,-6 L20,6 L-10,6 Z",
+  // A stubby hull pushing a boarding pod ahead of it, docking clamps open.
+  tender:
+    "M-26,-9 L8,-9 L14,0 L8,9 L-26,9 Z M18,-6 L28,-6 L28,6 L18,6 Z M28,-14 L36,-14 L36,-8 M28,14 L36,14 L36,8",
 };
 
 /** Our own missile: a slim dart with a split tail, unlike the solid enemy missile arrowhead. */

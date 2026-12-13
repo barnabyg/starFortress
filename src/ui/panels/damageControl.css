@@ -114,6 +114,18 @@
   stroke-width: 3;
 }
 
+/* Boarders aboard: a red dashed outline over whatever else the room shows. */
+.dc-room.boarded rect {
+  stroke: var(--red);
+  stroke-width: 3;
+  stroke-dasharray: 6 3;
+}
+
+.dc-room.boarded .dc-status {
+  fill: #ff8a7a;
+  font-weight: 600;
+}
+
 .dc-room.selected rect {
   stroke: var(--amber);
   stroke-width: 2;
@@ -220,6 +232,7 @@
 }
 
 .dc-panel .dc-teams .moving,
+.dc-panel .dc-teams .repelling,
 .dc-panel .dc-teams .firefighting,
 .dc-panel .dc-teams .repairing {
   color: var(--cyan);

@@ -42,6 +42,7 @@ export {
   type EnemyTypeId,
   type Jamming,
   type MainGun,
+  type MovementBehaviour,
   type SizeClass,
   type ThreatTier,
 } from "./data/enemies.ts";
@@ -105,6 +106,7 @@ export { shieldTuning } from "./tuning/shields.ts";
 export { addHeat, type HeatState, type RadiatorState } from "./systems/heat.ts";
 export { heatTuning } from "./tuning/heat.ts";
 export {
+  boardingPoints,
   compartmentIds,
   compartments,
   dcTeamIds,

@@ -69,6 +69,7 @@ function everythingTheAnnouncerCanSay(): Pick<LineDraft, "speaker" | "fragments"
     const attacker = contact("a", kindName, 90);
     const runAndLaunch: DomainEvent[] = [
       { type: "attackRunStarted", time: 10, contactId: "a", kind: kind(kindName), ...where },
+      { type: "dockingApproach", time: 10, contactId: "a", kind: kind(kindName), ...where },
       ...Object.keys(enemyTypes).map((munition, i): DomainEvent => ({
         type: "munitionLaunched",
         time: 10,
@@ -119,6 +120,23 @@ function everythingTheAnnouncerCanSay(): Pick<LineDraft, "speaker" | "fragments"
     lines.push(damageControl.ventRefused(compartment, compartmentSpecs[compartment].systems));
   }
   lines.push(damageControl.ventRefused("engineering", [...busSystemIds, "reactor", "unknown"]));
+  for (const compartment of compartmentIds) {
+    const boarding: DomainEvent[] = [
+      {
+        type: "boardingPodAttached",
+        time: 10,
+        contactId: "b",
+        kind: kind("tender"),
+        arc: "bow",
+        compartment,
+        boarders: 8,
+        position: { x: 0, y: 250 },
+      },
+      { type: "boardersSpread", time: 10, from: "engineering", compartment, count: 4 },
+      { type: "boardersCleared", time: 10, compartment, by: "fighting" },
+    ];
+    lines.push(...createAnnouncer().announce(boarding, snapshot()));
+  }
   const ftl: DomainEvent[] = [
     { type: "ftlSpoolStarted", time: 10, spoolTime: 90 },
     { type: "ftlSpoolHalfway", time: 55 },
@@ -189,6 +207,19 @@ describe("voice manifest", () => {
     );
     for (const seconds of [t.cookOffSeconds, ...t.cookOffCallouts]) {
       expect(numbers).toContain(`seconds.${String(seconds)}`);
+    }
+  });
+
+  it("voices a tender's docking approach and boarders aboard, spreading and cleared", () => {
+    const fragments = new Set(said.flatMap((line) => line.fragments));
+    for (const id of [
+      "state.docking",
+      "dc.boarders-in",
+      "dc.boarders-moving",
+      "dc.boarders-cleared",
+      "subject.tender",
+    ]) {
+      expect(fragments).toContain(id);
     }
   });
 

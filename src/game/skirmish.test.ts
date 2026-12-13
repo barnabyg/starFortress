@@ -65,6 +65,7 @@ describe("skirmish rounds", () => {
         "jammer",
         "missile",
         "torpedo",
+        "tender",
       ].sort(),
     );
     expect(late?.setPieces.map((piece) => piece.enemy)).toEqual(["battleship"]);

@@ -13,6 +13,7 @@ describe("enemy threat tiers (design doc §6)", () => {
       cruiser: "medium",
       jammer: "medium",
       battleship: "heavy",
+      tender: "medium",
     });
   });
 
@@ -25,6 +26,7 @@ describe("enemy threat tiers (design doc §6)", () => {
       "cruiser",
       "jammer",
       "battleship",
+      "tender",
     ]);
   });
 
