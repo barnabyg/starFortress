@@ -224,3 +224,8 @@
   fill: var(--red);
   filter: drop-shadow(0 0 6px var(--red));
 }
+
+.tactical-plot .contact-carrier .glyph {
+  fill: var(--red);
+  filter: drop-shadow(0 0 6px var(--red));
+}

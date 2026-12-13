@@ -3,6 +3,7 @@ import {
   createEngagement,
   polar,
   type DomainEvent,
+  type EnemyTypeId,
   type Snapshot,
   type Vec2,
 } from "../engine/index.ts";
@@ -33,11 +34,11 @@ const snapshot: Snapshot = (() => {
   };
 })();
 
-const jumped = (time: number): DomainEvent => ({
+const jumped = (time: number, kind: EnemyTypeId = "battleship"): DomainEvent => ({
   type: "jumpArrived",
   time,
   contactId: "b-1",
-  kind: "battleship",
+  kind,
   sizeClass: "capital",
   bearing: 300,
   range: 30_000,
@@ -72,6 +73,19 @@ describe("capital arrival cut-scene", () => {
     expect(plan?.caption).toContain("BRG 300");
     expect(plan?.subtitle.text).toContain("bearing three-zero-zero");
     expect(plan?.subtitle.text).toContain("battleship");
+  });
+
+  it("plays a carrier's jump arrival full-screen too", () => {
+    const [b1] = snapshot.contacts;
+    if (!b1) throw new Error("no contact");
+    const carrier: Snapshot = { ...snapshot, contacts: [{ ...b1, kind: "carrier" }] };
+    const [plan] = director().direct([jumped(30, "carrier")], carrier);
+    expect(plan).toMatchObject({
+      shot: "capitalArrival",
+      display: "fullScreen",
+      subjectKind: "carrier",
+    });
+    expect(plan?.subtitle.text).toContain("carrier");
   });
 
   it("goes full-screen even inside the 20 s limit after a lesser full-screen scene", () => {

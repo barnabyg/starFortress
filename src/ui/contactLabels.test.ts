@@ -52,6 +52,17 @@ describe("contact labels on the tactical plot", () => {
     expect(groupLabel([jammer], origin)).toBe("JAMMER ×1 · 090° · 30 km");
   });
 
+  it("fighters and carriers show their own glyphs and plot labels", () => {
+    const fighter = contact({ kind: "fighter", identified: true, sizeClass: "small" });
+    expect(plotGlyph(fighter)).toBe("fighter");
+    expect(contactName(fighter)).toBe("Fighter");
+    expect(groupLabel([fighter, fighter], origin)).toBe("FIGHTER ×2 · 090° · 30 km");
+    const carrier = contact({ kind: "carrier", identified: true, sizeClass: "capital" });
+    expect(plotGlyph(carrier)).toBe("carrier");
+    expect(contactName(carrier)).toBe("Carrier");
+    expect(groupLabel([carrier], origin)).toBe("CARRIER ×1 · 090° · 30 km");
+  });
+
   it("a phantom seen through is marked false", () => {
     const phantom = contact({ id: "phantom-1", identified: true, falseContact: true });
     expect(plotGlyph(phantom)).toBe("false");

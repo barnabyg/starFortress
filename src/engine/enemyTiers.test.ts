@@ -13,11 +13,13 @@ describe("enemy threat tiers (design doc §6)", () => {
       cruiser: "medium",
       jammer: "medium",
       battleship: "heavy",
+      fighter: "swarm",
+      carrier: "heavy",
     });
   });
 
   it("calls only heavy and boss ships capital ships", () => {
-    expect(Object.keys(enemyTypes).filter(isCapitalShip)).toEqual(["battleship"]);
+    expect(Object.keys(enemyTypes).filter(isCapitalShip)).toEqual(["battleship", "carrier"]);
   });
 
   it("counts medium tier and up as major warships (cruisers included)", () => {
@@ -25,6 +27,7 @@ describe("enemy threat tiers (design doc §6)", () => {
       "cruiser",
       "jammer",
       "battleship",
+      "carrier",
     ]);
   });
 
