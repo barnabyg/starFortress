@@ -3,6 +3,7 @@ import {
   compartments,
   createEngagement,
   enemyTypes,
+  TICK_HZ,
   type CompartmentId,
   type DomainEvent,
   type Engagement,
@@ -177,6 +178,33 @@ describe("boarders", () => {
       (c) => c.boarders > 0,
     );
     expect(total.length).toBeGreaterThan(1);
+  });
+
+  it("that push on into a compartment act there from the next tick, not the tick they arrive", () => {
+    // The bridge comes first in the compartment order; with its other doors sealed, boarders
+    // can only spread into the sensor room, which comes after it.
+    for (const seed of [1, 3, 4, 5]) {
+      const engagement = createEngagement(aboard({ bridge: 8 }), seed);
+      for (const next of compartments.bridge.adjacent) {
+        if (next === "sensors") continue;
+        engagement.submit({ type: "sealCompartment", compartment: next, sealed: true });
+      }
+      let spread = false;
+      let before = room(engagement, "sensors");
+      for (let tick = 0; tick < 300 * TICK_HZ && !spread; tick++) {
+        before = room(engagement, "sensors");
+        engagement.advance(1 / TICK_HZ);
+        spread = ofType(engagement.drainEvents(), "boardersSpread").length > 0;
+      }
+      const label = `seed ${String(seed)}`;
+      expect(spread, label).toBe(true);
+      const sensors = room(engagement, "sensors");
+      // Nothing else is at work in the sensor room (the idle ship's heat can start a fire).
+      expect(before.fire, label).toBe(0);
+      expect(sensors.boarders, label).toBeGreaterThan(0);
+      expect(sensors.damage, label).toBe(before.damage);
+      expect(sensors.boarderKillDebt, label).toBe(0);
+    }
   });
 
   it("are held by sealed doors, their own or a neighbour's", () => {

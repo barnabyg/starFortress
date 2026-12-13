@@ -535,6 +535,9 @@ function killBoarders(
  */
 function updateBoarders(ctx: SystemContext): void {
   const { world, dt, emit } = ctx;
+  // Boarders that push on move after every compartment has acted, so they don't act twice in
+  // one tick in a compartment later in the order.
+  const moves: BoarderMove[] = [];
   for (const id of compartmentIds) {
     const compartment = world.damageControl.compartments[id];
     const boarders = compartment.boarders;
@@ -585,29 +588,41 @@ function updateBoarders(ctx: SystemContext): void {
       }
     }
 
-    spreadBoarders(ctx, id);
+    const move = spreadBoarders(ctx, id);
+    if (move) moves.push(move);
   }
+  const state = world.damageControl.compartments;
+  for (const { from, to, count } of moves) {
+    state[from].boarders -= count;
+    state[to].boarders += count;
+    emit({ type: "boardersSpread", from, compartment: to, count });
+  }
+}
+
+interface BoarderMove {
+  from: CompartmentId;
+  to: CompartmentId;
+  count: number;
 }
 
 /**
  * Now and then half of a compartment's boarders push on into a neighbour, as fire spreads:
  * only through doors that are open on both sides, and never into a vented or flooded room.
+ * Returns the move, for `updateBoarders` to make once every compartment has acted; null if
+ * they stay.
  */
-function spreadBoarders(ctx: SystemContext, id: CompartmentId): void {
-  const { world, rng, dt, emit } = ctx;
+function spreadBoarders(ctx: SystemContext, id: CompartmentId): BoarderMove | null {
+  const { world, rng, dt } = ctx;
   const state = world.damageControl.compartments;
   const compartment = state[id];
-  if (compartment.boarders < 2 || compartment.sealed) return;
-  if (rng.next() >= t.boarderSpreadRate * dt) return;
+  if (compartment.boarders < 2 || compartment.sealed) return null;
+  if (rng.next() >= t.boarderSpreadRate * dt) return null;
   const neighbours = compartments[id].adjacent.filter(
     (next) => !state[next].sealed && !state[next].vented && !state[next].flooded,
   );
   const next = pick(rng, neighbours);
-  if (!next) return;
-  const count = Math.ceil(compartment.boarders / 2);
-  compartment.boarders -= count;
-  state[next].boarders += count;
-  emit({ type: "boardersSpread", from: id, compartment: next, count });
+  if (!next) return null;
+  return { from: id, to: next, count: Math.ceil(compartment.boarders / 2) };
 }
 
 function updateRepairs({ world, dt, emit }: SystemContext): void {
