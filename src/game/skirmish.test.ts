@@ -65,11 +65,18 @@ describe("skirmish rounds", () => {
         "jammer",
         "missile",
         "torpedo",
+        "fighter",
+        "carrier",
         "tender",
       ].sort(),
     );
-    expect(late?.setPieces.map((piece) => piece.enemy)).toEqual(["battleship"]);
+    expect(late?.setPieces.map((piece) => piece.enemy)).toEqual(["battleship", "carrier"]);
     expect(skirmishRound(1).director?.setPieces).toEqual([]);
+    // A carrier comes once the round's budget can carry her as a set piece.
+    const carriers = (n: number) =>
+      skirmishRound(n).director?.setPieces.filter((piece) => piece.enemy === "carrier") ?? [];
+    expect(carriers(4)).toEqual([]);
+    expect(carriers(5)).toHaveLength(1);
     expect(late?.combinations).toContain("cruiserCrossfire");
     expect(late?.combinations).toContain("jammerSalvo");
   });
@@ -129,6 +136,14 @@ describe("a skirmish run", () => {
     expect(after.run.seed).toBe(42);
     expect(after.run.score).toBeGreaterThan(0);
     expect(after.report?.pdRoundsLoaded).toBeGreaterThanOrEqual(0);
+  });
+
+  it("earns refit supplies for a won round and carries what is unspent into the next", () => {
+    const first = concludeRound(startSkirmish(42), playedRound("won"), "normal");
+    expect(first.supplies?.earned).toBeGreaterThan(0);
+    expect(first.run.supplies).toBe(first.supplies?.carried);
+    const second = concludeRound(first.run, playedRound("won"), "normal");
+    expect(second.supplies?.brought).toBe(first.run.supplies);
   });
 
   it("ends on a withdrawal, banking the round's score with no refit", () => {

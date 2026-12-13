@@ -33,6 +33,8 @@ const SUBJECT_SIZE: Partial<Record<string, number>> = {
   cruiser: 300,
   jammer: 150,
   battleship: 600,
+  fighter: 12,
+  carrier: 560,
 };
 
 /** Rough length of an enemy kind's hull, metres (unknown kinds count as a frigate). */

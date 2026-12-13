@@ -48,6 +48,12 @@ const glyphPaths: Record<Exclude<PlotGlyph, "unknown" | "false">, string> = {
     "M-24,-10 L18,-10 L24,0 L18,10 L-24,10 Z M-8,-10 L-4,-10 L-4,-20 L-8,-20 Z M-18,-30 L6,-30 L-6,-20 Z M-34,-4 L-29,-16 L-26,-4 Z M28,-4 L31,-16 L36,-4 Z",
   battleship:
     "M-40,-16 L34,-16 L46,0 L34,16 L-40,16 L-30,0 Z M-50,-26 L50,-26 M-50,26 L50,26 M-10,-6 L20,-6 L20,6 L-10,6 Z",
+  // An X of swept wings: crewed small craft, unlike the drone's diamond.
+  fighter:
+    "M-16,-12 L-4,0 L-16,12 L-10,14 L0,4 L10,14 L16,12 L4,0 L16,-12 L10,-14 L0,-4 L-10,-14 Z",
+  // A long, flat-topped flight deck with an island to one side and open launch bays forward.
+  carrier:
+    "M-46,-14 L40,-14 L48,-8 L48,8 L40,14 L-46,14 Z M-30,-26 L-6,-26 L-6,-16 L-30,-16 Z M50,-10 L58,-10 M50,10 L58,10",
   // A stubby hull pushing a boarding pod ahead of it, docking clamps open.
   tender:
     "M-26,-9 L8,-9 L14,0 L8,9 L-26,9 Z M18,-6 L28,-6 L28,6 L18,6 Z M28,-14 L36,-14 L36,-8 M28,14 L36,14 L36,8",

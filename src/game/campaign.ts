@@ -5,6 +5,7 @@
  */
 import {
   compartmentIds,
+  compartments,
   createEngagement,
   dcTeamIds,
   isCapitalShip,
@@ -13,6 +14,7 @@ import {
   type CompartmentId,
   type DcTeamId,
   type EnemyTypeId,
+  type Outcome,
   type RailBatteryId,
   type Scenario,
   type Snapshot,
@@ -89,59 +91,243 @@ export interface RefitReport {
   crewReplaced: number;
   /** Compartments whose damage was reduced. */
   compartmentsRepaired: number;
+  /** Refit supplies the allocation cost. */
+  suppliesSpent: number;
 }
 
 /**
- * Make good part of what was lost: hull, compartment damage, crew and ammunition (PD rounds,
- * rail slugs and missiles). Compartment damage left below `refitClearsDamageBelow` is cleared.
+ * How a refit spends its supplies: `hull` and each compartment's damage in percent (of maximum
+ * hull, and of the compartment), replacement crew per compartment, and PD rounds, rail slugs per
+ * battery and missiles loaded. Anything left out gets nothing.
  */
-export function refit(
-  before: ShipCondition,
-  difficulty: Difficulty,
-): { condition: ShipCondition; report: RefitReport } {
-  const t = campaignTuning.refit[difficulty];
-  const restore = (value: number, max: number, fraction: number): number =>
-    value + (max - value) * fraction;
+export interface RefitAllocation {
+  hull: number;
+  compartments: Partial<Record<CompartmentId, number>>;
+  crew: Partial<Record<CompartmentId, number>>;
+  pdRounds: number;
+  railSlugs: Partial<Record<RailBatteryId, number>>;
+  missiles: number;
+}
 
-  const hull = restore(before.hull, before.hullMax, t.repair);
-  const pdAmmo = Math.round(restore(before.pdAmmo, before.pdAmmoCapacity, t.restock));
-  const missiles = Math.round(restore(before.missiles, before.missileCapacity, t.restock));
+/** An allocation that spends nothing. */
+export const emptyAllocation = (): RefitAllocation => ({
+  hull: 0,
+  compartments: {},
+  crew: {},
+  pdRounds: 0,
+  railSlugs: {},
+  missiles: 0,
+});
+
+const sum = (values: Partial<Record<string, number>>): number =>
+  Object.values(values).reduce<number>((total, v) => total + (v ?? 0), 0);
+
+/** What an allocation costs in refit supplies. */
+export function allocationCost(allocation: RefitAllocation): number {
+  const cost = campaignTuning.refitSupplies.cost;
+  return (
+    allocation.hull * cost.hullPercent +
+    sum(allocation.compartments) * cost.damagePercent +
+    sum(allocation.crew) * cost.crew +
+    allocation.pdRounds * cost.pdRound +
+    sum(allocation.railSlugs) * cost.slug +
+    allocation.missiles * cost.missile
+  );
+}
+
+/** Slack for rounding when checking an allocation against what it may restore or spend. */
+const EPSILON = 1e-9;
+
+/**
+ * Why `allocation` can't be applied to `before` within `supplies`, or null if it can: it
+ * overspends, repairs or restocks past the maximum, or has a negative or malformed amount
+ * (crew and ammunition come in whole units).
+ */
+export function refitProblem(
+  before: ShipCondition,
+  allocation: RefitAllocation,
+  supplies: number,
+): string | null {
+  const amount = (value: number | undefined, whole: boolean): boolean =>
+    value === undefined ||
+    (Number.isFinite(value) && value >= 0 && (!whole || Number.isInteger(value)));
+  const amounts = [
+    amount(allocation.hull, false),
+    ...Object.values(allocation.compartments).map((v) => amount(v, false)),
+    ...Object.values(allocation.crew).map((v) => amount(v, true)),
+    amount(allocation.pdRounds, true),
+    ...Object.values(allocation.railSlugs).map((v) => amount(v, true)),
+    amount(allocation.missiles, true),
+  ];
+  if (amounts.includes(false)) return "Amounts must be whole and not negative";
+  if (before.hull + (allocation.hull / 100) * before.hullMax > before.hullMax + EPSILON) {
+    return "Hull repaired past its maximum";
+  }
+  for (const id of compartmentIds) {
+    const c = before.compartments[id];
+    if ((allocation.compartments[id] ?? 0) / 100 > c.damage + EPSILON) {
+      return `${compartments[id].label} repaired past undamaged`;
+    }
+    if (c.crew + (allocation.crew[id] ?? 0) > c.crewMax) {
+      return `${compartments[id].label} crewed past its complement`;
+    }
+  }
+  if (before.pdAmmo + allocation.pdRounds > before.pdAmmoCapacity) return "PD rounds past capacity";
+  for (const id of railBatteryIds) {
+    if (before.railSlugs[id] + (allocation.railSlugs[id] ?? 0) > before.railSlugCapacity) {
+      return "Rail slugs past capacity";
+    }
+  }
+  if (before.missiles + allocation.missiles > before.missileCapacity) {
+    return "Missiles past capacity";
+  }
+  if (allocationCost(allocation) > supplies + EPSILON) return "Not enough supplies";
+  return null;
+}
+
+/**
+ * Apply a refit allocation to the ship's condition within `supplies`: returns the condition
+ * after it, the supplies left and what was made good. DC teams are restored to full strength
+ * free, and compartment damage left below `refitClearsDamageBelow` is cleared. Throws a
+ * RangeError for an allocation `refitProblem` rejects.
+ */
+export function applyRefit(
+  before: ShipCondition,
+  allocation: RefitAllocation,
+  supplies: number,
+): { condition: ShipCondition; supplies: number; report: RefitReport } {
+  const problem = refitProblem(before, allocation, supplies);
+  if (problem) throw new RangeError(problem);
+
+  const hull = Math.min(before.hullMax, before.hull + (allocation.hull / 100) * before.hullMax);
+  const pdAmmo = before.pdAmmo + allocation.pdRounds;
+  const missiles = before.missiles + allocation.missiles;
   const railSlugs = { ...before.railSlugs };
   let slugsLoaded = 0;
   for (const id of railBatteryIds) {
-    const slugs = Math.round(restore(before.railSlugs[id], before.railSlugCapacity, t.restock));
-    slugsLoaded += slugs - before.railSlugs[id];
-    railSlugs[id] = slugs;
+    const loaded = allocation.railSlugs[id] ?? 0;
+    railSlugs[id] += loaded;
+    slugsLoaded += loaded;
   }
-  const compartments = { ...before.compartments };
+  const rooms = { ...before.compartments };
   let crewReplaced = 0;
   let compartmentsRepaired = 0;
   for (const id of compartmentIds) {
     const c = before.compartments[id];
-    const crew = Math.round(restore(c.crew, c.crewMax, t.crew));
+    const crew = c.crew + (allocation.crew[id] ?? 0);
     crewReplaced += crew - c.crew;
-    if (c.damage > 0) compartmentsRepaired += 1;
-    const repaired = c.damage * (1 - t.repair);
-    const damage = repaired < campaignTuning.refitClearsDamageBelow ? 0 : repaired;
-    compartments[id] = { ...c, crew, damage };
+    const left = Math.max(0, c.damage - (allocation.compartments[id] ?? 0) / 100);
+    const damage = left < campaignTuning.refitClearsDamageBelow ? 0 : left;
+    if (damage < c.damage) compartmentsRepaired += 1;
+    rooms[id] = { ...c, crew, damage };
   }
   const dcTeams = { ...before.dcTeams };
   for (const id of dcTeamIds) {
-    // DC teams are always brought back to strength from the replacement draft.
+    // DC teams are always brought back to strength from the replacement draft, free.
     crewReplaced += before.dcTeamSize - before.dcTeams[id];
     dcTeams[id] = before.dcTeamSize;
   }
+  const spent = allocationCost(allocation);
   return {
-    condition: { ...before, hull, pdAmmo, railSlugs, missiles, compartments, dcTeams },
+    condition: { ...before, hull, pdAmmo, railSlugs, missiles, compartments: rooms, dcTeams },
+    supplies: Math.max(0, supplies - spent),
     report: {
       hullRepaired: hull - before.hull,
-      pdRoundsLoaded: pdAmmo - before.pdAmmo,
+      pdRoundsLoaded: allocation.pdRounds,
       slugsLoaded,
-      missilesLoaded: missiles - before.missiles,
+      missilesLoaded: allocation.missiles,
       crewReplaced,
       compartmentsRepaired,
+      suppliesSpent: spent,
     },
   };
+}
+
+/** Compartments in the order the standard allocation repairs them: reactor, magazine, the rest. */
+const repairOrder: readonly CompartmentId[] = [
+  "reactor",
+  "magazine",
+  ...compartmentIds.filter((id) => id !== "reactor" && id !== "magazine"),
+];
+
+/** Compartments in the order the standard allocation recrews them: manned systems first. */
+const crewOrder: readonly CompartmentId[] = [
+  ...compartmentIds.filter((id) => compartments[id].systems.length > 0),
+  ...compartmentIds.filter((id) => compartments[id].systems.length === 0),
+];
+
+/**
+ * The refit the captain gets without choosing: deterministic, spending in a fixed priority.
+ * Each category is made good by `standardShare` of what was lost, as far as `supplies` go:
+ * crew (manned systems first), then hull, then compartments (reactor, magazine, then the rest),
+ * then PD rounds, rail slugs and missiles in proportion to what was used. Whatever is left is
+ * not spent, so it carries over.
+ */
+export function standardAllocation(before: ShipCondition, supplies: number): RefitAllocation {
+  const { cost, standardShare: share } = campaignTuning.refitSupplies;
+  const allocation = emptyAllocation();
+  let left = Math.max(0, supplies);
+  /** As much of `wanted` as is affordable at `unitCost`, in whole units if `whole`. */
+  const take = (wanted: number, unitCost: number, whole: boolean): number => {
+    const raw = Math.max(0, Math.min(wanted, left / unitCost));
+    const amount = whole ? Math.floor(raw + EPSILON) : raw;
+    left = Math.max(0, left - amount * unitCost);
+    return amount;
+  };
+
+  for (const id of crewOrder) {
+    const c = before.compartments[id];
+    const crew = take(Math.round((c.crewMax - c.crew) * share), cost.crew, true);
+    if (crew > 0) allocation.crew[id] = crew;
+  }
+  const hullLost = ((before.hullMax - before.hull) / before.hullMax) * 100;
+  allocation.hull = take(hullLost * share, cost.hullPercent, false);
+  for (const id of repairOrder) {
+    const repair = take(before.compartments[id].damage * 100 * share, cost.damagePercent, false);
+    if (repair > 0) allocation.compartments[id] = repair;
+  }
+
+  // Ammunition shares what is left in proportion to what each kind would cost to make good.
+  const wantedSlugs = {} as Record<RailBatteryId, number>;
+  for (const id of railBatteryIds) {
+    wantedSlugs[id] = Math.round((before.railSlugCapacity - before.railSlugs[id]) * share);
+  }
+  const wantedPd = Math.round((before.pdAmmoCapacity - before.pdAmmo) * share);
+  const wantedMissiles = Math.round((before.missileCapacity - before.missiles) * share);
+  const wantedCost =
+    wantedPd * cost.pdRound + sum(wantedSlugs) * cost.slug + wantedMissiles * cost.missile;
+  const scale = wantedCost > left ? left / wantedCost : 1;
+  allocation.pdRounds = take(Math.floor(wantedPd * scale), cost.pdRound, true);
+  for (const id of railBatteryIds) {
+    const slugs = take(Math.floor(wantedSlugs[id] * scale), cost.slug, true);
+    if (slugs > 0) allocation.railSlugs[id] = slugs;
+  }
+  allocation.missiles = take(Math.floor(wantedMissiles * scale + EPSILON), cost.missile, true);
+  return allocation;
+}
+
+/**
+ * Refit supplies an engagement earns: a victory the difficulty's full pool, a withdrawal its
+ * `withdrawalShare`. A defeat earns none.
+ */
+export function suppliesEarned(result: Outcome["result"], difficulty: Difficulty): number {
+  const t = campaignTuning.refitSupplies;
+  const pool = t.pool[difficulty];
+  if (result === "won") return pool;
+  if (result === "withdrawn") return Math.round(pool * t.withdrawalShare);
+  return 0;
+}
+
+/** Supplies left after a refit that carry over to the next: at most `carryCap`. */
+export const carriedSupplies = (left: number): number =>
+  Math.min(campaignTuning.refitSupplies.carryCap, Math.max(0, left));
+
+/** The refit's supplies: earned this engagement, brought from the last refit, spent, carried on. */
+export interface RefitSupplies {
+  earned: number;
+  brought: number;
+  spent: number;
+  carried: number;
 }
 
 /**
@@ -206,35 +392,46 @@ function scaledDirector(spec: ThreatDirectorSpec, scale: number): ThreatDirector
 }
 
 /**
- * Where the campaign stands: the next engagement (0-based), the ship's condition for it, and
- * the running score (the sum of the won and withdrawn engagements' scores).
+ * Where the campaign stands: the next engagement (0-based), the ship's condition for it, the
+ * running score (the sum of the won and withdrawn engagements' scores), and the refit supplies
+ * carried over.
  */
 export interface CampaignProgress {
   next: number;
   condition: ShipCondition;
   score: number;
+  /** Refit supplies carried over from the last refit (none if absent). */
+  supplies?: number;
 }
 
 /**
  * Where the campaign goes after a finished engagement. A victory or a withdrawal advances it: the
- * ship's condition goes through the refit and the engagement's score is banked. A defeat (or an
+ * engagement earns refit supplies, the standard allocation spends them on the ship's condition
+ * (what is left carries over, up to the cap) and the engagement's score is banked. A defeat (or an
  * engagement still running) returns null: it is retried from the condition the ship entered with.
  */
 export function concludeEngagement(
   progress: CampaignProgress,
   snapshot: Snapshot,
   difficulty: Difficulty,
-): { progress: CampaignProgress; report: RefitReport } | null {
+): { progress: CampaignProgress; report: RefitReport; supplies: RefitSupplies } | null {
   const outcome = snapshot.outcome;
   if (!outcome || outcome.result === "lost") return null;
-  const after = refit(conditionOf(snapshot), difficulty);
+  const before = conditionOf(snapshot);
+  const brought = progress.supplies ?? 0;
+  const earned = suppliesEarned(outcome.result, difficulty);
+  const available = brought + earned;
+  const after = applyRefit(before, standardAllocation(before, available), available);
+  const carried = carriedSupplies(after.supplies);
   return {
     progress: {
       next: progress.next + 1,
       condition: after.condition,
       score: progress.score + scoreEngagement(outcome, difficulty).total,
+      supplies: carried,
     },
     report: after.report,
+    supplies: { earned, brought, spent: after.report.suppliesSpent, carried },
   };
 }
 

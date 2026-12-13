@@ -9,7 +9,9 @@
 - **Pacing profile** — an engagement's phases (duration, share of the budget, number of waves) giving build, spike, breathing space and bigger spike.
 - **Hold-back** — the threat director holding its next wave while the player is overwhelmed (hull, burning or boarded compartments, heat throttle past the difficulty's tolerance); Easy and Normal only.
 - **Combination rule** — threats the threat director sends together as one dilemma, defined as data with a name, budget cost and earliest phase (e.g. cruiser crossfire: a cruiser with a missile salvo on the opposite arc).
-- **Refit** — the step between engagements that partly repairs damage, restocks ammunition and replaces crew; the rest carries over. Compartment damage it leaves below 5 % is cleared, so a room can come back clean.
+- **Refit** — the step between engagements (and skirmish rounds) that spends **refit supplies** to repair hull and compartment damage, replace crew and restock ammunition; what isn't made good carries over. DC teams are restored to full strength free, and compartment damage it leaves below 5 % is cleared, so a room can come back clean.
+- **Refit supplies** — what the refit spends, earned by each victory (the difficulty's full pool) or withdrawal (a smaller share). Each kind of repair or restock costs supplies per unit; supplies left unspent carry over to the next refit, up to a cap.
+- **Standard allocation** — the refit the captain gets without choosing: it makes good a fixed share of what was lost, in priority order (crew in manned systems, hull, compartments with the reactor and magazine first, then ammunition in proportion to what was used), as far as the supplies go.
 - **Repair window** — the 45 s after a campaign or skirmish victory before the ship jumps out ("Area secured"). The win, score and time are locked in at the last kill; only power, heat, damage control and the alert run on, so DC teams can put out fires and repair before the refit. **End now** jumps at once; a burning magazine about to cook off ends it early, with no detonation.
 - **Balance band** — the outcome and final-hull range a scripted player (passive, careless or competent) must reach in each campaign engagement and difficulty; the bands are the tuning contract, checked headlessly.
 - **Threat tier** — an enemy type's weight class (swarm, munition, light, medium, heavy, boss), as in the design doc's roster.
@@ -18,6 +20,9 @@
 - **Evacuate** — move a compartment's crew out of it, so venting or fire there does not kill them.
 - **Contact** — anything on the tactical plot; may be unidentified, misidentified, or a jamming phantom.
 - **Jammer** — a medium-tier enemy that, while it has the ship in range, puts phantom contacts on the plot, lowers PD effectiveness and slows identification; active sensors reduce all three.
+- **Carrier** — a heavy-tier capital ship that stands off behind its escorts and launches fighter waves until it is destroyed; two lance hits kill it.
+- **Fighter** — a swarm-tier enemy craft a carrier launches (or the director sends): it orbits the ship and guns it at close range; a PD target, like a hornet drone.
+- **Launch** — a carrier's ability, set in its enemy data: the craft type, how many per launch, the interval and an optional total capacity. Launched craft come in beside the carrier, are not paid for from the threat budget, and stop coming when it dies.
 - **Phantom contact** — a false contact jamming puts on the plot near a real one's bearing. It looks like any unknown contact until sensors see through it; it is then marked **false** and soon removed.
 - **Threat vector** — the line the tactical plot draws ahead of a moving contact along its velocity, showing where it is heading.
 - **Movement behaviour** — how an enemy type manoeuvres, set in its data: approach-and-hold, orbit, flank-to-weakest-arc, fall-back-when-hit or attack run. Movement rules use the behaviour, never the enemy kind.

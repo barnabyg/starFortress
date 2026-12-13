@@ -18,10 +18,10 @@ import {
   type Snapshot,
 } from "../engine/index.ts";
 import {
-  conditionOf,
+  concludeEngagement,
   engagementScenario,
   freshCondition,
-  refit,
+  type CampaignProgress,
   type Difficulty,
   type ShipCondition,
 } from "../game/campaign.ts";
@@ -102,8 +102,9 @@ export function runFresh(
 
 /**
  * Play the whole campaign in order from a fresh ship, carrying its condition through each
- * refit, until the first engagement that is lost or unfinished (a withdrawal moves on, as in the
- * game). Returns every engagement played.
+ * refit (the standard allocation of the supplies earned and carried, as a captain who accepts
+ * it gets), until the first engagement that is lost or unfinished (a withdrawal moves on, as in
+ * the game). Returns every engagement played.
  */
 export function runCampaign(
   difficulty: Difficulty,
@@ -111,13 +112,11 @@ export function runCampaign(
   makePlayer: () => ScriptedPlayer,
 ): BalanceResult[] {
   const results: BalanceResult[] = [];
-  let condition = freshCondition();
-  for (let engagement = 1; engagement <= campaign.length; engagement++) {
-    const played = playEngagement(engagement, condition, difficulty, seed, makePlayer());
+  let progress: CampaignProgress | undefined = { next: 0, condition: freshCondition(), score: 0 };
+  for (let engagement = 1; progress && engagement <= campaign.length; engagement++) {
+    const played = playEngagement(engagement, progress.condition, difficulty, seed, makePlayer());
     results.push(played.summary);
-    const result = played.summary.result;
-    if (result !== "won" && result !== "withdrawn") break;
-    condition = refit(conditionOf(played.snapshot), difficulty).condition;
+    progress = concludeEngagement(progress, played.snapshot, difficulty)?.progress;
   }
   return results;
 }

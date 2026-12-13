@@ -80,6 +80,18 @@ function everythingTheAnnouncerCanSay(): Pick<LineDraft, "speaker" | "fragments"
       })),
     ];
     lines.push(...createAnnouncer().announce(runAndLaunch, snapshot({ contacts: [attacker] })));
+    // A carrier launch, by this kind as the carrier.
+    const craftLaunched: DomainEvent = {
+      type: "craftLaunched",
+      time: 10,
+      carrierId: "x",
+      kind: kind(kindName),
+      craft: "fighter",
+      waveId: "x-l1",
+      craftIds: ["x-l1-1", "x-l1-2"],
+      ...where,
+    };
+    lines.push(...createAnnouncer().announce([craftLaunched], snapshot()));
   }
   for (const count of [1, 2]) {
     const launch: DomainEvent = {

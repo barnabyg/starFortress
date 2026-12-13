@@ -22,6 +22,7 @@ import {
   concludeEngagement,
   freshCondition,
   type RefitReport,
+  type RefitSupplies,
   type ShipCondition,
 } from "./campaign.ts";
 import { difficulties, skirmishTuning, type Difficulty } from "./tuning.ts";
@@ -84,6 +85,8 @@ export interface SkirmishRun {
   condition: ShipCondition;
   /** The sum of the won and withdrawn rounds' scores. */
   score: number;
+  /** Refit supplies carried over from the last refit (none if absent). */
+  supplies?: number;
 }
 
 /** A new run from `seed`: round 1, a fresh ship, no score. */
@@ -96,25 +99,32 @@ export const startSkirmish = (seed: number): SkirmishRun => ({
 
 /**
  * Where the run goes after a finished round. A victory banks the round's score and goes on
- * through the refit (`report`), as in the campaign. A withdrawal banks the round's score and
- * ends the run, so jumping out every round can't farm score. A defeat ends the run with the
- * score banked before it.
+ * through the refit (`report`, and the refit `supplies` earned, spent and carried), as in the
+ * campaign. A withdrawal banks the round's score and ends the run, so jumping out every round
+ * can't farm score. A defeat ends the run with the score banked before it.
  */
 export function concludeRound(
   run: SkirmishRun,
   snapshot: Snapshot,
   difficulty: Difficulty,
-): { run: SkirmishRun; ended: boolean; report: RefitReport | null } {
+): {
+  run: SkirmishRun;
+  ended: boolean;
+  report: RefitReport | null;
+  supplies: RefitSupplies | null;
+} {
   const after = concludeEngagement(
-    { next: run.round, condition: run.condition, score: run.score },
+    { next: run.round, condition: run.condition, score: run.score, supplies: run.supplies ?? 0 },
     snapshot,
     difficulty,
   );
-  if (!after) return { run, ended: true, report: null };
+  if (!after) return { run, ended: true, report: null, supplies: null };
   const { next, condition, score } = after.progress;
-  const advanced = { ...run, round: next, condition, score };
-  if (snapshot.outcome?.result === "withdrawn") return { run: advanced, ended: true, report: null };
-  return { run: advanced, ended: false, report: after.report };
+  const advanced = { ...run, round: next, condition, score, supplies: after.supplies.carried };
+  if (snapshot.outcome?.result === "withdrawn") {
+    return { run: advanced, ended: true, report: null, supplies: null };
+  }
+  return { run: advanced, ended: false, report: after.report, supplies: after.supplies };
 }
 
 export const SKIRMISH_STORAGE_KEY = "starFortress.skirmish";

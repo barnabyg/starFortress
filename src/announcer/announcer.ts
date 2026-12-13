@@ -309,6 +309,30 @@ const rules: Rules = {
     });
   },
 
+  /**
+   * "Enemy carrier to port launching fighters, Captain." Every launch, like a capital ship's
+   * jump: a launch off a carrier's deck is seen whatever sensors say. One line per carrier.
+   */
+  craftLaunched(events, { snapshot }) {
+    return groupBy(events, (e) => e.carrierId).flatMap((group) => {
+      const last = group.at(-1);
+      if (!last) return [];
+      return [
+        {
+          speaker: "tactical",
+          fragments: [
+            subjectFragment(last.kind),
+            relativeSector(snapshot, last.position),
+            launchFragment(last.craft),
+            "address.captain",
+          ],
+          priority: "urgent",
+          subjectIds: [last.carrierId, ...group.flatMap((e) => e.craftIds)],
+        },
+      ];
+    });
+  },
+
   /** Our launchers fired: "Missiles away to starboard, Captain." One line per target. */
   missilesLaunched(events, { snapshot }) {
     return groupBy(events, (e) => e.targetId).map((group) => {

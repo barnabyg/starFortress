@@ -58,6 +58,31 @@ describe("announcer", () => {
     expect(texts).toContain("Enemy cruiser off the starboard bow, Captain.");
   });
 
+  it("calls a carrier's jump and each fighter launch from Tactical", () => {
+    const engagement = createEngagement(
+      {
+        id: "carrier",
+        name: "Carrier",
+        startingHull: 10_000,
+        waves: [{ id: "c", enemy: "carrier", count: 1, bearing: 90, range: 30_000, startTime: 0 }],
+      },
+      1,
+    );
+    const announcer = createAnnouncer();
+    const lines: { text: string; priority: string }[] = [];
+    for (let frame = 0; frame < 600; frame++) {
+      engagement.advance(0.1);
+      lines.push(...announcer.announce(engagement.drainEvents(), engagement.snapshot()));
+    }
+    const texts = lines.map((l) => l.text);
+    expect(texts).toContain("Enemy carrier to starboard dropping out of FTL, Captain.");
+    const launches = lines.filter(
+      (l) => l.text === "Enemy carrier to starboard launching fighters, Captain.",
+    );
+    expect(launches).toHaveLength(2);
+    expect(launches[0]?.priority).toBe("urgent");
+  });
+
   it("calls a destroyer's attack run and its torpedo launch from Tactical", () => {
     const engagement = createEngagement(
       {

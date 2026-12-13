@@ -30,17 +30,31 @@ export const campaignTuning = {
   /** Seconds the FTL spool takes to withdraw from an engagement (design doc §5.5: 60–120 s). */
   ftlSpoolTime: { easy: 60, normal: 90, hard: 120 } satisfies Record<Difficulty, number>,
   /**
-   * Refit between engagements, as fractions of what was lost: `repair` hull and compartment
-   * damage, `restock` PD rounds, rail slugs and missiles, `crew` replacement crew. DC teams
-   * always return to full strength.
+   * Refit supplies: what the refit spends to make good hull, compartment damage, crew and
+   * ammunition (DC teams are restored free). A victory earns the difficulty's `pool`; a
+   * withdrawal earns `withdrawalShare` of it. Supplies left unspent carry over to the next refit,
+   * up to `carryCap`. `cost` is supplies per unit: per percent of maximum hull, per percent of
+   * a compartment's damage, per crew member, PD round, rail slug and missile.
    */
-  refit: {
-    easy: { repair: 0.85, restock: 0.85, crew: 0.85 },
-    normal: { repair: 0.8, restock: 0.8, crew: 0.8 },
-    // Hard repairs and recrews like Normal (the competent captain should get past engagement 2
-    // in sequence on at least one seed in five) but restocks only part of what was fired.
-    hard: { repair: 0.8, restock: 0.4, crew: 0.8 },
-  } satisfies Record<Difficulty, { repair: number; restock: number; crew: number }>,
+  refitSupplies: {
+    pool: { easy: 120, normal: 100, hard: 90 } satisfies Record<Difficulty, number>,
+    withdrawalShare: 0.5,
+    carryCap: 50,
+    cost: {
+      hullPercent: 1,
+      damagePercent: 0.25,
+      crew: 0.5,
+      pdRound: 0.01,
+      slug: 0.1,
+      missile: 2,
+    },
+    /**
+     * The standard allocation makes good this share of what was lost in each category, in its
+     * priority order (crew in manned systems, hull, compartments, then ammunition), as far as
+     * the supplies go; the rest carries over.
+     */
+    standardShare: 0.8,
+  },
   /**
    * Compartment damage the refit leaves below this is cleared, so a room once hit can come back
    * clean instead of keeping a sliver of damage for the rest of the campaign.

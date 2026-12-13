@@ -7,7 +7,11 @@ import {
   engagementScenario,
   freshCondition,
   parseCampaignSave,
-  refit,
+  applyRefit,
+  refitProblem,
+  standardAllocation,
+  suppliesEarned,
+  type RefitAllocation,
   type Difficulty,
   type ShipCondition,
 } from "./campaign.ts";
@@ -20,6 +24,16 @@ const salvoAtUs: Scenario = {
     { id: "m", enemy: "missile", count: 6, bearing: 90, range: 3_000, startTime: 0, spread: 2 },
   ],
 };
+
+/** The refit a captain gets without choosing, on the supplies a fresh engagement earns. */
+function standardRefit(
+  before: ShipCondition,
+  difficulty: Difficulty,
+  result: "won" | "withdrawn" = "won",
+) {
+  const supplies = suppliesEarned(result, difficulty);
+  return applyRefit(before, standardAllocation(before, supplies), supplies);
+}
 
 /** Fight a short battle that damages the ship, and return its condition afterwards. */
 function battered(): ShipCondition {
@@ -78,7 +92,7 @@ describe("ship condition between engagements", () => {
   it("refit repairs part of the damage and restocks part of the ammunition", () => {
     const fresh = freshCondition();
     const before: ShipCondition = { ...battered(), pdAmmo: 0 };
-    const { condition: after, report } = refit(before, "normal");
+    const { condition: after, report } = standardRefit(before, "normal");
 
     expect(after.hull).toBeGreaterThan(before.hull);
     expect(after.hull).toBeLessThan(fresh.hullMax);
@@ -105,37 +119,11 @@ describe("ship condition between engagements", () => {
     expect(next.launchers.missiles).toBe(condition.missiles);
   });
 
-  it("refit restocks missiles by the difficulty's restock fraction", () => {
-    const fresh = freshCondition();
-    const before: ShipCondition = { ...fresh, missiles: 0 };
-    // Normal restocks 80 % of what was spent, hard 40 %.
-    const normal = refit(before, "normal");
-    expect(normal.condition.missiles).toBe(Math.round(fresh.missileCapacity * 0.8));
-    expect(normal.report.missilesLoaded).toBe(normal.condition.missiles);
-    expect(refit(before, "hard").condition.missiles).toBe(Math.round(fresh.missileCapacity * 0.4));
-  });
-
-  it("refit is more generous on easy than on hard", () => {
-    const before = battered();
-    expect(refit(before, "easy").condition.hull).toBeGreaterThan(
-      refit(before, "hard").condition.hull,
+  it("the standard refit restocks more on easy than on hard after a heavy engagement", () => {
+    const before: ShipCondition = { ...battered(), hull: 20, pdAmmo: 0, missiles: 0 };
+    expect(standardRefit(before, "easy").condition.pdAmmo).toBeGreaterThan(
+      standardRefit(before, "hard").condition.pdAmmo,
     );
-  });
-
-  it("refit clears light damage it leaves and keeps heavier damage in part", () => {
-    const fresh = freshCondition();
-    const before: ShipCondition = {
-      ...fresh,
-      compartments: {
-        ...fresh.compartments,
-        engineering: { ...fresh.compartments.engineering, damage: 0.2 },
-        hangar: { ...fresh.compartments.hangar, damage: 1 },
-      },
-    };
-    const { compartments } = refit(before, "normal").condition;
-    // Normal repairs 80 %: 0.2 leaves 0.04, under the threshold; 1 leaves 0.2.
-    expect(compartments.engineering.damage).toBe(0);
-    expect(compartments.hangar.damage).toBeCloseTo(0.2, 6);
   });
 
   it("gives campaign engagements a repair window after victory, unless the scenario sets its own", () => {
@@ -150,7 +138,7 @@ describe("ship condition between engagements", () => {
     const before = battered();
     const crew = (c: ShipCondition) =>
       Object.values(c.compartments).reduce((sum, x) => sum + x.crew, 0);
-    const after = refit(before, "normal");
+    const after = standardRefit(before, "normal");
     expect(crew(after.condition)).toBeGreaterThanOrEqual(crew(before));
     expect(after.report.crewReplaced).toBe(crew(after.condition) - crew(before));
   });
@@ -364,7 +352,9 @@ describe("after an engagement", () => {
     if (!after) return;
     expect(after.progress.next).toBe(2);
     expect(after.report.hullRepaired).toBeGreaterThan(0);
-    expect(after.progress.condition).toEqual(refit(conditionOf(snapshot), "normal").condition);
+    expect(after.progress.condition).toEqual(
+      standardRefit(conditionOf(snapshot), "normal", "withdrawn").condition,
+    );
     expect(after.progress.condition.hull).toBeLessThan(snapshot.hull.max);
     expect(after.progress.score).toBeGreaterThan(start.score);
   });
@@ -527,5 +517,264 @@ describe("campaign progress", () => {
     store.save({ next: 1, condition: freshCondition(), score: 0 });
     store.clear();
     expect(store.load()).toBeNull();
+  });
+});
+
+describe("refit supplies", () => {
+  const none: RefitAllocation = {
+    hull: 0,
+    compartments: {},
+    crew: {},
+    pdRounds: 0,
+    railSlugs: {},
+    missiles: 0,
+  };
+  const halfHull = (): ShipCondition => ({ ...freshCondition(), hull: 50 });
+
+  it("an allocation repairs hull by percent of maximum and spends supplies on it", () => {
+    const one = applyRefit(halfHull(), { ...none, hull: 10 }, 1000);
+    const two = applyRefit(halfHull(), { ...none, hull: 20 }, 1000);
+    expect(one.condition.hull).toBeCloseTo(60, 6);
+    expect(two.condition.hull).toBeCloseTo(70, 6);
+    expect(one.supplies).toBeLessThan(1000);
+    // Twice the repair costs twice the supplies.
+    expect(1000 - two.supplies).toBeCloseTo(2 * (1000 - one.supplies), 6);
+    expect(two.report.hullRepaired).toBeCloseTo(20, 6);
+    expect(two.report.suppliesSpent).toBeCloseTo(1000 - two.supplies, 6);
+  });
+  it("rejects an allocation that costs more than the supplies", () => {
+    const before = halfHull();
+    expect(refitProblem(before, { ...none, hull: 10 }, 0)).toMatch(/supplies/i);
+    expect(() => applyRefit(before, { ...none, hull: 10 }, 0)).toThrow(RangeError);
+  });
+
+  it("rejects repairing, recrewing or restocking past the maximum, and negative amounts", () => {
+    const fresh = freshCondition();
+    const worn: ShipCondition = {
+      ...fresh,
+      hull: 90,
+      pdAmmo: fresh.pdAmmoCapacity - 10,
+      missiles: fresh.missileCapacity - 1,
+      compartments: {
+        ...fresh.compartments,
+        reactor: { ...fresh.compartments.reactor, damage: 0.3, crew: 20 },
+      },
+    };
+    const plenty = 10_000;
+    const rejected: RefitAllocation[] = [
+      { ...none, hull: 11 },
+      { ...none, compartments: { reactor: 31 } },
+      { ...none, crew: { reactor: 3 } },
+      { ...none, pdRounds: 11 },
+      { ...none, missiles: 2 },
+      { ...none, railSlugs: { railFore: 1 } },
+      { ...none, hull: -1 },
+      { ...none, pdRounds: 0.5 },
+    ];
+    for (const allocation of rejected) {
+      expect(refitProblem(worn, allocation, plenty)).not.toBeNull();
+      expect(() => applyRefit(worn, allocation, plenty)).toThrow(RangeError);
+    }
+    // Exactly to the maximum is fine.
+    const full = applyRefit(
+      worn,
+      {
+        ...none,
+        hull: 10,
+        compartments: { reactor: 30 },
+        crew: { reactor: 2 },
+        pdRounds: 10,
+        missiles: 1,
+      },
+      plenty,
+    ).condition;
+    expect(full.hull).toBeCloseTo(100, 6);
+    expect(full.compartments.reactor).toMatchObject({ damage: 0, crew: 22 });
+    expect(full.pdAmmo).toBe(fresh.pdAmmoCapacity);
+    expect(full.missiles).toBe(fresh.missileCapacity);
+  });
+
+  it("restores DC teams to full strength free of supplies", () => {
+    const fresh = freshCondition();
+    const before: ShipCondition = { ...fresh, dcTeams: { ...fresh.dcTeams, A: 0, B: 1 } };
+    const after = applyRefit(before, none, 0);
+    expect(after.condition.dcTeams).toEqual(fresh.dcTeams);
+    expect(after.supplies).toBe(0);
+    expect(after.report.crewReplaced).toBe(2 * fresh.dcTeamSize - 1);
+  });
+
+  it("clears compartment damage left below 5 % and keeps heavier damage", () => {
+    const fresh = freshCondition();
+    const before: ShipCondition = {
+      ...fresh,
+      compartments: {
+        ...fresh.compartments,
+        engineering: { ...fresh.compartments.engineering, damage: 0.2 },
+        hangar: { ...fresh.compartments.hangar, damage: 1 },
+      },
+    };
+    const after = applyRefit(
+      before,
+      { ...none, compartments: { engineering: 16, hangar: 80 } },
+      100,
+    );
+    // 0.2 less 16 % leaves 0.04, under the threshold; 1 less 80 % leaves 0.2.
+    expect(after.condition.compartments.engineering.damage).toBe(0);
+    expect(after.condition.compartments.hangar.damage).toBeCloseTo(0.2, 6);
+    expect(after.report.compartmentsRepaired).toBe(2);
+  });
+
+  /** After a typical engagement on Normal: hull, compartments, crew and ammunition spent. */
+  function typicalNormal(): ShipCondition {
+    const fresh = freshCondition();
+    const room = (id: keyof ShipCondition["compartments"], damage: number, crewLost: number) => ({
+      ...fresh.compartments[id],
+      damage,
+      crew: fresh.compartments[id].crewMax - crewLost,
+    });
+    return {
+      ...fresh,
+      hull: 55,
+      pdAmmo: fresh.pdAmmoCapacity - 1_400,
+      railSlugs: { railFore: fresh.railSlugCapacity - 80, railAft: fresh.railSlugCapacity - 70 },
+      missiles: fresh.missileCapacity - 5,
+      compartments: {
+        ...fresh.compartments,
+        forwardBattery: room("forwardBattery", 0.3, 8),
+        pdForward: room("pdForward", 0.2, 6),
+        engineering: room("engineering", 0.15, 5),
+        crewDeckA: room("crewDeckA", 0.1, 6),
+      },
+    };
+  }
+
+  it("the standard allocation restores close to 80 % of what a typical Normal engagement cost", () => {
+    const before = typicalNormal();
+    const supplies = suppliesEarned("won", "normal");
+    const allocation = standardAllocation(before, supplies);
+    const { condition: after } = applyRefit(before, allocation, supplies);
+    const fresh = freshCondition();
+    const restored = (was: number, now: number, max: number) => (now - was) / (max - was);
+    expect(restored(before.hull, after.hull, fresh.hullMax)).toBeCloseTo(0.8, 1);
+    expect(restored(before.pdAmmo, after.pdAmmo, fresh.pdAmmoCapacity)).toBeCloseTo(0.8, 1);
+    expect(restored(before.missiles, after.missiles, fresh.missileCapacity)).toBeCloseTo(0.8, 1);
+    expect(after.compartments.forwardBattery.damage).toBeCloseTo(0.06, 2);
+    expect(after.compartments.forwardBattery.crew).toBe(
+      fresh.compartments.forwardBattery.crewMax - 2,
+    );
+    // Deterministic.
+    expect(standardAllocation(before, supplies)).toEqual(allocation);
+  });
+
+  it("the standard allocation spends on crew, then hull, then compartments, then ammunition", () => {
+    const before = typicalNormal();
+    const crewOnly = standardAllocation(before, 10);
+    // Ten supplies replace the crew (0.8 × 25 lost, 0.5 each) and nothing else.
+    expect(Object.values(crewOnly.crew).reduce((a, b) => a + b, 0)).toBe(20);
+    expect(crewOnly.hull).toBe(0);
+    const some = standardAllocation(before, 30);
+    expect(some.hull).toBeGreaterThan(0);
+    expect(some.compartments).toEqual({});
+    expect(some.pdRounds + some.missiles).toBe(0);
+  });
+
+  it("the standard allocation repairs the reactor, then the magazine, before the rest", () => {
+    const fresh = freshCondition();
+    const room = (id: keyof ShipCondition["compartments"]) => ({
+      ...fresh.compartments[id],
+      damage: 0.5,
+    });
+    const before: ShipCondition = {
+      ...fresh,
+      compartments: {
+        ...fresh.compartments,
+        bridge: room("bridge"),
+        magazine: room("magazine"),
+        reactor: room("reactor"),
+      },
+    };
+    // 40 % of the reactor's damage costs 10 at 0.25 a percent; 15 covers it and half the magazine.
+    const allocation = standardAllocation(before, 15);
+    expect(allocation.compartments.reactor).toBeCloseTo(40, 6);
+    expect(allocation.compartments.magazine).toBeCloseTo(20, 6);
+    expect(allocation.compartments.bridge).toBeUndefined();
+  });
+
+  it("the standard allocation shares short supplies across ammunition by what was used", () => {
+    const fresh = freshCondition();
+    const before: ShipCondition = {
+      ...fresh,
+      pdAmmo: 0,
+      railSlugs: { railFore: 0, railAft: 0 },
+      missiles: 0,
+    };
+    const allocation = standardAllocation(before, 20);
+    const share = (loaded: number, capacity: number) => loaded / capacity;
+    const pd = share(allocation.pdRounds, fresh.pdAmmoCapacity);
+    const slugs = share(allocation.railSlugs.railFore ?? 0, fresh.railSlugCapacity);
+    expect(pd).toBeGreaterThan(0.1);
+    expect(pd).toBeLessThan(0.8);
+    expect(slugs).toBeCloseTo(pd, 1);
+    expect(refitProblem(before, allocation, 20)).toBeNull();
+  });
+
+  it("a victory earns more supplies than a withdrawal, and Hard less than Normal", () => {
+    expect(suppliesEarned("won", "normal")).toBeGreaterThan(suppliesEarned("withdrawn", "normal"));
+    expect(suppliesEarned("withdrawn", "normal")).toBeGreaterThan(0);
+    expect(suppliesEarned("won", "hard")).toBeLessThan(suppliesEarned("won", "normal"));
+    expect(suppliesEarned("lost", "normal")).toBe(0);
+  });
+});
+
+describe("refit supplies across engagements", () => {
+  /** A won engagement against two drones the PD shoots down, from `ship`'s starting state. */
+  const won = (ship: Partial<Scenario> = {}) => {
+    const scenario: Scenario = {
+      id: "won",
+      name: "Won",
+      ...ship,
+      waves: [
+        { id: "h", enemy: "hornet", count: 2, bearing: 90, range: 6_000, startTime: 0, spread: 3 },
+      ],
+    };
+    const engagement = createEngagement(scenario, 1);
+    for (let t = 0; t < 120 && !engagement.snapshot().outcome; t += 1) engagement.advance(1);
+    const snapshot = engagement.snapshot();
+    expect(snapshot.outcome?.result).toBe("won");
+    return snapshot;
+  };
+
+  it("carries unspent supplies over to the next refit, up to the cap", () => {
+    // An easy win spends little: the rest of what was earned is carried, up to the cap.
+    const first = concludeEngagement(
+      { next: 0, condition: freshCondition(), score: 0 },
+      won(),
+      "normal",
+    );
+    expect(first?.supplies).toMatchObject({ brought: 0, earned: 100, carried: 50 });
+    expect(first?.supplies.spent).toBeLessThan(50);
+    expect(first?.progress.supplies).toBe(50);
+    const second = first && concludeEngagement(first.progress, won(), "normal");
+    expect(second?.supplies).toMatchObject({ brought: 50, earned: 100, carried: 50 });
+  });
+
+  it("spends carried supplies as well as those earned", () => {
+    // Empty magazines and wrecked rooms: making good 80 % costs more than one victory earns.
+    const snapshot = won({
+      railSlugs: { railFore: 0, railAft: 0 },
+      launcherMissiles: 0,
+      startingCompartments: { hangar: { damage: 1 }, crewDeckB: { damage: 1 } },
+    });
+    const start = { next: 0, condition: freshCondition(), score: 0 };
+    const earnedOnly = concludeEngagement(start, snapshot, "normal");
+    const withCarried = concludeEngagement({ ...start, supplies: 40 }, snapshot, "normal");
+    // Whole missiles and slugs may leave a sliver unspent.
+    expect(earnedOnly?.supplies.earned).toBe(100);
+    expect(earnedOnly?.supplies.spent).toBeGreaterThan(95);
+    expect(withCarried?.supplies.brought).toBe(40);
+    expect(withCarried?.supplies.spent).toBeGreaterThan(100);
+    expect(withCarried?.progress.condition.railSlugs.railFore).toBeGreaterThan(
+      earnedOnly?.progress.condition.railSlugs.railFore ?? Infinity,
+    );
   });
 });
