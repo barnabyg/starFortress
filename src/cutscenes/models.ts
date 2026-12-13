@@ -853,13 +853,16 @@ function missile(kit: ModelKit): Group {
 
 const BUILDERS: Partial<Record<string, (kit: ModelKit) => Group>> = {
   missile,
-  // No models of their own yet: a torpedo is a (larger) missile, a destroyer a frigate.
+  // No models of their own yet: a torpedo is a (larger) missile, a destroyer a frigate, a
+  // fighter a drone and a carrier a battleship.
   torpedo: missile,
   hornet,
   frigate,
   destroyer: frigate,
   cruiser,
   battleship,
+  fighter: hornet,
+  carrier: battleship,
 };
 
 /** A procedural model for an enemy kind, bow along +z. Unknown kinds get a frigate. */

@@ -274,6 +274,26 @@ describe("threat director hold-back", () => {
     engagement.advance(15);
     expect(engagement.drainEvents().some((e) => e.type === "waveHeld")).toBe(true);
   });
+
+  it("counts boarded compartments alongside burning ones, each compartment once", () => {
+    const held = (scenario: Scenario): boolean => {
+      const engagement = createEngagement(scenario, 1, { systems });
+      // Doors shut, so the boarders stay put.
+      engagement.submit({ type: "sealCompartment", compartment: "hangar", sealed: true });
+      engagement.advance(15);
+      return engagement.drainEvents().some((e) => e.type === "waveHeld");
+    };
+    expect(
+      held({
+        ...drowning(100),
+        startingFires: { crewDeckB: 0.5 },
+        startingBoarders: { hangar: 20 },
+      }),
+    ).toBe(true);
+    expect(
+      held({ ...drowning(100), startingFires: { hangar: 0.5 }, startingBoarders: { hangar: 20 } }),
+    ).toBe(false);
+  });
 });
 
 describe("threat director combination rules", () => {
@@ -362,5 +382,148 @@ describe("threat director: jammer then a missile salvo", () => {
       expect(jammer.range).toBeLessThan(enemyTypes.jammer.jamming.range);
       expect(spend(waves)).toBeLessThanOrEqual(60);
     }
+  });
+});
+
+describe("threat director: boarding during a fire", () => {
+  const scenario = (fires: Scenario["startingFires"]): Scenario => ({
+    ...director({
+      budget: 100,
+      roster: [{ enemy: "hornet" }],
+      combinations: ["boardingDuringFire"],
+      // Its earliest phase is the third.
+      pacing: [
+        { duration: 15, share: 0.2, waves: 1 },
+        { duration: 15, share: 0.2, waves: 1 },
+        { duration: 20, share: 0.6, waves: 1 },
+      ],
+    }),
+    ...(fires && { startingFires: fires }),
+  });
+  const run = (s: Scenario, seed: number): DomainEvent[] => {
+    // The whole ship runs, so the fires burn; nothing fights them.
+    const engagement = createEngagement(s, seed, { systems });
+    engagement.advance(60);
+    return engagement.drainEvents();
+  };
+
+  it("sends a boarding tender on the bearing facing the burning compartment", () => {
+    for (const [compartment, arc] of [
+      // Away from the DC teams' stations on the crew decks, so the fires keep burning.
+      ["engineering", "stern"],
+      ["shieldGenPort", "port"],
+    ] as const) {
+      for (const seed of [1, 2, 3]) {
+        const events = run(scenario({ [compartment]: 0.4 }), seed);
+        expect(events.filter((e) => e.type === "combinationSent").map((e) => e.rule)).toEqual([
+          "boardingDuringFire",
+        ]);
+        const tenders = events
+          .filter((e): e is WaveArrived => e.type === "waveArrived")
+          .filter((w) => w.enemy === "tender");
+        expect(tenders.length).toBeGreaterThan(0);
+        // The ship starts heading 000, so compass bearings are ship-relative.
+        for (const tender of tenders) expect(arcOf(tender.bearing)).toBe(arc);
+      }
+    }
+  });
+
+  it("sends it as soon as a fire breaks out, between waves, keeping its cost in hand till then", () => {
+    // A wave early in each phase, the third (the rule's earliest) running on long after its
+    // wave. A missile salvo with PD off sets the ship burning after that wave, before the last.
+    const late: Scenario = {
+      ...director({
+        budget: 100,
+        roster: [{ enemy: "hornet" }],
+        combinations: ["boardingDuringFire"],
+        pacing: [
+          { duration: 10, share: 0.2, waves: 1 },
+          { duration: 10, share: 0.2, waves: 1 },
+          { duration: 100, share: 0.4, waves: 1 },
+          { duration: 100, share: 0.2, waves: 1 },
+        ],
+      }),
+      waves: [
+        { id: "hit", enemy: "missile", count: 20, bearing: 180, range: 6_000, startTime: 60 },
+      ],
+    };
+    let checked = 0;
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const engagement = createEngagement(late, seed, { systems });
+      engagement.submit({ type: "setBusAllocation", system: "pd", power: 0 });
+      engagement.advance(200);
+      const events = engagement.drainEvents();
+      const fire = events.find((e) => e.type === "fireStarted");
+      if (!fire) continue;
+      checked += 1;
+      const sent = events.find((e) => e.type === "combinationSent");
+      expect(sent?.type === "combinationSent" && sent.rule).toBe("boardingDuringFire");
+      expect(sent?.time).toBeGreaterThan(60);
+      expect(sent?.time).toBeLessThan(fire.time + 1);
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it("does not send it while nothing burns", () => {
+    for (const seed of [1, 2, 3]) {
+      const events = run(scenario(undefined), seed);
+      expect(events.some((e) => e.type === "combinationSent")).toBe(false);
+      // Its cost, kept in hand for a fire, goes on the last wave instead.
+      const waves = events.filter((e): e is WaveArrived => e.type === "waveArrived");
+      expect(spend(waves)).toBeGreaterThan(100 * 0.8);
+      expect(events.some((e) => e.type === "waveArrived" && e.enemy === "tender")).toBe(false);
+    }
+  });
+});
+
+describe("threat director: screened carrier", () => {
+  const scenario = director({
+    budget: 120,
+    roster: [{ enemy: "hornet" }],
+    combinations: ["screenedCarrier"],
+    pacing: [
+      { duration: 20, share: 0.2, waves: 1 },
+      { duration: 20, share: 0.8, waves: 1 },
+    ],
+  });
+
+  it("sends a carrier with destroyers making attack runs, together", () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const events = (() => {
+        const engagement = createEngagement(scenario, seed, { systems: [threatDirector, threats] });
+        engagement.advance(200);
+        return engagement.drainEvents();
+      })();
+      expect(events.filter((e) => e.type === "combinationSent").map((e) => e.rule)).toEqual([
+        "screenedCarrier",
+      ]);
+      const waves = events.filter((e): e is WaveArrived => e.type === "waveArrived");
+      const carrier = waves.find((w) => w.enemy === "carrier");
+      const destroyers = waves.filter((w) => w.enemy === "destroyer");
+      expect(carrier?.count).toBe(1);
+      expect(destroyers.reduce((n, w) => n + w.count, 0)).toBeGreaterThanOrEqual(2);
+      for (const d of destroyers) expect(d.time).toBe(carrier?.time);
+      // The screen comes in inside its run range, so the runs start straight away.
+      for (const d of destroyers)
+        expect(d.range).toBeLessThan(enemyTypes.destroyer.movement.runRange);
+      // Her fighters are part of her cost.
+      expect(spend(waves.filter((w) => w.enemy !== "fighter"))).toBeLessThanOrEqual(120);
+    }
+  });
+
+  it("keeps the carrier whole when the screen is scaled for difficulty", () => {
+    const scaled: Scenario = {
+      ...scenario,
+      ...(scenario.director && {
+        director: { ...scenario.director, combinationScale: 0.5 },
+      }),
+    };
+    const engagement = createEngagement(scaled, 1, { systems: [threatDirector, threats] });
+    engagement.advance(200);
+    const waves = engagement
+      .drainEvents()
+      .filter((e): e is WaveArrived => e.type === "waveArrived");
+    expect(waves.find((w) => w.enemy === "carrier")?.count).toBe(1);
+    expect(waves.filter((w) => w.enemy === "destroyer").reduce((n, w) => n + w.count, 0)).toBe(1);
   });
 });

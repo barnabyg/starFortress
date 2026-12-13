@@ -30,9 +30,10 @@ export const SHARE_SEEDS = Array.from({ length: 20 }, (_, i) => i + 1);
 
 /**
  * Per-test limit for headless runs. One seed of a whole campaign takes 1–3 s locally but
- * several times that on a CI runner, past Vitest's 5 s default.
+ * several times that on a CI runner, past Vitest's 5 s default. Every balance test that plays
+ * engagements passes this (or, for many campaign runs in one test, a stated multiple of it).
  */
-const SIMULATION_TIMEOUT_MS = 30_000;
+export const SIMULATION_TIMEOUT_MS = 30_000;
 
 /** What one engagement must end in. Hull is a fraction of maximum; a loss counts as 0. */
 export interface Band {
@@ -57,26 +58,44 @@ export const players: Readonly<Record<PlayerName, () => ScriptedPlayer>> = {
 
 type Bands = Readonly<Record<Difficulty, readonly Band[]>>;
 
-/** Fresh-ship bands, per player and difficulty, for engagements 1 to 5. */
+/** Fresh-ship bands, per player and difficulty, one per campaign engagement. */
 export const freshBands: Readonly<Record<PlayerName, Bands>> = {
   // Doing nothing never wins cleanly: engagement 1 needs at least one action (more PD power).
   passive: {
-    easy: [below(0.7), lost, lost, lost, lost],
-    normal: [below(0.7), lost, lost, lost, lost],
-    hard: [below(0.7), lost, lost, lost, lost],
+    easy: [below(0.7), lost, lost, lost, lost, lost, lost, lost],
+    normal: [below(0.7), lost, lost, lost, lost, lost, lost, lost],
+    hard: [below(0.7), lost, lost, lost, lost, lost, lost, lost],
   },
   // Setting power once without steering or fighting fires stops working at the cruiser.
   careless: {
-    easy: [won(0.6), below(0.98), lost, lost, lost],
-    normal: [won(0.5, 0.8), below(0.6), lost, lost, lost],
-    hard: [below(0.5), lost, lost, lost, lost],
+    easy: [won(0.6), below(0.98), lost, lost, lost, lost, lost, lost],
+    normal: [won(0.5, 0.8), below(0.6), lost, lost, lost, lost, lost, lost],
+    hard: [below(0.5), lost, lost, lost, lost, lost, lost, lost],
   },
   competent: {
-    easy: [won(0.6), won(0.6), won(0.6), won(0.6), won(0.6)],
-    normal: [won(0.3, 0.8), won(0.3, 0.8), won(0.3, 0.8), won(0.3, 0.8), won(0.3, 0.8)],
-    // Hard may beat the competent player on engagements 4 and 5, but needn't: if it wins, it
+    easy: [won(0.6), won(0.6), won(0.6), won(0.6), won(0.6), won(0.6), won(0.6), won(0.6)],
+    normal: [
+      won(0.3, 0.8),
+      won(0.3, 0.8),
+      won(0.3, 0.8),
+      won(0.3, 0.8),
+      won(0.3, 0.8),
+      won(0.3, 0.8),
+      won(0.3, 0.8),
+      won(0.3, 0.8),
+    ],
+    // Hard may beat the competent player from engagement 4 on, but needn't: if it wins, it
     // wins badly.
-    hard: [won(0.1, 0.5), below(0.4), won(0.2, 0.6), below(0.5), below(0.5)],
+    hard: [
+      won(0.1, 0.5),
+      below(0.4),
+      won(0.2, 0.6),
+      below(0.5),
+      below(0.5),
+      below(0.5),
+      below(0.5),
+      below(0.5),
+    ],
   },
 };
 

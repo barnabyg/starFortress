@@ -83,6 +83,8 @@ describe("shot framing", () => {
     const snapshot = createEngagement({ ...drones, waves: [] }, 1).snapshot();
     const cases = [
       { shot: "capitalArrival", subjectKind: "battleship", size: 600 },
+      { shot: "capitalArrival", subjectKind: "carrier", size: 560 },
+      { shot: "enemyDestroyed", subjectKind: "carrier", size: 560 },
       { shot: "enemyDestroyed", subjectKind: "cruiser", size: 300 },
     ] as const;
     for (const { shot, subjectKind, size } of cases) {

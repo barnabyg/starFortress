@@ -58,6 +58,31 @@ describe("announcer", () => {
     expect(texts).toContain("Enemy cruiser off the starboard bow, Captain.");
   });
 
+  it("calls a carrier's jump and each fighter launch from Tactical", () => {
+    const engagement = createEngagement(
+      {
+        id: "carrier",
+        name: "Carrier",
+        startingHull: 10_000,
+        waves: [{ id: "c", enemy: "carrier", count: 1, bearing: 90, range: 30_000, startTime: 0 }],
+      },
+      1,
+    );
+    const announcer = createAnnouncer();
+    const lines: { text: string; priority: string }[] = [];
+    for (let frame = 0; frame < 600; frame++) {
+      engagement.advance(0.1);
+      lines.push(...announcer.announce(engagement.drainEvents(), engagement.snapshot()));
+    }
+    const texts = lines.map((l) => l.text);
+    expect(texts).toContain("Enemy carrier to starboard dropping out of FTL, Captain.");
+    const launches = lines.filter(
+      (l) => l.text === "Enemy carrier to starboard launching fighters, Captain.",
+    );
+    expect(launches).toHaveLength(2);
+    expect(launches[0]?.priority).toBe("urgent");
+  });
+
   it("calls a destroyer's attack run and its torpedo launch from Tactical", () => {
     const engagement = createEngagement(
       {
@@ -309,5 +334,58 @@ describe("announcer", () => {
       snapshot(),
     );
     expect(line).toMatchObject({ speaker: "tactical", text: "Enemy drone destroyed." });
+  });
+
+  it("has Tactical call a boarding tender's docking approach", () => {
+    const tender = contact("b1", "tender", 270, 15_000);
+    const [line] = createAnnouncer().announce(
+      [
+        {
+          type: "dockingApproach",
+          time: 10,
+          contactId: "b1",
+          kind: "tender",
+          position: tender.position,
+        },
+      ],
+      snapshot({ contacts: [tender] }),
+    );
+    expect(line).toMatchObject({
+      speaker: "tactical",
+      text: "Enemy boarding tender to port closing to dock, Captain.",
+      priority: "urgent",
+      subjectIds: ["b1"],
+    });
+  });
+
+  it("has Damage Control call a pod attaching, boarders spreading and boarders cleared", () => {
+    const at = (event: DomainEvent) =>
+      createAnnouncer()
+        .announce([event], snapshot())
+        .map((l) => `${l.speaker} ${l.priority}: ${l.text}`);
+    expect(
+      at({
+        type: "boardingPodAttached",
+        time: 10,
+        contactId: "b1",
+        kind: "tender",
+        arc: "stern",
+        compartment: "engineering",
+        boarders: 8,
+        position: { x: 0, y: -250 },
+      }),
+    ).toEqual(["damageControl urgent: Boarders in engineering, Captain."]);
+    expect(
+      at({
+        type: "boardersSpread",
+        time: 10,
+        from: "engineering",
+        compartment: "reactor",
+        count: 4,
+      }),
+    ).toEqual(["damageControl urgent: Boarders moving into the reactor room, Captain."]);
+    expect(
+      at({ type: "boardersCleared", time: 10, compartment: "reactor", by: "fighting" }),
+    ).toEqual(["damageControl urgent: Boarders cleared from the reactor room, Captain."]);
   });
 });

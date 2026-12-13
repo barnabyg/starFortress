@@ -15,6 +15,10 @@ export interface TitleOptions {
   onContinue: () => void;
   /** "Skirmish": a new skirmish run at the chosen difficulty. */
   onSkirmish: () => void;
+  /** A skirmish run waiting at its refit, e.g. "Round 02", or null when there is none. */
+  savedSkirmish?: string | null;
+  /** "Continue skirmish": back to that run's refit. */
+  onContinueSkirmish?: () => void;
   /** The best skirmish score kept for a difficulty, or null. */
   skirmishBest: (difficulty: Difficulty) => number | null;
 }
@@ -48,6 +52,23 @@ export function mountTitleScreen(root: HTMLElement, options: TitleOptions): void
     buttons.push(
       resume,
       h("p", { id: "saved-progress", class: "label saved" }, `Next: ${options.saved}`),
+    );
+  }
+
+  if (options.savedSkirmish && options.onContinueSkirmish) {
+    const resume = h(
+      "button",
+      { type: "button", class: "start", "aria-describedby": "saved-skirmish" },
+      "Continue skirmish",
+    );
+    resume.addEventListener("click", once(options.onContinueSkirmish));
+    buttons.push(
+      resume,
+      h(
+        "p",
+        { id: "saved-skirmish", class: "label saved" },
+        `Refit before ${options.savedSkirmish}`,
+      ),
     );
   }
 

@@ -22,6 +22,9 @@ const BUDGET = {
   frigate: 1_500,
   cruiser: 3_200,
   battleship: 4_800,
+  // No models of their own yet: a fighter flies as a drone, a carrier as a battleship.
+  fighter: 600,
+  carrier: 4_800,
 } as const;
 
 /** Bounds of a model's meshes, in its own frame (sprites left out). */

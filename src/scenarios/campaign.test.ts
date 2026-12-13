@@ -2,8 +2,20 @@ import { describe, expect, it } from "vitest";
 import { createEngagement, enemyTypes, type DomainEvent } from "../engine/index.ts";
 import { threatDirector } from "../engine/systems/director.ts";
 import { threats } from "../engine/systems/threats.ts";
-import { engagementScenario, freshCondition, type Difficulty } from "../game/campaign.ts";
-import { passivePlayer, competentPlayer, runFresh, runScripted } from "./balance.ts";
+import {
+  difficulties,
+  engagementScenario,
+  freshCondition,
+  parseCampaignSave,
+  type Difficulty,
+} from "../game/campaign.ts";
+import {
+  carelessPlayer,
+  competentPlayer,
+  passivePlayer,
+  runFresh,
+  runScripted,
+} from "./balance.ts";
 import { BALANCE_SEEDS } from "./balanceBands.ts";
 import { campaign } from "./campaign.ts";
 
@@ -16,14 +28,19 @@ const engagement = (n: number) => {
 };
 
 /**
- * The waves engagement `n` brings on normal with `seed`. Only the director and threats run, so
- * nothing is shot down and every wave arrives.
+ * The waves the threat director sends in engagement `n` on normal with `seed` (not the craft a
+ * carrier launches, which are part of its cost). Only the director and threats run, so nothing
+ * is shot down and every wave arrives.
  */
 const wavesOf = (n: number, seed: number): WaveArrived[] => {
   const scenario = engagementScenario(engagement(n).scenario, freshCondition(), "normal");
   const run = createEngagement(scenario, seed, { systems: [threatDirector, threats] });
   run.advance(600);
-  return run.drainEvents().filter((e): e is WaveArrived => e.type === "waveArrived");
+  const events = run.drainEvents();
+  const launched = new Set(events.flatMap((e) => (e.type === "craftLaunched" ? [e.waveId] : [])));
+  return events.filter(
+    (e): e is WaveArrived => e.type === "waveArrived" && !launched.has(e.waveId),
+  );
 };
 
 /** Two waves from different directions released within 30 s of each other. */
@@ -36,8 +53,7 @@ const enemiesIn = (n: number, seed: number): Set<string> =>
   new Set(wavesOf(n, seed).map((w) => w.enemy));
 
 describe("campaign data", () => {
-  it("has five engagements run by the threat director, with rising threat budgets", () => {
-    expect(campaign).toHaveLength(5);
+  it("has engagements run by the threat director, with rising threat budgets", () => {
     const budgets = campaign.map((e) => e.scenario.director?.budget ?? 0);
     for (let i = 1; i < budgets.length; i++) {
       expect(budgets[i]).toBeGreaterThan(budgets[i - 1] ?? Infinity);
@@ -71,10 +87,128 @@ describe("campaign data", () => {
   );
 
   it.each(BALANCE_SEEDS)(
-    "brings overlapping waves in engagements 4 and 5, but not in the first (seed %i)",
+    "brings in the carrier in engagement 6, behind escorts, and never before (seed %i)",
+    (seed) => {
+      const waves = wavesOf(6, seed);
+      const carrier = waves.find((w) => w.enemy === "carrier");
+      expect(carrier?.count).toBe(1);
+      const escortedBefore = waves.some(
+        (w) => w.enemy !== "carrier" && w.time < (carrier?.time ?? 0),
+      );
+      expect(escortedBefore).toBe(true);
+      for (const n of [1, 2, 3, 4, 5]) expect(enemiesIn(n, seed).has("carrier")).toBe(false);
+    },
+  );
+
+  it.each(BALANCE_SEEDS)(
+    "brings in the boarding tender in engagement 7, beside known threats, and never before (seed %i)",
+    (seed) => {
+      const waves = wavesOf(7, seed);
+      const tenders = waves.filter((w) => w.enemy === "tender");
+      expect(tenders.length).toBeGreaterThan(0);
+      const known = new Set(waves.filter((w) => w.enemy !== "tender").map((w) => w.enemy));
+      expect(known.size).toBeGreaterThanOrEqual(2);
+      // Every tender comes while another threat is arriving from another direction.
+      for (const tender of tenders) {
+        const others = waves.filter((w) => w.enemy !== "tender");
+        expect(others.some((w) => overlaps([tender, w]))).toBe(true);
+      }
+      for (const n of [1, 2, 3, 4, 5, 6]) expect(enemiesIn(n, seed).has("tender")).toBe(false);
+    },
+  );
+
+  it.each(BALANCE_SEEDS)(
+    "brings the carrier, the boarding tender and known threats together in engagement 8, three or more at once (seed %i)",
+    (seed) => {
+      const waves = wavesOf(8, seed);
+      const kinds = new Set(waves.map((w) => w.enemy));
+      expect(kinds.has("carrier")).toBe(true);
+      expect(kinds.has("tender")).toBe(true);
+      expect(kinds.has("destroyer")).toBe(true);
+      // Three or more threats at once: different kinds arriving within a minute of each other.
+      const atOnce = Math.max(
+        ...waves.map(
+          (a) =>
+            new Set(waves.filter((b) => Math.abs(a.time - b.time) <= 60).map((b) => b.enemy)).size,
+        ),
+      );
+      expect(atOnce).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it.each(BALANCE_SEEDS)(
+    "sends the screened carrier in engagement 8 on every difficulty (seed %i)",
+    (seed) => {
+      for (const difficulty of difficulties) {
+        const scenario = engagementScenario(engagement(8).scenario, freshCondition(), difficulty);
+        const run = createEngagement(scenario, seed, { systems: [threatDirector, threats] });
+        run.advance(600);
+        const sent = run.drainEvents().filter((e) => e.type === "combinationSent");
+        expect(
+          sent.map((e) => e.rule),
+          difficulty,
+        ).toContain("screenedCarrier");
+      }
+    },
+  );
+
+  it("lets engagement 8 board during a fire, and no earlier engagement use the new rules", () => {
+    expect(engagement(8).scenario.director?.combinations).toContain("boardingDuringFire");
+    expect(engagement(8).scenario.director?.combinations).toContain("screenedCarrier");
+    for (const e of campaign.slice(0, 7)) {
+      const rules = e.scenario.director?.combinations ?? [];
+      expect(rules).not.toContain("boardingDuringFire");
+      expect(rules).not.toContain("screenedCarrier");
+    }
+  });
+
+  it("ends the campaign with engagement 8", () => {
+    expect(campaign).toHaveLength(8);
+    expect(campaign.at(-1)?.scenario.name).toBe("Engagement 08");
+  });
+
+  it.each([6, 7, 8])("paces engagement %i as build, spike, breathing space, bigger spike", (n) => {
+    const pacing = engagement(n).scenario.director?.pacing ?? [];
+    const breathers = pacing.flatMap((p, i) => (p.waves === 0 ? [i] : []));
+    expect(breathers.length).toBeGreaterThan(0);
+    const before = pacing.slice(0, breathers[0]).filter((p) => p.waves > 0);
+    const after = pacing.slice((breathers.at(-1) ?? 0) + 1).filter((p) => p.waves > 0);
+    expect(before.length).toBeGreaterThanOrEqual(2);
+    const lastSpike = after.at(-1);
+    expect(lastSpike?.share).toBeGreaterThan(Math.max(...before.map((p) => p.share)));
+  });
+
+  it("follows engagement 5 with engagement 6 for a saved campaign", () => {
+    const saved = parseCampaignSave(
+      JSON.stringify({ version: 2, next: 5, condition: freshCondition(), score: 1000 }),
+    );
+    expect(saved?.next).toBe(5);
+    expect(campaign[saved?.next ?? -1]?.scenario.name).toBe("Engagement 06");
+  });
+
+  it("follows engagement 7 with engagement 8 for a saved campaign", () => {
+    const saved = parseCampaignSave(
+      JSON.stringify({ version: 2, next: 7, condition: freshCondition(), score: 1000 }),
+    );
+    expect(campaign[saved?.next ?? -1]?.scenario.name).toBe("Engagement 08");
+  });
+
+  it("follows engagement 6 with engagement 7 for a saved campaign", () => {
+    const saved = parseCampaignSave(
+      JSON.stringify({ version: 2, next: 6, condition: freshCondition(), score: 1000 }),
+    );
+    expect(saved?.next).toBe(6);
+    expect(campaign[saved?.next ?? -1]?.scenario.name).toBe("Engagement 07");
+  });
+
+  it.each(BALANCE_SEEDS)(
+    "brings overlapping waves in engagements 4 to 8, but not in the first (seed %i)",
     (seed) => {
       expect(overlaps(wavesOf(4, seed))).toBe(true);
       expect(overlaps(wavesOf(5, seed))).toBe(true);
+      expect(overlaps(wavesOf(6, seed))).toBe(true);
+      expect(overlaps(wavesOf(7, seed))).toBe(true);
+      expect(overlaps(wavesOf(8, seed))).toBe(true);
       expect(overlaps(wavesOf(1, seed))).toBe(false);
     },
   );
@@ -143,8 +277,8 @@ describe("campaign data", () => {
   });
 
   it("uses unique wave ids", () => {
-    for (const n of [1, 2, 3, 4, 5]) {
-      const ids = wavesOf(n, 1).map((w) => w.waveId);
+    for (const n of campaign.keys()) {
+      const ids = wavesOf(n + 1, 1).map((w) => w.waveId);
       expect(new Set(ids).size).toBe(ids.length);
     }
   });
@@ -176,16 +310,65 @@ describe("balance", () => {
     expect(outcome?.result).toBe("won");
   });
 
-  // The finale is the longest fight: engagements 4 and 5 outlast 2 and 3 on every band seed.
+  // Later fights run longer: engagements 4 and 5 outlast 2 and 3 on every band seed, 6 lasts
+  // at least as long as 4, 7 longer than 6 and 8 longer than 7, within the 3–12 minute
+  // engagement.
   it.each(BALANCE_SEEDS)(
-    "engagements 4 and 5 last longer than 2 and 3 for the competent player (seed %i)",
+    "later engagements last longer than 2 and 3 for the competent player (seed %i)",
     (seed) => {
       const time = (n: number) => runFresh(n, "normal", seed, competentPlayer).time;
       const short = Math.max(time(2), time(3));
       expect(time(4)).toBeGreaterThan(short);
       expect(time(5)).toBeGreaterThan(short);
+      expect(time(6)).toBeGreaterThan(Math.max(short, 180));
+      expect(time(6)).toBeLessThan(720);
+      expect(time(7)).toBeGreaterThan(time(6));
+      expect(time(7)).toBeLessThan(720);
+      expect(time(8)).toBeGreaterThan(time(7));
+      expect(time(8)).toBeLessThan(720);
     },
   );
+
+  it("the competent captain turns the lance onto a carrier", () => {
+    const scenario = {
+      id: "carrier-only",
+      name: "Carrier",
+      startingHull: 10_000,
+      waves: [
+        { id: "c", enemy: "carrier" as const, count: 1, bearing: 120, range: 30_000, startTime: 1 },
+      ],
+    };
+    const engagement = createEngagement(scenario, 1);
+    const player = competentPlayer();
+    const lanced: string[] = [];
+    for (let t = 0; t < 240 && !engagement.snapshot().outcome; t++) {
+      for (const command of player(engagement.snapshot())) engagement.submit(command);
+      engagement.advance(1);
+      for (const e of engagement.drainEvents())
+        if (e.type === "lanceFired") lanced.push(e.targetId);
+    }
+    expect(lanced).toContain("c-1");
+  });
+
+  it("the competent captain sends DC teams to boarders and fires, after a magazine cooking off", () => {
+    const scenario = {
+      id: "boarded",
+      name: "Boarded",
+      startingHull: 10_000,
+      waves: [],
+      startingFires: { magazine: 0.3 },
+      startingBoarders: { engineering: 4, hangar: 3 },
+    };
+    const run = createEngagement(scenario, 1);
+    run.advance(1);
+    const moves = competentPlayer()(run.snapshot()).flatMap((c) =>
+      c.type === "moveDcTeam" ? [[c.team, c.compartment]] : [],
+    );
+    expect(moves[0]?.[1]).toBe("magazine");
+    expect(moves.map((m) => m[1]).sort()).toEqual(["engineering", "hangar", "magazine"]);
+    const careless = carelessPlayer()(run.snapshot()).filter((c) => c.type === "moveDcTeam");
+    expect(careless).toEqual([]);
+  });
 
   it("the competent player takes less damage in engagement 1 than doing nothing", () => {
     const passive = runScripted(engagement(1).scenario, 3, passivePlayer, 600);

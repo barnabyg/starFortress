@@ -93,6 +93,22 @@ describe("cut-scene director", () => {
     });
   });
 
+  it("plays a carrier's destruction full-screen as a major warship kill", () => {
+    const [plan] = director().direct([destroyed(12, "cv-1", "carrier")], snapshot);
+    expect(plan).toMatchObject({
+      shot: "enemyDestroyed",
+      display: "fullScreen",
+      entityIds: ["cv-1"],
+      subjectKind: "carrier",
+    });
+    expect(plan?.subtitle.text).toContain("Carrier's reactor has gone");
+  });
+
+  it("shows a fighter kill in the camera feed, as a routine kill", () => {
+    const [plan] = director().direct([destroyed(12, "cv-1-l1-1", "fighter")], snapshot);
+    expect(plan).toMatchObject({ shot: "enemyDestroyed", display: "feed" });
+  });
+
   it("plays only the most important of simultaneous events, one full-screen and one feed", () => {
     const plans = director().direct(
       [destroyed(30, "w1-1", "hornet"), intercept(30, 60, "m"), intercept(30, 2_000, "far")],

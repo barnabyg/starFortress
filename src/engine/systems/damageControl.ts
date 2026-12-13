@@ -50,9 +50,15 @@ export interface CompartmentState {
   /** Fire deaths not yet reported, and the fractional death toll still accumulating. */
   unreportedCasualties: number;
   casualtyDebt: number;
+  /** Enemy boarders fighting their way through this compartment. */
+  boarders: number;
+  /** Fractional boarder losses and crew losses to boarders still accumulating. */
+  boarderLossDebt: number;
+  boarderKillDebt: number;
 }
 
-export type DcTeamStatus = "idle" | "moving" | "firefighting" | "repairing" | "lost";
+/** `repelling`: fighting boarders, which comes before fighting a fire in the same compartment. */
+export type DcTeamStatus = "idle" | "moving" | "repelling" | "firefighting" | "repairing" | "lost";
 
 export interface DcTeam {
   id: DcTeamId;
@@ -87,8 +93,8 @@ export interface DamageControlState {
   detonated: CompartmentId | null;
 }
 
-export type FireCause = "hit" | "heat";
-export type CasualtyCause = "hit" | "fire" | "vent" | "gas";
+export type FireCause = "hit" | "heat" | "boarders";
+export type CasualtyCause = "hit" | "fire" | "vent" | "gas" | "boarders";
 
 declare module "../model.ts" {
   interface WorldState {
@@ -105,6 +111,8 @@ declare module "../model.ts" {
      * instead of `cookOffSeconds`: lets a test reach a detonation quickly.
      */
     cookOffLeft?: number;
+    /** Boarders aboard when the engagement starts: compartment -> count. */
+    startingBoarders?: Partial<Record<CompartmentId, number>>;
     /** Carried-over DC team strength: members left per team (0 = team lost). */
     startingDcTeams?: Partial<Record<DcTeamId, number>>;
   }
@@ -133,6 +141,13 @@ declare module "../model.ts" {
     dcTeamDispatched: { team: DcTeamId; compartment: CompartmentId; eta: number };
     dcTeamArrived: { team: DcTeamId; compartment: CompartmentId };
     dcTeamLost: { team: DcTeamId; compartment: CompartmentId };
+    /**
+     * The last boarders in a compartment died: to its crew and DC teams (`fighting`), or to
+     * venting or flooding it.
+     */
+    boardersCleared: { compartment: CompartmentId; by: "fighting" | "vent" | "flood" };
+    /** `count` boarders pushed on from `from` into `compartment` through an open door. */
+    boardersSpread: { from: CompartmentId; compartment: CompartmentId; count: number };
     /** A fire in a magazine started the cook-off countdown: `seconds` until it detonates. */
     cookOffStarted: { compartment: CompartmentId; seconds: number };
     /** The countdown passed one of Damage Control's callouts: `seconds` left. */
@@ -244,8 +259,9 @@ function vent(ctx: SystemContext, id: CompartmentId): void {
 }
 
 /**
- * Seal a compartment that has just been vented or flooded: the crew inside and any DC team
- * working there die, teams on their way stop, and the fire goes out. Returns the dead.
+ * Seal a compartment that has just been vented or flooded: the crew inside, any DC team working
+ * there and any boarders die, teams on their way stop, and the fire goes out. Returns the crew
+ * dead.
  */
 function makeUninhabitable(ctx: SystemContext, id: CompartmentId, by: "vent" | "flood"): number {
   const { world, emit } = ctx;
@@ -267,6 +283,7 @@ function makeUninhabitable(ctx: SystemContext, id: CompartmentId, by: "vent" | "
     compartment.fire = 0;
     emit({ type: "fireExtinguished", compartment: id, by });
   }
+  killBoarders(ctx, id, compartment.boarders, by);
   return killed;
 }
 
@@ -287,6 +304,21 @@ function spoilMagazine({ world, emit }: SystemContext, id: CompartmentId): void 
   if (!compartments[id].magazine) return;
   const count = spoilMissiles(world, t.magazineSpoilage);
   if (count > 0) emit({ type: "missilesSpoiled", compartment: id, count });
+}
+
+/**
+ * A boarding pod puts `count` boarders into compartment `id`. Into a vented or flooded one,
+ * they die at once.
+ */
+export function boardCompartment(
+  ctx: Pick<SystemContext, "world" | "emit">,
+  id: CompartmentId,
+  count: number,
+): void {
+  const compartment = ctx.world.damageControl.compartments[id];
+  compartment.boarders += count;
+  if (compartment.vented) killBoarders(ctx, id, count, "vent");
+  else if (compartment.flooded) killBoarders(ctx, id, count, "flood");
 }
 
 function moveTeam(ctx: SystemContext, teamId: DcTeamId, target: CompartmentId): void {
@@ -326,11 +358,13 @@ function updateTeams({ world, emit }: SystemContext): void {
     team.status =
       team.destination !== null
         ? "moving"
-        : here.fire > 0
-          ? "firefighting"
-          : here.damage > 0
-            ? "repairing"
-            : "idle";
+        : here.boarders > 0
+          ? "repelling"
+          : here.fire > 0
+            ? "firefighting"
+            : here.damage > 0
+              ? "repairing"
+              : "idle";
   }
 }
 
@@ -476,6 +510,121 @@ function updateCookOff({ world, scenario, dt, emit }: SystemContext): void {
   }
 }
 
+/** Boarders killed: off the compartment's count, and scored at the intercept rate. */
+function killBoarders(
+  { world, emit }: Pick<SystemContext, "world" | "emit">,
+  id: CompartmentId,
+  count: number,
+  by: "fighting" | "vent" | "flood",
+): void {
+  const compartment = world.damageControl.compartments[id];
+  const killed = Math.min(count, compartment.boarders);
+  if (killed <= 0) return;
+  compartment.boarders -= killed;
+  world.stats.intercepts += killed;
+  if (compartment.boarders === 0) {
+    compartment.boarderLossDebt = 0;
+    compartment.boarderKillDebt = 0;
+    emit({ type: "boardersCleared", compartment: id, by });
+  }
+}
+
+/**
+ * Boarders and the crew and DC teams in their compartment kill each other; boarders wreck its
+ * systems as they go, can set the missile magazine alight, and push on through open doors.
+ */
+function updateBoarders(ctx: SystemContext): void {
+  const { world, dt, emit } = ctx;
+  // Boarders that push on move after every compartment has acted, so they don't act twice in
+  // one tick in a compartment later in the order.
+  const moves: BoarderMove[] = [];
+  for (const id of compartmentIds) {
+    const compartment = world.damageControl.compartments[id];
+    const boarders = compartment.boarders;
+    if (boarders <= 0) continue;
+
+    compartment.damage = Math.min(1, compartment.damage + t.boarderDamageRate * boarders * dt);
+
+    compartment.boarderKillDebt += t.boarderKillRate * boarders * dt;
+    const deaths = Math.min(compartment.crew, Math.floor(compartment.boarderKillDebt));
+    compartment.boarderKillDebt -= Math.floor(compartment.boarderKillDebt);
+    const defenders = compartment.crew;
+    if (deaths > 0) {
+      compartment.crew -= deaths;
+      emit({
+        type: "crewCasualties",
+        compartment: id,
+        count: deaths,
+        cause: "boarders",
+        team: null,
+      });
+    }
+
+    let repel = t.crewRepelRate * defenders;
+    for (const team of world.damageControl.teams) {
+      if (team.status !== "repelling" || team.location !== id) continue;
+      repel += t.teamRepelRate * teamRate(world, team);
+      if (ctx.rng.next() < t.teamBoarderCasualtyRate * boarders * dt) {
+        team.members -= 1;
+        emit({
+          type: "crewCasualties",
+          compartment: id,
+          count: 1,
+          cause: "boarders",
+          team: team.id,
+        });
+        if (team.members <= 0) loseTeam(ctx, team, id);
+      }
+    }
+    compartment.boarderLossDebt += repel * dt;
+    const losses = Math.floor(compartment.boarderLossDebt);
+    compartment.boarderLossDebt -= losses;
+    killBoarders(ctx, id, losses, "fighting");
+
+    // Fighting among the missile stock can set it alight.
+    if (compartments[id].magazine && compartment.fire <= 0 && compartment.boarders > 0) {
+      if (ctx.rng.next() < t.boarderMagazineFireRate * compartment.boarders * dt) {
+        ignite(ctx, id, "boarders");
+      }
+    }
+
+    const move = spreadBoarders(ctx, id);
+    if (move) moves.push(move);
+  }
+  const state = world.damageControl.compartments;
+  for (const { from, to, count } of moves) {
+    state[from].boarders -= count;
+    state[to].boarders += count;
+    emit({ type: "boardersSpread", from, compartment: to, count });
+  }
+}
+
+interface BoarderMove {
+  from: CompartmentId;
+  to: CompartmentId;
+  count: number;
+}
+
+/**
+ * Now and then half of a compartment's boarders push on into a neighbour, as fire spreads:
+ * only through doors that are open on both sides, and never into a vented or flooded room.
+ * Returns the move, for `updateBoarders` to make once every compartment has acted; null if
+ * they stay.
+ */
+function spreadBoarders(ctx: SystemContext, id: CompartmentId): BoarderMove | null {
+  const { world, rng, dt } = ctx;
+  const state = world.damageControl.compartments;
+  const compartment = state[id];
+  if (compartment.boarders < 2 || compartment.sealed) return null;
+  if (rng.next() >= t.boarderSpreadRate * dt) return null;
+  const neighbours = compartments[id].adjacent.filter(
+    (next) => !state[next].sealed && !state[next].vented && !state[next].flooded,
+  );
+  const next = pick(rng, neighbours);
+  if (!next) return null;
+  return { from: id, to: next, count: Math.ceil(compartment.boarders / 2) };
+}
+
 function updateRepairs({ world, dt, emit }: SystemContext): void {
   for (const team of world.damageControl.teams) {
     if (team.status !== "repairing") continue;
@@ -519,6 +668,9 @@ export const damageControl: System = {
         evacuationDebt: 0,
         unreportedCasualties: 0,
         casualtyDebt: 0,
+        boarders: Math.max(0, Math.round(scenario.startingBoarders?.[id] ?? 0)),
+        boarderLossDebt: 0,
+        boarderKillDebt: 0,
       };
     }
     const teams = dcTeamIds.map((id): DcTeam => {
@@ -597,6 +749,7 @@ export const damageControl: System = {
     updateEvacuation(ctx);
     updateAtmosphere(ctx);
     updateFires(ctx);
+    updateBoarders(ctx);
     updateCookOff(ctx);
     updateRepairs(ctx);
     applyPerformance(ctx.world);

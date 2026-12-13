@@ -79,6 +79,17 @@ export const damageControl = {
       priority: "urgent",
     };
   },
+  /** "Boarders in engineering, Captain." and the like: `subject` names what is happening. */
+  boarders(
+    subject: "dc.boarders-in" | "dc.boarders-moving" | "dc.boarders-cleared",
+    compartmentId: string,
+  ): LineDraft {
+    return {
+      speaker: "damageControl",
+      fragments: [subject, compartmentFragment(compartmentId), "address.captain"],
+      priority: "urgent",
+    };
+  },
   /** "Cannot vent the forward battery, the rail guns still running, Captain." */
   ventRefused(compartmentId: string, running: readonly string[]): LineDraft {
     return {
@@ -249,6 +260,30 @@ const rules: Rules = {
   },
 
   /**
+   * "Enemy boarding tender to port closing to dock, Captain." Only for contacts on the plot;
+   * one not yet identified is an unknown contact.
+   */
+  dockingApproach(events, { snapshot }) {
+    return events.flatMap((e) => {
+      const contact = snapshot.contacts.find((c) => c.id === e.contactId);
+      if (!contact?.detected) return [];
+      return [
+        {
+          speaker: "tactical",
+          fragments: [
+            subjectFragment(contact.kind ?? "contact"),
+            relativeSector(snapshot, contact.position),
+            "state.docking",
+            "address.captain",
+          ],
+          priority: "urgent",
+          subjectIds: [e.contactId],
+        },
+      ];
+    });
+  },
+
+  /**
    * "Enemy destroyer to port launching torpedoes, Captain." Only munitions whose data says
    * their launch is called, and only from launchers on the plot; one line per launcher.
    */
@@ -269,6 +304,30 @@ const rules: Rules = {
           ],
           priority: "critical",
           subjectIds: [launcher.id, ...group.map((e) => e.munitionId)],
+        },
+      ];
+    });
+  },
+
+  /**
+   * "Enemy carrier to port launching fighters, Captain." Every launch, like a capital ship's
+   * jump: a launch off a carrier's deck is seen whatever sensors say. One line per carrier.
+   */
+  craftLaunched(events, { snapshot }) {
+    return groupBy(events, (e) => e.carrierId).flatMap((group) => {
+      const last = group.at(-1);
+      if (!last) return [];
+      return [
+        {
+          speaker: "tactical",
+          fragments: [
+            subjectFragment(last.kind),
+            relativeSector(snapshot, last.position),
+            launchFragment(last.craft),
+            "address.captain",
+          ],
+          priority: "urgent",
+          subjectIds: [last.carrierId, ...group.flatMap((e) => e.craftIds)],
         },
       ];
     });
@@ -369,6 +428,24 @@ const rules: Rules = {
       damageControl.fire(group[0]?.compartment ?? ""),
     );
   },
+
+  /** "Boarders in engineering, Captain." One line per compartment a pod attached to. */
+  boardingPodAttached: (events) =>
+    groupBy(events, (e) => e.compartment).map((group) =>
+      damageControl.boarders("dc.boarders-in", group[0]?.compartment ?? ""),
+    ),
+
+  /** "Boarders moving into the reactor room, Captain." One line per compartment entered. */
+  boardersSpread: (events) =>
+    groupBy(events, (e) => e.compartment).map((group) =>
+      damageControl.boarders("dc.boarders-moving", group[0]?.compartment ?? ""),
+    ),
+
+  /** "Boarders cleared from the reactor room, Captain." */
+  boardersCleared: (events) =>
+    groupBy(events, (e) => e.compartment).map((group) =>
+      damageControl.boarders("dc.boarders-cleared", group[0]?.compartment ?? ""),
+    ),
 
   /** "Magazine cook-off in forty seconds, Captain.", then the final seconds. */
   cookOffStarted: (events) => events.slice(-1).map((e) => cookOffLine(e.seconds)),

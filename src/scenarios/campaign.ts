@@ -162,4 +162,105 @@ export const campaign: readonly CampaignEngagement[] = [
       },
     },
   },
+  {
+    briefing: {
+      summary: "A carrier is jumping in behind a frigate screen.",
+      notes: [
+        "The carrier launches fighters until it dies: the longer it lives, the more there are.",
+        "It stands off behind its escorts. Turn the bow and lance it, and take their fire on a weaker arc.",
+        "Fighters are a PD job, like drones. Keep PD powered and stocked.",
+      ],
+    },
+    scenario: {
+      id: "engagement-6",
+      name: "Engagement 06",
+      waves: [],
+      director: {
+        budget: 128,
+        roster: [
+          { enemy: "hornet", perWave: 10, weight: 2 },
+          { enemy: "missile", perWave: 7 },
+        ],
+        // Two frigates open; the carrier jumps in on a fixed bearing just beyond lance range with
+        // two more frigates as its screen, which close inside her standoff. Two threats overlap
+        // from then on: the carrier and her fighters, and the frigates and paced waves.
+        setPieces: [
+          { id: "e6-frigates", enemy: "frigate", count: 2, time: 3 },
+          { id: "e6-carrier", enemy: "carrier", count: 1, time: 40, bearing: 60, range: 33_000 },
+          { id: "e6-screen", enemy: "frigate", count: 2, time: 40, bearing: 60 },
+        ],
+        // Build, spike (the carrier and her first launches), breathing space, bigger spike.
+        pacing: [phase(30, 0.25), phase(30, 0.2), breather(110), phase(30, 0.55, 2)],
+      },
+    },
+  },
+  {
+    briefing: {
+      summary: "Boarding tenders are running in behind two cruisers and a frigate strike.",
+      notes: [
+        "A tender closes to dock and puts boarders aboard. Kill it on its approach.",
+        "Boarders kill crew, wreck systems and spread through open doors. Seal doors, send DC teams, or vent.",
+        "The cruisers and salvos keep coming meanwhile: DC teams are stretched between fires and boarders.",
+      ],
+    },
+    scenario: {
+      id: "engagement-7",
+      name: "Engagement 07",
+      waves: [],
+      director: {
+        budget: 135,
+        roster: [
+          { enemy: "hornet", perWave: 10, weight: 2 },
+          { enemy: "missile", perWave: 7 },
+        ],
+        // Two frigates open and a cruiser comes in; the first tender starts its run close in
+        // while the guns are busy with them. A second cruiser takes the next spike, and two
+        // tenders on opposite bearings come with the last, bigger one, as PD meets the drones.
+        setPieces: [
+          { id: "e7-frigates", enemy: "frigate", count: 2, time: 3 },
+          { id: "e7-cruiser", enemy: "cruiser", count: 1, time: 20, bearing: 240 },
+          { id: "e7-tender-a", enemy: "tender", count: 1, time: 40, bearing: 60, range: 28_000 },
+          { id: "e7-cruiser-b", enemy: "cruiser", count: 1, time: 120, bearing: 300 },
+          { id: "e7-tender-b", enemy: "tender", count: 1, time: 250, bearing: 20 },
+          { id: "e7-tender-c", enemy: "tender", count: 1, time: 250, bearing: 160 },
+        ],
+        // Build, spike, breathing space, bigger spike.
+        pacing: [phase(30, 0.25), phase(35, 0.2), breather(140), phase(35, 0.55, 2)],
+      },
+    },
+  },
+  {
+    briefing: {
+      summary:
+        "The fleet is coming in force: a carrier and her destroyer screen, a cruiser, frigates and boarding tenders.",
+      notes: [
+        "The carrier jumps in with destroyers already on their attack runs. Lance her, but mind the torpedoes on your flank.",
+        "Tenders wait for a fire and run in on the burning side, to board where your teams are busy.",
+        "Everything you have learned, at once. Keep DC teams moving and PD fed.",
+      ],
+    },
+    scenario: {
+      id: "engagement-8",
+      name: "Engagement 08",
+      waves: [],
+      director: {
+        budget: 175,
+        roster: [
+          { enemy: "hornet", perWave: 10, weight: 2 },
+          { enemy: "missile", perWave: 7 },
+        ],
+        // Two frigates open and a tender starts its run while the guns are busy with them.
+        setPieces: [
+          { id: "e8-frigates", enemy: "frigate", count: 2, time: 3 },
+          { id: "e8-tender", enemy: "tender", count: 1, time: 45, bearing: 120, range: 28_000 },
+        ],
+        // Build, spike (the cruiser crossfire), breathing space, then the finale: the screened
+        // carrier first, then paced waves, with tenders running in on the burning side as soon
+        // as a fire breaks out (the director keeps their cost in hand until the last wave). The
+        // carrier, her fighters, the destroyers' runs and the paced waves overlap.
+        pacing: [phase(30, 0.2), phase(35, 0.2), breather(120), phase(150, 0.6, 4)],
+        combinations: ["boardingDuringFire", "screenedCarrier", "cruiserCrossfire"],
+      },
+    },
+  },
 ];

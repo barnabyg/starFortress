@@ -3,14 +3,18 @@ import { createEngagement, type DomainEvent, type Scenario } from "../engine/ind
 import { memoryStorage } from "../settings.ts";
 import {
   CAMPAIGN_STORAGE_KEY,
+  conditionOf,
   createCampaignStore,
+  emptyAllocation,
   engagementScenario,
   freshCondition,
   type Difficulty,
 } from "./campaign.ts";
 import {
   concludeRound,
+  confirmRoundRefit,
   createSkirmishRecords,
+  createSkirmishRunStore,
   roundSeed,
   skirmishRound,
   startSkirmish,
@@ -65,12 +69,22 @@ describe("skirmish rounds", () => {
         "jammer",
         "missile",
         "torpedo",
+        "fighter",
+        "carrier",
+        "tender",
       ].sort(),
     );
-    expect(late?.setPieces.map((piece) => piece.enemy)).toEqual(["battleship"]);
+    expect(late?.setPieces.map((piece) => piece.enemy)).toEqual(["battleship", "carrier"]);
     expect(skirmishRound(1).director?.setPieces).toEqual([]);
+    // A carrier comes once the round's budget can carry her as a set piece.
+    const carriers = (n: number) =>
+      skirmishRound(n).director?.setPieces.filter((piece) => piece.enemy === "carrier") ?? [];
+    expect(carriers(4)).toEqual([]);
+    expect(carriers(5)).toHaveLength(1);
     expect(late?.combinations).toContain("cruiserCrossfire");
     expect(late?.combinations).toContain("jammerSalvo");
+    expect(late?.combinations).toContain("boardingDuringFire");
+    expect(late?.combinations).toContain("screenedCarrier");
   });
 });
 
@@ -120,14 +134,32 @@ describe("a skirmish run", () => {
     });
   });
 
-  it("goes on to the next round through the refit after a win, banking the round's score", () => {
+  it("goes on to the next round through a pending refit after a win, banking the round's score", () => {
     const run = startSkirmish(42);
-    const after = concludeRound(run, playedRound("won"), "normal");
+    const played = playedRound("won");
+    const after = concludeRound(run, played, "normal");
     expect(after.ended).toBe(false);
     expect(after.run.round).toBe(2);
     expect(after.run.seed).toBe(42);
     expect(after.run.score).toBeGreaterThan(0);
-    expect(after.report?.pdRoundsLoaded).toBeGreaterThanOrEqual(0);
+    expect(after.run.condition).toEqual(conditionOf(played));
+    expect(after.run.pending).toEqual({ earned: 100, brought: 0 });
+  });
+
+  it("confirms the refit between rounds, carrying what is unspent into the next", () => {
+    const first = concludeRound(startSkirmish(42), playedRound("won"), "normal");
+    const refit = confirmRoundRefit(first.run);
+    expect(refit.run.pending).toBeUndefined();
+    expect(refit.run.round).toBe(2);
+    expect(refit.supplies.earned).toBe(100);
+    expect(refit.run.supplies).toBe(refit.supplies.carried);
+    expect(refit.report.pdRoundsLoaded).toBeGreaterThanOrEqual(0);
+    const second = concludeRound(refit.run, playedRound("won"), "normal");
+    expect(second.run.pending?.brought).toBe(refit.run.supplies);
+    // A changed allocation is applied as given.
+    const none = confirmRoundRefit(first.run, emptyAllocation());
+    expect(none.run.condition.pdAmmo).toBe(first.run.condition.pdAmmo);
+    expect(none.run.supplies).toBe(50);
   });
 
   it("ends on a withdrawal, banking the round's score with no refit", () => {
@@ -136,7 +168,7 @@ describe("a skirmish run", () => {
     expect(after.ended).toBe(true);
     expect(after.run.score).toBeGreaterThan(1234);
     expect(after.run.round).toBe(4);
-    expect(after.report).toBeNull();
+    expect(after.run.pending).toBeUndefined();
   });
 
   it("ends on a loss, with the score banked before it", () => {
@@ -144,7 +176,7 @@ describe("a skirmish run", () => {
     const after = concludeRound(run, playedRound("lost"), "normal");
     expect(after.ended).toBe(true);
     expect(after.run.score).toBe(1234);
-    expect(after.report).toBeNull();
+    expect(after.run.pending).toBeUndefined();
   });
 });
 
@@ -195,6 +227,45 @@ describe("skirmish best scores", () => {
     createSkirmishRecords(storage).record("hard", 999);
 
     expect(storage.getItem(CAMPAIGN_STORAGE_KEY)).toBe(saved);
-    expect(campaign.load()).toEqual({ next: 2, condition: freshCondition(), score: 50 });
+    expect(campaign.load()).toEqual({
+      next: 2,
+      condition: freshCondition(),
+      score: 50,
+      supplies: 0,
+    });
+  });
+});
+
+describe("a skirmish run at the refit", () => {
+  it("survives a reload with its pending refit, apart from bests and the campaign", () => {
+    const storage = memoryStorage();
+    const { run } = concludeRound(startSkirmish(9), playedRound("won"), "normal");
+    createSkirmishRunStore(storage).save(run);
+    expect(createSkirmishRunStore(storage).load()).toEqual({ ...run, supplies: 0 });
+    expect(storage.getItem(CAMPAIGN_STORAGE_KEY)).toBeNull();
+    expect(createSkirmishRecords(storage).best("normal")).toBeNull();
+
+    createSkirmishRunStore(storage).clear();
+    expect(createSkirmishRunStore(storage).load()).toBeNull();
+  });
+
+  it("loads a missing, corrupt or newer save as no run", () => {
+    const storage = memoryStorage();
+    const store = createSkirmishRunStore(storage);
+    expect(store.load()).toBeNull();
+    storage.setItem("starFortress.skirmishRun", "{not json");
+    expect(store.load()).toBeNull();
+    storage.setItem("starFortress.skirmishRun", JSON.stringify({ version: 2, seed: 1, round: 2 }));
+    expect(store.load()).toBeNull();
+    storage.setItem("starFortress.skirmishRun", JSON.stringify({ version: 1, seed: 1, round: 0 }));
+    expect(store.load()).toBeNull();
+    storage.setItem("starFortress.skirmishRun", JSON.stringify({ version: 1, seed: 3, round: 2 }));
+    expect(store.load()).toEqual({
+      seed: 3,
+      round: 2,
+      condition: freshCondition(),
+      score: 0,
+      supplies: 0,
+    });
   });
 });

@@ -10,16 +10,20 @@ import { audioTuning } from "./audio/tuning.ts";
 import { mountCutscenes } from "./cutscenes/controller.ts";
 import {
   concludeEngagement,
+  confirmRefit,
   createCampaignStore,
   engagementScenario,
   freshCondition,
+  knownThreats,
   type CampaignProgress,
 } from "./game/campaign.ts";
 import { createDifficultySetting, tacticalPauseAllowed } from "./game/difficulty.ts";
 import { createSession } from "./game/session.ts";
 import {
   concludeRound,
+  confirmRoundRefit,
   createSkirmishRecords,
+  createSkirmishRunStore,
   roundSeed,
   skirmishRound,
   startSkirmish,
@@ -50,8 +54,10 @@ const app: HTMLElement = root;
 /**
  * Test-only hook: `?scenario=<id>&seed=<n>` replaces the first campaign engagement with a
  * short seeded scenario from `testScenarios`, so end-to-end tests are fast and deterministic.
- * In a skirmish every round is that scenario. Progress and skirmish bests are then saved under
- * separate keys so tests never touch a real campaign.
+ * Adding `&engagement=<n>` replaces engagement n (from 1) instead, and a new campaign starts
+ * there with a fresh ship, so a test can reach the campaign's end quickly. In a skirmish every
+ * round is that scenario. Progress and skirmish bests are then saved under separate keys so
+ * tests never touch a real campaign.
  */
 const params = new URLSearchParams(location.search);
 const chosen = testScenarios[params.get("scenario") ?? ""];
@@ -68,10 +74,14 @@ const muted =
   params.get("mute") === "1" ||
   (globalThis as { __starFortressMuted?: unknown }).__starFortressMuted === true;
 
-const [first, ...rest] = campaign;
-if (!first) throw new Error("Campaign has no engagements");
+if (campaign.length === 0) throw new Error("Campaign has no engagements");
+/** Where a new campaign starts (0-based): engagement 1, or under the test hook its `engagement`. */
+const hookEngagement = Math.trunc(Number(params.get("engagement") ?? 1)) || 1;
+const startAt = testScenario ? Math.min(Math.max(hookEngagement, 1), campaign.length) - 1 : 0;
 const engagements: readonly CampaignEngagement[] = testScenario
-  ? [{ ...first, scenario: testScenario }, ...rest]
+  ? campaign.map((engagement, i) =>
+      i === startAt ? { ...engagement, scenario: testScenario } : engagement,
+    )
   : campaign;
 
 const store = createCampaignStore(
@@ -82,6 +92,11 @@ const difficulty = createDifficultySetting(browserStorage());
 const skirmishRecords = createSkirmishRecords(
   browserStorage(),
   testScenario ? "starFortress.skirmish.test" : undefined,
+);
+/** A skirmish run waiting at its refit, kept so a reload there neither loses nor repeats it. */
+const skirmishRun = createSkirmishRunStore(
+  browserStorage(),
+  testScenario ? "starFortress.skirmishRun.test" : undefined,
 );
 
 /** Audio must start from a user gesture: the title screen's buttons. */
@@ -111,13 +126,15 @@ function title(): void {
   setAudioSuspended(false);
   const saved = store.load();
   const resumable = saved && engagements[saved.next] ? saved : null;
+  const savedRun = skirmishRun.load();
+  const runAtRefit = savedRun?.pending ? savedRun : null;
   mountTitleScreen(app, {
     difficulty,
     saved: resumable ? (engagements[resumable.next]?.scenario.name ?? null) : null,
     onStart: () => {
       startSound();
       store.clear();
-      brief({ next: 0, condition: freshCondition(), score: 0 });
+      brief({ next: startAt, condition: freshCondition(), score: 0 });
     },
     onContinue: () => {
       startSound();
@@ -125,13 +142,22 @@ function title(): void {
     },
     onSkirmish: () => {
       startSound();
+      skirmishRun.clear();
       playRound(startSkirmish(seed));
+    },
+    savedSkirmish: runAtRefit ? roundData(runAtRefit.round).name : null,
+    onContinueSkirmish: () => {
+      startSound();
+      if (runAtRefit) roundRefit(runAtRefit);
     },
     skirmishBest: (level) => skirmishRecords.best(level),
   });
 }
 
-/** Save progress and show the briefing for the next engagement (or the campaign's end). */
+/**
+ * Save progress and show what comes next: the refit if one is pending, else the briefing for the
+ * next engagement, or the campaign's end.
+ */
 function brief(progress: CampaignProgress): void {
   // Silent between battles: the briefing, the refit and the campaign's end.
   setAudioSuspended(true);
@@ -142,6 +168,22 @@ function brief(progress: CampaignProgress): void {
     return;
   }
   store.save(progress);
+  const { pending } = progress;
+  if (pending) {
+    const name = engagement.scenario.name;
+    mountRefit(app, {
+      before: progress.condition,
+      pending,
+      next: { name, threats: knownThreats(engagement.scenario) },
+      confirm: {
+        label: `Proceed to ${name}`,
+        onConfirm: (allocation) => {
+          brief(confirmRefit(progress, allocation).progress);
+        },
+      },
+    });
+    return;
+  }
   mountBriefing(app, {
     name: engagement.scenario.name,
     number: progress.next + 1,
@@ -182,30 +224,14 @@ function play(progress: CampaignProgress): void {
         ]);
         return;
       }
-      // A victory or withdrawal scores and moves on; a lost attempt is retried, not banked.
-      const next = after.progress;
-      const following = engagements[next.next];
-      store.save(next);
+      // A victory or withdrawal scores and moves on to the refit; a lost attempt is retried,
+      // not banked. Saved now, so a reload at the end screen or the refit keeps the refit pending.
+      store.save(after);
       mountEndScreen(app, outcome, level, [
         {
           label: "Continue",
           onClick: () => {
-            if (!following) {
-              brief(next);
-              return;
-            }
-            mountRefit(app, {
-              report: after.report,
-              condition: next.condition,
-              actions: [
-                {
-                  label: `Proceed to ${following.scenario.name}`,
-                  onClick: () => {
-                    brief(next);
-                  },
-                },
-              ],
-            });
+            brief(after);
           },
         },
       ]);
@@ -213,28 +239,67 @@ function play(progress: CampaignProgress): void {
   });
 }
 
+/** Round `round` of a skirmish; under the test hook, the test scenario. */
+function roundData(round: number): Scenario {
+  const data = skirmishRound(round);
+  return testScenario ? { ...testScenario, id: data.id, name: data.name } : data;
+}
+
+/** End a skirmish run: keep its score if it is a best and show the run's end. */
+function endRun(final: SkirmishRun): void {
+  const level = difficulty.get();
+  skirmishRun.clear();
+  const newBest = skirmishRecords.record(level, final.score);
+  mountSkirmishOver(app, {
+    score: final.score,
+    rounds: final.round - 1,
+    seed: final.seed,
+    difficulty: level,
+    best: skirmishRecords.best(level) ?? final.score,
+    newBest,
+    onDone: title,
+  });
+}
+
+/** The refit between skirmish rounds: confirm it for the next round, or end the run. */
+function roundRefit(run: SkirmishRun): void {
+  const { pending } = run;
+  if (!pending) {
+    playRound(run);
+    return;
+  }
+  const next = roundData(run.round);
+  mountRefit(app, {
+    before: run.condition,
+    pending,
+    next: { name: next.name, threats: knownThreats(next) },
+    extra: [skirmishScoreLine(run.score)],
+    confirm: {
+      label: "Next round",
+      onConfirm: (allocation) => {
+        skirmishRun.clear();
+        playRound(confirmRoundRefit(run, allocation).run);
+      },
+    },
+    actions: [
+      {
+        label: "End run",
+        onClick: () => {
+          endRun(run);
+        },
+      },
+    ],
+  });
+}
+
 /**
  * Run a skirmish round. A victory goes to the refit, where the player goes on to the next round
- * or ends the run; a withdrawal (its score banked) or a defeat ends the run. Under the test hook every round is the
- * test scenario.
+ * or ends the run; a withdrawal (its score banked) or a defeat ends the run. Under the test hook
+ * every round is the test scenario.
  */
 function playRound(run: SkirmishRun): void {
   const level = difficulty.get();
-  const round = skirmishRound(run.round);
-  const data = testScenario ? { ...testScenario, id: round.id, name: round.name } : round;
-  const scenario = engagementScenario(data, run.condition, level);
-  const endRun = (final: SkirmishRun): void => {
-    const newBest = skirmishRecords.record(level, final.score);
-    mountSkirmishOver(app, {
-      score: final.score,
-      rounds: final.round - 1,
-      seed: final.seed,
-      difficulty: level,
-      best: skirmishRecords.best(level) ?? final.score,
-      newBest,
-      onDone: title,
-    });
-  };
+  const scenario = engagementScenario(roundData(run.round), run.condition, level);
   fight(scenario, roundSeed(run.seed, run.round), {
     onRestart: () => {
       playRound(run);
@@ -252,34 +317,14 @@ function playRound(run: SkirmishRun): void {
     },
     onEnd: (snapshot, outcome) => {
       const after = concludeRound(run, snapshot, level);
-      const { report } = after;
+      // A run at the refit is saved now, so a reload there keeps the refit pending.
+      if (!after.ended) skirmishRun.save(after.run);
       mountEndScreen(app, outcome, level, [
         {
           label: after.ended ? "End run" : "Continue",
           onClick: () => {
-            if (!report) {
-              endRun(after.run);
-              return;
-            }
-            mountRefit(app, {
-              report,
-              condition: after.run.condition,
-              extra: [skirmishScoreLine(after.run.score)],
-              actions: [
-                {
-                  label: "Next round",
-                  onClick: () => {
-                    playRound(after.run);
-                  },
-                },
-                {
-                  label: "End run",
-                  onClick: () => {
-                    endRun(after.run);
-                  },
-                },
-              ],
-            });
+            if (after.ended) endRun(after.run);
+            else roundRefit(after.run);
           },
         },
       ]);

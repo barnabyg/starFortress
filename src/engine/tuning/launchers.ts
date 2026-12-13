@@ -21,7 +21,9 @@ export const launcherTuning = {
   /** Chance an arriving missile hits a frigate-sized target. */
   hitChance: 0.85,
   /** Hit chance multiplier by target type (size and agility); unlisted types use 1. */
-  targetFactor: { hornet: 0.25, missile: 0.1 } as Partial<Record<EnemyTypeId, number>>,
+  targetFactor: { hornet: 0.25, missile: 0.1, fighter: 0.25 } as Partial<
+    Record<EnemyTypeId, number>
+  >,
   /**
    * Chance the target's own defences shoot an arriving missile down, by target type;
    * unlisted types have none.

@@ -138,6 +138,29 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /**
+   * A boarding tender close astern with nothing to stop it (no PD rounds, rail guns manual): it
+   * docks within seconds and puts boarders into engineering. A frigate far off keeps the
+   * engagement going.
+   */
+  "e2e-boarding": {
+    id: "e2e-boarding",
+    name: "Engagement 01",
+    pdAmmo: 0,
+    railMode: "manual",
+    waves: [
+      {
+        id: "t-tender",
+        enemy: "tender",
+        count: 1,
+        bearing: 180,
+        range: 6_000,
+        startTime: 0.2,
+        spread: 0,
+      },
+      { id: "t-far", enemy: "frigate", count: 1, bearing: 0, range: 40_000, startTime: 0 },
+    ],
+  },
   /** A battleship jumps in to starboard (capital-arrival scene), then charges her main gun. */
   "e2e-battleship": {
     id: "e2e-battleship",
@@ -198,6 +221,29 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
   "e2e-quick-win": {
     id: "e2e-quick-win",
     name: "Engagement 01",
+    waves: [
+      {
+        id: "t-pair",
+        enemy: "hornet",
+        count: 2,
+        bearing: 90,
+        range: 6_000,
+        startTime: 0.5,
+        spread: 3,
+      },
+    ],
+  },
+  /**
+   * The quick win from a worn ship: low on PD rounds and slugs, no missiles, and the hangar
+   * damaged and short of crew, so the refit after it has more to make good than it can pay for.
+   */
+  "e2e-worn-win": {
+    id: "e2e-worn-win",
+    name: "Engagement 01",
+    pdAmmo: 1_000,
+    launcherMissiles: 0,
+    railSlugs: { railFore: 100, railAft: 100 },
+    startingCompartments: { hangar: { damage: 0.6, crew: 4 } },
     waves: [
       {
         id: "t-pair",

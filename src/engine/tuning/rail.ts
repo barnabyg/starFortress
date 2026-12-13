@@ -30,10 +30,18 @@ export const railTuning = {
    * assignment): auto saves clicks, careful manual aiming hits harder.
    */
   autoHitFactor: 0.75,
-  /** Hit chance multiplier by target type (size and agility); unlisted types use 1. */
-  targetFactor: { hornet: 0.18, missile: 0.1, torpedo: 0.15 } as Partial<
-    Record<EnemyTypeId, number>
-  >,
+  /**
+   * Hit chance multiplier by target type (size and agility); unlisted types use 1. A carrier's
+   * long, slow flight deck is easy to hit, so the rails still hit her half the time from her
+   * standoff range behind the escorts.
+   */
+  targetFactor: {
+    hornet: 0.18,
+    missile: 0.1,
+    torpedo: 0.15,
+    fighter: 0.18,
+    carrier: 1.4,
+  } as Partial<Record<EnemyTypeId, number>>,
   /** Heat added to the sink per slug fired, HU. */
   heatPerSlug: 15,
   /** Rail bus power that gives full traverse and reload speed, PU (shared by both batteries). */

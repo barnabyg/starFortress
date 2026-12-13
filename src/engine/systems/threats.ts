@@ -3,6 +3,13 @@ import { polar } from "../geometry.ts";
 import type { System } from "../system.ts";
 
 declare module "../model.ts" {
+  interface WaveSpec {
+    /**
+     * Where `bearing` and `range` are measured from; the ship if absent. A carrier's launches
+     * come from the carrier.
+     */
+    origin?: Vec2;
+  }
   interface WorldState {
     /** IDs of waves that have been released. */
     wavesArrived: string[];
@@ -48,9 +55,10 @@ export const threats: System = {
       world.wavesArrived.push(wave.id);
       const type = enemyTypes[wave.enemy];
       const spread = wave.spread ?? type.spawnSpread;
+      const from = wave.origin ?? world.ship.position;
       for (let n = 0; n < wave.count; n++) {
         const at = polar(
-          world.ship.position,
+          from,
           wave.bearing + rng.range(-spread, spread),
           wave.range * (1 + rng.range(-type.rangeJitter, type.rangeJitter)),
         );

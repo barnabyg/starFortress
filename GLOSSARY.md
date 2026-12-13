@@ -7,9 +7,16 @@
 - **Roster** — the enemy types the threat director may send in an engagement, each with an optional cap (for the whole engagement) and per-wave limit.
 - **Set piece** — a wave pinned to a time in an engagement's description, such as a capital ship's arrival; paid for out of the threat budget.
 - **Pacing profile** — an engagement's phases (duration, share of the budget, number of waves) giving build, spike, breathing space and bigger spike.
-- **Hold-back** — the threat director holding its next wave while the player is overwhelmed (hull, fires, heat throttle past the difficulty's tolerance); Easy and Normal only.
+- **Hold-back** — the threat director holding its next wave while the player is overwhelmed (hull, burning or boarded compartments, heat throttle past the difficulty's tolerance); Easy and Normal only.
 - **Combination rule** — threats the threat director sends together as one dilemma, defined as data with a name, budget cost and earliest phase (e.g. cruiser crossfire: a cruiser with a missile salvo on the opposite arc).
-- **Refit** — the step between engagements that partly repairs damage, restocks ammunition and replaces crew; the rest carries over. Compartment damage it leaves below 5 % is cleared, so a room can come back clean.
+- **Screened carrier** — a combination rule: a carrier just outside lance range with two destroyers already on their attack runs as her screen.
+- **Boarding during a fire** — a combination rule allowed only while a compartment burns: boarding tenders sent close in on the arc facing the fire. The director keeps its cost in hand and sends it the moment a fire breaks out, not in place of a paced wave.
+- **Finale** — engagement 8, the campaign's last: the carrier, boarding tenders and known threats, three or more at once; the campaign's final screen follows it.
+- **Refit** — the step between engagements (and skirmish rounds) that spends **refit supplies** to repair hull and compartment damage, replace crew and restock ammunition; what isn't made good carries over. DC teams are restored to full strength free, and compartment damage it leaves below 5 % is cleared, so a room can come back clean.
+- **Refit supplies** — what the refit spends, earned by each victory (the difficulty's full pool) or withdrawal (a smaller share). Each kind of repair or restock costs supplies per unit; supplies left unspent carry over to the next refit, up to a cap.
+- **Pending refit** — a refit not yet confirmed: the ship's condition as the engagement (or skirmish round) left it and the refit supplies to spend. Concluding a won or withdrawn engagement banks the score and leaves one; the refit is applied when the captain confirms an allocation on the refit screen. It is saved, so a reload at the refit neither loses nor repeats it.
+- **Refit allocation** — how a refit spends its supplies: hull repair, each compartment's repair and replacement crew, PD rounds, rail slugs per battery and missiles. The captain sets it on the refit screen, starting from the standard allocation.
+- **Standard allocation** — the refit the captain gets without choosing, and the one the refit screen opens on: it makes good a fixed share of what was lost, in priority order (crew in manned systems, PD rounds up to a floor share of the magazine, hull, compartments with the reactor and magazine first, then ammunition in proportion to what was used), as far as the supplies go.
 - **Repair window** — the 45 s after a campaign or skirmish victory before the ship jumps out ("Area secured"). The win, score and time are locked in at the last kill; only power, heat, damage control and the alert run on, so DC teams can put out fires and repair before the refit. **End now** jumps at once; a burning magazine about to cook off ends it early, with no detonation.
 - **Balance band** — the outcome and final-hull range a scripted player (passive, careless or competent) must reach in each campaign engagement and difficulty; the bands are the tuning contract, checked headlessly.
 - **Threat tier** — an enemy type's weight class (swarm, munition, light, medium, heavy, boss), as in the design doc's roster.
@@ -18,10 +25,16 @@
 - **Evacuate** — move a compartment's crew out of it, so venting or fire there does not kill them.
 - **Contact** — anything on the tactical plot; may be unidentified, misidentified, or a jamming phantom.
 - **Jammer** — a medium-tier enemy that, while it has the ship in range, puts phantom contacts on the plot, lowers PD effectiveness and slows identification; active sensors reduce all three.
+- **Carrier** — a heavy-tier capital ship that stands off behind its escorts and launches fighter waves until it is destroyed; two lance hits kill it.
+- **Fighter** — a swarm-tier enemy craft a carrier launches (or the director sends): it orbits the ship and guns it at close range; a PD target, like a hornet drone.
+- **Launch** — a carrier's ability, set in its enemy data: the craft type, how many per launch, the interval and an optional total capacity. Launched craft come in beside the carrier, are not paid for from the threat budget, and stop coming when it dies.
 - **Phantom contact** — a false contact jamming puts on the plot near a real one's bearing. It looks like any unknown contact until sensors see through it; it is then marked **false** and soon removed.
 - **Threat vector** — the line the tactical plot draws ahead of a moving contact along its velocity, showing where it is heading.
 - **Movement behaviour** — how an enemy type manoeuvres, set in its data: approach-and-hold, orbit, flank-to-weakest-arc, fall-back-when-hit or attack run. Movement rules use the behaviour, never the enemy kind.
 - **Attack run** — a movement behaviour (destroyers): a fast run in on one arc ending in a torpedo launch, then a break-off that swings round the ship before the next run.
+- **Dock** — a movement behaviour (boarding tenders): close straight in to contact range on one arc and attach a boarding pod there; the docking craft is spent.
+- **Boarding tender** — a medium-tier enemy that makes a docking approach and, if it reaches the hull, puts boarders into the compartment nearest that arc. Killed before it docks, it puts no one aboard.
+- **Boarders** — enemy troops aboard, held as a count per compartment: they fight the crew and DC teams there, damage its systems, move on through unsealed doors and can set the missile magazine alight. Venting or flooding their compartment kills them.
 - **Sensor mode** — **passive** (the default: listen only) or **active** (emit: longer detection range and faster identification, but enemy shots land more often and hit harder because every enemy knows where we are). Switched from the tactical plot or with the S key.
 - **Arc** — one of the four shield quadrants: bow, stern, port, starboard.
 - **Bus** — the ship's power distribution network; split into port and starboard trunks.
