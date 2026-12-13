@@ -61,19 +61,20 @@ type Bands = Readonly<Record<Difficulty, readonly Band[]>>;
 export const freshBands: Readonly<Record<PlayerName, Bands>> = {
   // Doing nothing never wins cleanly: engagement 1 needs at least one action (more PD power).
   passive: {
-    easy: [below(0.7), lost, lost, lost, lost, lost],
-    normal: [below(0.7), lost, lost, lost, lost, lost],
-    hard: [below(0.7), lost, lost, lost, lost, lost],
+    easy: [below(0.7), lost, lost, lost, lost, lost, lost],
+    normal: [below(0.7), lost, lost, lost, lost, lost, lost],
+    hard: [below(0.7), lost, lost, lost, lost, lost, lost],
   },
   // Setting power once without steering or fighting fires stops working at the cruiser.
   careless: {
-    easy: [won(0.6), below(0.98), lost, lost, lost, lost],
-    normal: [won(0.5, 0.8), below(0.6), lost, lost, lost, lost],
-    hard: [below(0.5), lost, lost, lost, lost, lost],
+    easy: [won(0.6), below(0.98), lost, lost, lost, lost, lost],
+    normal: [won(0.5, 0.8), below(0.6), lost, lost, lost, lost, lost],
+    hard: [below(0.5), lost, lost, lost, lost, lost, lost],
   },
   competent: {
-    easy: [won(0.6), won(0.6), won(0.6), won(0.6), won(0.6), won(0.6)],
+    easy: [won(0.6), won(0.6), won(0.6), won(0.6), won(0.6), won(0.6), won(0.6)],
     normal: [
+      won(0.3, 0.8),
       won(0.3, 0.8),
       won(0.3, 0.8),
       won(0.3, 0.8),
@@ -83,7 +84,15 @@ export const freshBands: Readonly<Record<PlayerName, Bands>> = {
     ],
     // Hard may beat the competent player from engagement 4 on, but needn't: if it wins, it
     // wins badly.
-    hard: [won(0.1, 0.5), below(0.4), won(0.2, 0.6), below(0.5), below(0.5), below(0.5)],
+    hard: [
+      won(0.1, 0.5),
+      below(0.4),
+      won(0.2, 0.6),
+      below(0.5),
+      below(0.5),
+      below(0.5),
+      below(0.5),
+    ],
   },
 };
 

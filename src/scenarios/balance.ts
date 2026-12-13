@@ -173,7 +173,7 @@ function pickTarget(
 interface CaptainStyle {
   /** Turns the bow onto the lance target. */
   steers: boolean;
-  /** Sends DC teams to fires. */
+  /** Sends DC teams to fires and boarders. */
   fightsFires: boolean;
   /** Dumps coolant when the heat sink is nearly full. */
   watchesHeat: boolean;
@@ -236,15 +236,16 @@ function captain(style: CaptainStyle): ScriptedPlayer {
       commands.push({ type: "dumpCoolant" });
     }
     if (!style.fightsFires) return commands;
-    // A magazine cooking off comes first: it loses the ship outright.
-    const fires = Object.values(snapshot.damageControl.compartments)
-      .filter((c) => c.fire > 0)
+    // A magazine cooking off comes first: it loses the ship outright. Boarded compartments come
+    // with fires after it, in compartment order.
+    const trouble = Object.values(snapshot.damageControl.compartments)
+      .filter((c) => c.fire > 0 || c.boarders > 0)
       .sort((a, b) => Number(b.cookOff !== null) - Number(a.cookOff !== null));
-    fires.forEach((fire, i) => {
+    trouble.forEach((compartment, i) => {
       const teamId = dcTeamIds[i];
       const team = snapshot.damageControl.teams.find((t) => t.id === teamId);
-      if (teamId && team?.status === "idle" && team.location !== fire.id) {
-        commands.push({ type: "moveDcTeam", team: teamId, compartment: fire.id });
+      if (teamId && team?.status === "idle" && team.location !== compartment.id) {
+        commands.push({ type: "moveDcTeam", team: teamId, compartment: compartment.id });
       }
     });
     return commands;
@@ -253,7 +254,7 @@ function captain(style: CaptainStyle): ScriptedPlayer {
 
 /**
  * The competent captain: the simple captain who also turns the bow onto the lance target,
- * sends DC teams to fires and dumps coolant before the heat sink fills.
+ * sends DC teams to fires and boarders and dumps coolant before the heat sink fills.
  */
 export const competentPlayer = (): ScriptedPlayer =>
   captain({ steers: true, fightsFires: true, watchesHeat: true });

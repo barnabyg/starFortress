@@ -194,4 +194,39 @@ export const campaign: readonly CampaignEngagement[] = [
       },
     },
   },
+  {
+    briefing: {
+      summary: "Boarding tenders are running in behind two cruisers and a frigate strike.",
+      notes: [
+        "A tender closes to dock and puts boarders aboard. Kill it on its approach.",
+        "Boarders kill crew, wreck systems and spread through open doors. Seal doors, send DC teams, or vent.",
+        "The cruisers and salvos keep coming meanwhile: DC teams are stretched between fires and boarders.",
+      ],
+    },
+    scenario: {
+      id: "engagement-7",
+      name: "Engagement 07",
+      waves: [],
+      director: {
+        budget: 135,
+        roster: [
+          { enemy: "hornet", perWave: 10, weight: 2 },
+          { enemy: "missile", perWave: 7 },
+        ],
+        // Two frigates open and a cruiser comes in; the first tender starts its run close in
+        // while the guns are busy with them. A second cruiser takes the next spike, and two
+        // tenders on opposite bearings come with the last, bigger one, as PD meets the drones.
+        setPieces: [
+          { id: "e7-frigates", enemy: "frigate", count: 2, time: 3 },
+          { id: "e7-cruiser", enemy: "cruiser", count: 1, time: 20, bearing: 240 },
+          { id: "e7-tender-a", enemy: "tender", count: 1, time: 40, bearing: 60, range: 28_000 },
+          { id: "e7-cruiser-b", enemy: "cruiser", count: 1, time: 120, bearing: 300 },
+          { id: "e7-tender-b", enemy: "tender", count: 1, time: 250, bearing: 20 },
+          { id: "e7-tender-c", enemy: "tender", count: 1, time: 250, bearing: 160 },
+        ],
+        // Build, spike, breathing space, bigger spike.
+        pacing: [phase(30, 0.25), phase(35, 0.2), breather(140), phase(35, 0.55, 2)],
+      },
+    },
+  },
 ];
