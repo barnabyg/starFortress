@@ -30,9 +30,10 @@ export const SHARE_SEEDS = Array.from({ length: 20 }, (_, i) => i + 1);
 
 /**
  * Per-test limit for headless runs. One seed of a whole campaign takes 1–3 s locally but
- * several times that on a CI runner, past Vitest's 5 s default.
+ * several times that on a CI runner, past Vitest's 5 s default. Every balance test that plays
+ * engagements passes this (or, for many campaign runs in one test, a stated multiple of it).
  */
-const SIMULATION_TIMEOUT_MS = 30_000;
+export const SIMULATION_TIMEOUT_MS = 30_000;
 
 /** What one engagement must end in. Hull is a fraction of maximum; a loss counts as 0. */
 export interface Band {
