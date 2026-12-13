@@ -126,7 +126,9 @@ export const passivePlayer: ScriptedPlayer = () => [];
 
 const threatRank = (contact: ContactView): number => {
   switch (contact.kind) {
+    // Capital ships: the lance's job. A carrier launches fighters until it dies.
     case "battleship":
+    case "carrier":
       return 0;
     case "cruiser":
       return 1;

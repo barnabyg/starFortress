@@ -1,3 +1,4 @@
+import { campaign } from "../../src/scenarios/campaign.ts";
 import { expect, test } from "./fixtures.ts";
 import { watchAudioContexts } from "./audioContexts.ts";
 import { startCampaign } from "./campaign.ts";
@@ -110,7 +111,7 @@ test("Abandon to title keeps saved progress, and Start campaign then begins at E
 
   await page.getByRole("button", { name: "Start campaign" }).click();
   await expect(page.getByRole("heading", { name: "Engagement 01" })).toBeVisible();
-  await expect(page.getByText("Briefing · 1 of 5")).toBeVisible();
+  await expect(page.getByText(`Briefing · 1 of ${String(campaign.length)}`)).toBeVisible();
 });
 
 test("on Easy, closing the menu leaves a tactical pause in place", async ({ page }) => {
