@@ -442,12 +442,13 @@ const crewOrder: readonly CompartmentId[] = [
 /**
  * The refit the captain gets without choosing: deterministic, spending in a fixed priority.
  * Each category is made good by `standardShare` of what was lost, as far as `supplies` go:
- * crew (manned systems first), then hull, then compartments (reactor, magazine, then the rest),
- * then PD rounds, rail slugs and missiles in proportion to what was used. Whatever is left is
- * not spent, so it carries over.
+ * crew (manned systems first), then PD rounds up to `pdFloor` of capacity, then hull, then
+ * compartments (reactor, magazine, then the rest), then the rest of the PD rounds, rail slugs
+ * and missiles in proportion to what was used. Whatever is left is not spent, so it carries
+ * over.
  */
 export function standardAllocation(before: ShipCondition, supplies: number): RefitAllocation {
-  const { cost, standardShare: share } = campaignTuning.refitSupplies;
+  const { cost, standardShare: share, pdFloor } = campaignTuning.refitSupplies;
   const allocation = emptyAllocation();
   let left = Math.max(0, supplies);
   /** As much of `wanted` as is affordable at `unitCost`, in whole units if `whole`. */
@@ -463,6 +464,9 @@ export function standardAllocation(before: ShipCondition, supplies: number): Ref
     const crew = take(Math.round((c.crewMax - c.crew) * share), cost.crew, true);
     if (crew > 0) allocation.crew[id] = crew;
   }
+  const wantedPd = Math.round((before.pdAmmoCapacity - before.pdAmmo) * share);
+  const pdShort = Math.max(0, Math.ceil(before.pdAmmoCapacity * pdFloor - before.pdAmmo));
+  const pdFirst = take(Math.min(pdShort, wantedPd), cost.pdRound, true);
   const hullLost = ((before.hullMax - before.hull) / before.hullMax) * 100;
   allocation.hull = take(hullLost * share, cost.hullPercent, false);
   for (const id of repairOrder) {
@@ -475,12 +479,12 @@ export function standardAllocation(before: ShipCondition, supplies: number): Ref
   for (const id of railBatteryIds) {
     wantedSlugs[id] = Math.round((before.railSlugCapacity - before.railSlugs[id]) * share);
   }
-  const wantedPd = Math.round((before.pdAmmoCapacity - before.pdAmmo) * share);
+  const wantedMorePd = wantedPd - pdFirst;
   const wantedMissiles = Math.round((before.missileCapacity - before.missiles) * share);
   const wantedCost =
-    wantedPd * cost.pdRound + sum(wantedSlugs) * cost.slug + wantedMissiles * cost.missile;
+    wantedMorePd * cost.pdRound + sum(wantedSlugs) * cost.slug + wantedMissiles * cost.missile;
   const scale = wantedCost > left ? left / wantedCost : 1;
-  allocation.pdRounds = take(Math.floor(wantedPd * scale), cost.pdRound, true);
+  allocation.pdRounds = pdFirst + take(Math.floor(wantedMorePd * scale), cost.pdRound, true);
   for (const id of railBatteryIds) {
     const slugs = take(Math.floor(wantedSlugs[id] * scale), cost.slug, true);
     if (slugs > 0) allocation.railSlugs[id] = slugs;

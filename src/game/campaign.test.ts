@@ -747,16 +747,33 @@ describe("refit supplies", () => {
     expect(standardAllocation(before, supplies)).toEqual(allocation);
   });
 
-  it("the standard allocation spends on crew, then hull, then compartments, then ammunition", () => {
+  it("the standard allocation spends on crew, then the PD floor, then hull, then compartments, then ammunition", () => {
     const before = typicalNormal();
     const crewOnly = standardAllocation(before, 10);
     // Ten supplies replace the crew (0.8 × 25 lost, 0.5 each) and nothing else.
     expect(Object.values(crewOnly.crew).reduce((a, b) => a + b, 0)).toBe(20);
     expect(crewOnly.hull).toBe(0);
+    expect(crewOnly.pdRounds).toBe(0);
+    // The PD magazine (2,600 of 4,000) is restocked to the floor, 3,000, before the hull.
     const some = standardAllocation(before, 30);
+    expect(some.pdRounds).toBe(400);
     expect(some.hull).toBeGreaterThan(0);
     expect(some.compartments).toEqual({});
-    expect(some.pdRounds + some.missiles).toBe(0);
+    expect(some.missiles).toBe(0);
+    expect(some.railSlugs).toEqual({});
+  });
+
+  it("the standard allocation restocks a nearly dry PD magazine before repairing the hull", () => {
+    const fresh = freshCondition();
+    const before: ShipCondition = { ...fresh, hull: fresh.hullMax / 2, pdAmmo: 400 };
+    // 26 supplies at 0.01 a round fill the magazine to 3,000 of 4,000; nothing is left for hull.
+    const allocation = standardAllocation(before, 26);
+    expect(allocation.pdRounds).toBe(2_600);
+    expect(allocation.hull).toBe(0);
+    // With more supplies, the hull is repaired too, and PD still gets 80 % of what it used.
+    const more = standardAllocation(before, 100);
+    expect(more.hull).toBeCloseTo(40, 6);
+    expect(more.pdRounds).toBe(2_880);
   });
 
   it("the standard allocation repairs the reactor, then the magazine, before the rest", () => {
@@ -783,15 +800,16 @@ describe("refit supplies", () => {
 
   it("the standard allocation shares short supplies across ammunition by what was used", () => {
     const fresh = freshCondition();
+    // PD at the floor (3,000 of 4,000), so all of its restock is shared with the rest.
     const before: ShipCondition = {
       ...fresh,
-      pdAmmo: 0,
+      pdAmmo: 3_000,
       railSlugs: { railFore: 0, railAft: 0 },
       missiles: 0,
     };
     const allocation = standardAllocation(before, 20);
-    const share = (loaded: number, capacity: number) => loaded / capacity;
-    const pd = share(allocation.pdRounds, fresh.pdAmmoCapacity);
+    const share = (loaded: number, used: number) => loaded / used;
+    const pd = share(allocation.pdRounds, 1_000);
     const slugs = share(allocation.railSlugs.railFore ?? 0, fresh.railSlugCapacity);
     expect(pd).toBeGreaterThan(0.1);
     expect(pd).toBeLessThan(0.8);

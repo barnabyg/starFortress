@@ -50,10 +50,16 @@ export const campaignTuning = {
     },
     /**
      * The standard allocation makes good this share of what was lost in each category, in its
-     * priority order (crew in manned systems, hull, compartments, then ammunition), as far as
-     * the supplies go; the rest carries over.
+     * priority order (crew in manned systems, the PD floor, hull, compartments, then
+     * ammunition), as far as the supplies go; the rest carries over.
      */
     standardShare: 0.8,
+    /**
+     * Share of PD magazine capacity the standard allocation restocks to before it repairs the
+     * hull. Hull before ammunition alone leaves PD nearly dry by the late campaign, and a captain
+     * who accepts the standard allocation must not be sent into the finale without PD.
+     */
+    pdFloor: 0.75,
     /**
      * How much one press of a refit screen stepper changes a line: hull and compartment repair
      * in percent, crew in members, and PD rounds, rail slugs and missiles in units.
