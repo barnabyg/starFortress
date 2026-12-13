@@ -1,4 +1,4 @@
-import type { RefitReport, ShipCondition } from "../game/campaign.ts";
+import type { RefitReport, RefitSupplies, ShipCondition } from "../game/campaign.ts";
 import { difficultyLabels } from "../game/difficulty.ts";
 import type { Difficulty } from "../game/tuning.ts";
 import type { Briefing } from "../scenarios/campaign.ts";
@@ -116,20 +116,28 @@ export function mountBriefing(
 }
 
 /**
- * The refit step after a won or withdrawn engagement: what was made good, and the ship's
- * readiness now. `extra` goes below the readiness (a skirmish's run score); `actions` are the
+ * The refit step after a won or withdrawn engagement: the refit supplies earned, spent and
+ * carried to the next refit, what they made good, and the ship's readiness now. `extra` goes below the readiness (a skirmish's run score); `actions` are the
  * ways on (proceed; in a skirmish, next round or end the run).
  */
 export function mountRefit(
   root: HTMLElement,
   options: {
     report: RefitReport;
+    supplies: RefitSupplies;
     condition: ShipCondition;
     actions: readonly ScreenAction[];
     extra?: readonly Node[];
   },
 ): void {
-  const { report } = options;
+  const { report, supplies } = options;
+  const whole = (n: number): string => String(Math.round(n));
+  const ledger = [
+    `${whole(supplies.earned)} supplies earned`,
+    ...(supplies.brought > 0 ? [`${whole(supplies.brought)} brought from the last refit`] : []),
+    `${whole(supplies.spent)} spent`,
+    `${whole(supplies.carried)} carried to the next refit`,
+  ];
   const done = [
     `Hull repaired +${String(Math.round(report.hullRepaired))}`,
     `${String(report.compartmentsRepaired)} compartments patched`,
@@ -144,6 +152,7 @@ export function mountRefit(
     "Refit",
     [
       h("p", { class: "label" }, "Between engagements · partial repair and restock"),
+      h("p", { class: "campaign-summary", "data-testid": "refit-supplies" }, ledger.join(" · ")),
       h(
         "ul",
         { class: "campaign-notes", "data-testid": "refit-report" },

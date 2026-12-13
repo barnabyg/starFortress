@@ -30,6 +30,7 @@ test("a skirmish run plays a round, passes the refit and ends with its score and
   await page.getByRole("button", { name: "Skirmish" }).click();
   const first = await winRound(page, "Round 01");
   await expect(page.getByTestId("refit-report")).toContainText("PD rounds loaded");
+  await expect(page.getByTestId("refit-supplies")).toContainText("supplies earned");
   await expect(page.getByTestId("skirmish-score")).toHaveText(String(first));
   await page.getByRole("button", { name: "End run" }).click();
 

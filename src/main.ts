@@ -196,6 +196,7 @@ function play(progress: CampaignProgress): void {
             }
             mountRefit(app, {
               report: after.report,
+              supplies: after.supplies,
               condition: next.condition,
               actions: [
                 {
@@ -252,17 +253,18 @@ function playRound(run: SkirmishRun): void {
     },
     onEnd: (snapshot, outcome) => {
       const after = concludeRound(run, snapshot, level);
-      const { report } = after;
+      const { report, supplies } = after;
       mountEndScreen(app, outcome, level, [
         {
           label: after.ended ? "End run" : "Continue",
           onClick: () => {
-            if (!report) {
+            if (!report || !supplies) {
               endRun(after.run);
               return;
             }
             mountRefit(app, {
               report,
+              supplies,
               condition: after.run.condition,
               extra: [skirmishScoreLine(after.run.score)],
               actions: [
