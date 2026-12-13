@@ -35,6 +35,31 @@ test("winning an engagement leads through the refit to the next briefing, and pr
   await expect(page.getByRole("heading", { name: "Engagement 02" })).toBeVisible();
 });
 
+test("winning the last engagement ends the campaign on its final screen, with the campaign score", async ({
+  page,
+}) => {
+  const last = campaign.length;
+  await page.goto(`/?scenario=e2e-quick-win&seed=1&engagement=${String(last)}`);
+  await page.getByRole("button", { name: "Start campaign" }).click();
+  await expect(page.getByText(`Briefing · ${String(last)} of ${String(last)}`)).toBeVisible();
+  await page.getByRole("button", { name: "Begin engagement" }).click();
+
+  const end = page.getByRole("dialog", { name: "Victory" });
+  await expect(end).toBeVisible({ timeout: 30_000 });
+  const total = Number(await end.getByTestId("score-total").textContent());
+  expect(total).toBeGreaterThan(0);
+  await end.getByRole("button", { name: "Continue" }).click();
+
+  // No refit after the finale: the campaign's final screen, scored with the engagement's total.
+  await expect(page.getByRole("heading", { name: "Campaign complete" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Refit" })).toHaveCount(0);
+  await expect(page.getByTestId("campaign-score")).toHaveText(String(total));
+
+  // The finished campaign is not offered to continue.
+  await page.getByRole("button", { name: "Back to title" }).click();
+  await expect(page.getByRole("button", { name: "Continue campaign" })).toHaveCount(0);
+});
+
 test("tactical pause is offered on Easy only and stops the engagement clock", async ({ page }) => {
   await page.goto("/?scenario=e2e-drones&seed=1");
   await page.getByRole("button", { name: "Start campaign" }).click();

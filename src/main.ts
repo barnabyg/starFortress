@@ -54,8 +54,10 @@ const app: HTMLElement = root;
 /**
  * Test-only hook: `?scenario=<id>&seed=<n>` replaces the first campaign engagement with a
  * short seeded scenario from `testScenarios`, so end-to-end tests are fast and deterministic.
- * In a skirmish every round is that scenario. Progress and skirmish bests are then saved under
- * separate keys so tests never touch a real campaign.
+ * Adding `&engagement=<n>` replaces engagement n (from 1) instead, and a new campaign starts
+ * there with a fresh ship, so a test can reach the campaign's end quickly. In a skirmish every
+ * round is that scenario. Progress and skirmish bests are then saved under separate keys so
+ * tests never touch a real campaign.
  */
 const params = new URLSearchParams(location.search);
 const chosen = testScenarios[params.get("scenario") ?? ""];
@@ -72,10 +74,14 @@ const muted =
   params.get("mute") === "1" ||
   (globalThis as { __starFortressMuted?: unknown }).__starFortressMuted === true;
 
-const [first, ...rest] = campaign;
-if (!first) throw new Error("Campaign has no engagements");
+if (campaign.length === 0) throw new Error("Campaign has no engagements");
+/** Where a new campaign starts (0-based): engagement 1, or under the test hook its `engagement`. */
+const hookEngagement = Math.trunc(Number(params.get("engagement") ?? 1)) || 1;
+const startAt = testScenario ? Math.min(Math.max(hookEngagement, 1), campaign.length) - 1 : 0;
 const engagements: readonly CampaignEngagement[] = testScenario
-  ? [{ ...first, scenario: testScenario }, ...rest]
+  ? campaign.map((engagement, i) =>
+      i === startAt ? { ...engagement, scenario: testScenario } : engagement,
+    )
   : campaign;
 
 const store = createCampaignStore(
@@ -128,7 +134,7 @@ function title(): void {
     onStart: () => {
       startSound();
       store.clear();
-      brief({ next: 0, condition: freshCondition(), score: 0 });
+      brief({ next: startAt, condition: freshCondition(), score: 0 });
     },
     onContinue: () => {
       startSound();
