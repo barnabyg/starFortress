@@ -76,13 +76,18 @@ export interface MainGun {
  *   when it has launched (see `attack`), breaks off, swinging round the ship at `turnRate`
  *   degrees per second as it opens back out to `runRange`, then starts the next run from
  *   there (destroyers). Each run starting is an `attackRunStarted` event.
+ * - `dock`: closes straight in to its standoff range (contact range) on whichever arc it comes
+ *   in on and attaches a boarding pod there, putting its `boarders` aboard (boarding tenders).
+ *   It is spent on docking. Coming inside `approachCallRange` starts its docking approach, a
+ *   `dockingApproach` event.
  */
 export type MovementBehaviour =
   | { kind: "approachAndHold" }
   | { kind: "orbit"; speed: number }
   | { kind: "flankWeakestArc"; turnRate: number }
   | { kind: "fallBackWhenHit"; distance: number }
-  | { kind: "attackRun"; runRange: number; turnRate: number };
+  | { kind: "attackRun"; runRange: number; turnRate: number }
+  | { kind: "dock"; approachCallRange: number };
 
 /**
  * Electronic warfare: what an enemy does to our sensors and PD while we are inside `range` of
@@ -140,7 +145,8 @@ export interface EnemyType {
     | "jammer"
     | "battleship"
     | "fighter"
-    | "carrier";
+    | "carrier"
+    | "tender";
   /**
    * `craft` are ships and drones (killed -> `shipDestroyed`); `munition` are missiles and
    * the like (killed -> `munitionIntercepted`, launched -> `munitionLaunched`).
@@ -160,6 +166,8 @@ export interface EnemyType {
   mainGun?: MainGun;
   /** Carriers only: launches craft from its own position (see `Launch`). */
   launch?: Launch;
+  /** Boarding tenders only: boarders its pod puts aboard when it docks (`dock` movement). */
+  boarders?: number;
   /** `jump`: arrives out of FTL with a grav wake (a `jumpArrived` event), not from the dark. */
   arrival?: "jump";
   /** Metres per second. */
@@ -384,6 +392,26 @@ export const enemyTypes = {
     movement: { kind: "approachAndHold" },
     spawnSpread: 4,
     rangeJitter: 0.03,
+  },
+  tender: {
+    tier: "medium",
+    name: "Boarding tender",
+    plotLabel: "TENDER",
+    glyph: "tender",
+    sizeClass: "medium",
+    category: "craft",
+    // Lightly built: killing it on its approach is the clean counter to boarding.
+    hull: 14,
+    // A light point-defence gun for the last of its approach.
+    attack: { kind: "gun", damage: 1, interval: 3, range: 4_000 },
+    boarders: 8,
+    speed: 320,
+    standoffRange: 250,
+    movement: { kind: "dock", approachCallRange: 16_000 },
+    cost: 12,
+    spawnRange: 42_000,
+    spawnSpread: 6,
+    rangeJitter: 0.05,
   },
 } satisfies Record<string, EnemyType>;
 

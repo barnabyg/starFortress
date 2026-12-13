@@ -71,8 +71,9 @@ export interface ThreatDirectorSpec {
 /**
  * When the player counts as overwhelmed, so the director holds its next paced wave: hull below
  * `hullBelow` of what the ship entered the engagement with (so damage carried in from earlier
- * engagements doesn't count), at least `fires` compartments burning, or (if `heatThrottle`) the
- * heat sink full and systems throttled. Any one is enough.
+ * engagements doesn't count), at least `fires` compartments burning or boarded (boarders count
+ * as fires do), or (if `heatThrottle`) the heat sink full and systems throttled. Any one is
+ * enough.
  */
 export interface HoldBackTolerance {
   hullBelow: number;
@@ -132,7 +133,10 @@ declare module "../model.ts" {
     threatDirector: DirectorState;
   }
   interface DomainEventMap {
-    /** The director is holding its next wave because the player is overwhelmed. */
+    /**
+     * The director is holding its next wave because the player is overwhelmed. `fires` counts
+     * compartments burning or boarded.
+     */
     waveHeld: { hullFraction: number; fires: number; heatThrottled: boolean };
     /** The director released the wave it was holding. */
     heldWaveReleased: { heldFor: number };
@@ -345,8 +349,9 @@ function holding(
   // Read defensively: a narrow test engagement may run without these systems.
   const { hull, damageControl, heat } = world as Partial<WorldState>;
   const hullFraction = hull && hull.entered > 0 ? hull.integrity / hull.entered : 1;
+  // Burning and boarded compartments alike, each counted once.
   const fires = damageControl
-    ? Object.values(damageControl.compartments).filter((c) => c.fire > 0).length
+    ? Object.values(damageControl.compartments).filter((c) => c.fire > 0 || c.boarders > 0).length
     : 0;
   const heatThrottled = heat?.throttled ?? false;
   const overwhelmed =

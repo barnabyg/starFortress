@@ -85,9 +85,13 @@ function stateOf(room: CompartmentView): string {
   return "ok";
 }
 
-/** Fire or damage; the pressure doors have their own marker (`doorsOf`). */
+/**
+ * Cook-off, boarders, fire or damage, most pressing first (a fire still shows in the room's
+ * colour); the pressure doors have their own marker (`doorsOf`).
+ */
 function statusLine(room: CompartmentView): string {
   if (room.cookOff !== null) return `COOK-OFF ${String(Math.ceil(room.cookOff))}s`;
+  if (room.boarders > 0) return `BOARDERS ${String(room.boarders)}`;
   if (room.fire > 0) return `FIRE ${pct(room.fire)}`;
   if (room.damage > 0) return `DAMAGED ${pct(room.damage)}`;
   return "";
@@ -134,6 +138,8 @@ function teamText(team: DeepReadonly<DcTeam>, time: number): string {
       const to = team.destination ? compartments[team.destination].label.toUpperCase() : where;
       return `TEAM ${team.id} → ${to} · ETA ${formatEta((team.arrivesAt ?? time) - time)}`;
     }
+    case "repelling":
+      return `TEAM ${team.id} · REPELLING BOARDERS · ${where}`;
     case "firefighting":
       return `TEAM ${team.id} · FIREFIGHTING · ${where}`;
     case "repairing":
@@ -153,7 +159,8 @@ const tokenSpot = (rect: Rect, index: number): { x: number; y: number } => ({
  * Bottom panel: the damage-control schematic. Compartments coloured by state with crew
  * counts; DC team tokens to drag (or click, then click a compartment) to dispatch; guarded
  * vent, flood and seal switches for the selected compartment; crew total and effectiveness.
- * A burning magazine shows its cook-off countdown in place of the fire.
+ * A burning magazine shows its cook-off countdown in place of the fire; a boarded compartment
+ * is outlined and shows how many boarders are in it.
  */
 export const damageControlPanel: PanelDefinition = {
   id: "damage-control",
@@ -417,6 +424,7 @@ export const damageControlPanel: PanelDefinition = {
         view.group.dataset.state = stateOf(room);
         view.group.dataset.doors = doors;
         view.group.classList.toggle("sealed", room.sealed);
+        view.group.classList.toggle("boarded", room.boarders > 0);
         view.group.classList.toggle("selected", id === selected);
         view.group.classList.toggle("target", armedTeam !== null);
         setText(view.status, statusLine(room));

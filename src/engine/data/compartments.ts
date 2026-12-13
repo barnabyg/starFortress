@@ -186,3 +186,14 @@ export const dcTeamStations: Readonly<Record<DcTeamId, CompartmentId>> = {
   B: "crewDeckA",
   C: "crewDeckB",
 };
+
+/**
+ * The compartment nearest each shield arc's stretch of hull: where a boarding tender docking on
+ * that arc puts its boarders.
+ */
+export const boardingPoints: Readonly<Record<Arc, CompartmentId>> = {
+  bow: "sensors",
+  starboard: "crewDeckA",
+  stern: "engineering",
+  port: "crewDeckB",
+};

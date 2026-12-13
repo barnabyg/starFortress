@@ -138,6 +138,29 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /**
+   * A boarding tender close astern with nothing to stop it (no PD rounds, rail guns manual): it
+   * docks within seconds and puts boarders into engineering. A frigate far off keeps the
+   * engagement going.
+   */
+  "e2e-boarding": {
+    id: "e2e-boarding",
+    name: "Engagement 01",
+    pdAmmo: 0,
+    railMode: "manual",
+    waves: [
+      {
+        id: "t-tender",
+        enemy: "tender",
+        count: 1,
+        bearing: 180,
+        range: 6_000,
+        startTime: 0.2,
+        spread: 0,
+      },
+      { id: "t-far", enemy: "frigate", count: 1, bearing: 0, range: 40_000, startTime: 0 },
+    ],
+  },
   /** A battleship jumps in to starboard (capital-arrival scene), then charges her main gun. */
   "e2e-battleship": {
     id: "e2e-battleship",

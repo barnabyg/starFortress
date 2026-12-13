@@ -229,3 +229,9 @@
   fill: var(--red);
   filter: drop-shadow(0 0 6px var(--red));
 }
+
+/* A boarding tender: its pod means boarders, not gunfire. */
+.tactical-plot .contact-tender .glyph {
+  fill: var(--orange);
+  filter: drop-shadow(0 0 6px var(--orange));
+}

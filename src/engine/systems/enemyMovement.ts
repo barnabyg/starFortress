@@ -14,10 +14,14 @@ declare module "../model.ts" {
     attackRun?: "in" | "out";
     /** Attack runs: salvos it had launched when this run started (a new one ends the run). */
     runSalvos?: number;
+    /** Docking: it has started its docking approach (and said so). */
+    dockingApproach?: true;
   }
   interface DomainEventMap {
     /** An attacker with the `attackRun` behaviour is starting a run in at the ship. */
     attackRunStarted: { contactId: string; kind: EnemyTypeId; position: Vec2 };
+    /** An attacker with the `dock` behaviour came inside its approach-call range. */
+    dockingApproach: { contactId: string; kind: EnemyTypeId; position: Vec2 };
   }
 }
 
@@ -97,7 +101,8 @@ function attackRunPhase(
 
 /**
  * Flies enemies by their type's movement behaviour: every type closes to its standoff range;
- * the behaviour (never the enemy kind) adds orbiting, flanking, falling back or attack runs.
+ * the behaviour (never the enemy kind) adds orbiting, flanking, falling back, attack runs or a
+ * docking approach (the docking itself is `boarding`'s).
  */
 export const enemyMovement: System = {
   id: "enemyMovement",
@@ -120,6 +125,19 @@ export const enemyMovement: System = {
         movement.kind === "attackRun"
           ? attackRunPhase(contact, movement.runRange, distance, emit)
           : undefined;
+      if (
+        movement.kind === "dock" &&
+        !contact.dockingApproach &&
+        distance <= movement.approachCallRange
+      ) {
+        contact.dockingApproach = true;
+        emit({
+          type: "dockingApproach",
+          contactId: contact.id,
+          kind: contact.kind,
+          position: { ...contact.position },
+        });
+      }
       let next = contact.position;
       if (run === "out" && movement.kind === "attackRun") {
         // Breaking off: opens the range while swinging round to come in on another arc.

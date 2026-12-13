@@ -1,5 +1,6 @@
 import type { System } from "../system.ts";
 import { alert } from "./alert.ts";
+import { boarding } from "./boarding.ts";
 import { capitalShips } from "./capitalShips.ts";
 import { compartmentHits } from "./compartmentHits.ts";
 import { damageControl } from "./damageControl.ts";
@@ -38,6 +39,7 @@ export const systems: readonly System[] = [
   threatDirector,
   threats,
   enemyMovement,
+  boarding,
   sensors,
   jamming,
   pd,
