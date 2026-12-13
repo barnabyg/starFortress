@@ -19,6 +19,7 @@ import {
 } from "../engine/index.ts";
 import {
   concludeEngagement,
+  confirmRefit,
   engagementScenario,
   freshCondition,
   type CampaignProgress,
@@ -116,7 +117,8 @@ export function runCampaign(
   for (let engagement = 1; progress && engagement <= campaign.length; engagement++) {
     const played = playEngagement(engagement, progress.condition, difficulty, seed, makePlayer());
     results.push(played.summary);
-    progress = concludeEngagement(progress, played.snapshot, difficulty)?.progress;
+    const banked = concludeEngagement(progress, played.snapshot, difficulty);
+    progress = banked ? confirmRefit(banked).progress : undefined;
   }
   return results;
 }

@@ -8,6 +8,7 @@ import {
   compartments,
   createEngagement,
   dcTeamIds,
+  enemyTypes,
   isCapitalShip,
   railBatteryIds,
   setPieceCost,
@@ -198,23 +199,40 @@ export function applyRefit(
 ): { condition: ShipCondition; supplies: number; report: RefitReport } {
   const problem = refitProblem(before, allocation, supplies);
   if (problem) throw new RangeError(problem);
+  const { condition, report } = refitted(before, allocation);
+  return { condition, supplies: Math.max(0, supplies - report.suppliesSpent), report };
+}
 
+/**
+ * The ship after `allocation`, without checking it against the supplies: what the refit screen
+ * shows while the captain allocates. Amounts past the maximum are capped.
+ */
+export const refitPreview = (before: ShipCondition, allocation: RefitAllocation): ShipCondition =>
+  refitted(before, allocation).condition;
+
+function refitted(
+  before: ShipCondition,
+  allocation: RefitAllocation,
+): { condition: ShipCondition; report: RefitReport } {
   const hull = Math.min(before.hullMax, before.hull + (allocation.hull / 100) * before.hullMax);
-  const pdAmmo = before.pdAmmo + allocation.pdRounds;
-  const missiles = before.missiles + allocation.missiles;
+  const pdAmmo = Math.min(before.pdAmmoCapacity, before.pdAmmo + allocation.pdRounds);
+  const missiles = Math.min(before.missileCapacity, before.missiles + allocation.missiles);
   const railSlugs = { ...before.railSlugs };
   let slugsLoaded = 0;
   for (const id of railBatteryIds) {
-    const loaded = allocation.railSlugs[id] ?? 0;
-    railSlugs[id] += loaded;
-    slugsLoaded += loaded;
+    const slugs = Math.min(
+      before.railSlugCapacity,
+      railSlugs[id] + (allocation.railSlugs[id] ?? 0),
+    );
+    slugsLoaded += slugs - railSlugs[id];
+    railSlugs[id] = slugs;
   }
   const rooms = { ...before.compartments };
   let crewReplaced = 0;
   let compartmentsRepaired = 0;
   for (const id of compartmentIds) {
     const c = before.compartments[id];
-    const crew = c.crew + (allocation.crew[id] ?? 0);
+    const crew = Math.min(c.crewMax, c.crew + (allocation.crew[id] ?? 0));
     crewReplaced += crew - c.crew;
     const left = Math.max(0, c.damage - (allocation.compartments[id] ?? 0) / 100);
     const damage = left < campaignTuning.refitClearsDamageBelow ? 0 : left;
@@ -227,20 +245,181 @@ export function applyRefit(
     crewReplaced += before.dcTeamSize - before.dcTeams[id];
     dcTeams[id] = before.dcTeamSize;
   }
-  const spent = allocationCost(allocation);
   return {
     condition: { ...before, hull, pdAmmo, railSlugs, missiles, compartments: rooms, dcTeams },
-    supplies: Math.max(0, supplies - spent),
     report: {
       hullRepaired: hull - before.hull,
-      pdRoundsLoaded: allocation.pdRounds,
+      pdRoundsLoaded: pdAmmo - before.pdAmmo,
       slugsLoaded,
-      missilesLoaded: allocation.missiles,
+      missilesLoaded: missiles - before.missiles,
       crewReplaced,
       compartmentsRepaired,
-      suppliesSpent: spent,
+      suppliesSpent: allocationCost(allocation),
     },
   };
+}
+
+/**
+ * A line of the refit screen: hull repair, one compartment's repair or crew, PD rounds, one rail
+ * battery's slugs, or missiles.
+ */
+export type RefitLine =
+  | { kind: "hull" }
+  | { kind: "repair"; compartment: CompartmentId }
+  | { kind: "crew"; compartment: CompartmentId }
+  | { kind: "pd" }
+  | { kind: "slugs"; battery: RailBatteryId }
+  | { kind: "missiles" };
+
+/**
+ * The refit screen's lines for a ship: hull, each damaged or under-crewed compartment (its
+ * repair, then its crew), PD rounds, each rail battery's slugs, then missiles.
+ */
+export function refitLines(before: ShipCondition): RefitLine[] {
+  const rooms: RefitLine[] = [];
+  for (const id of compartmentIds) {
+    const c = before.compartments[id];
+    if (c.damage > 0) rooms.push({ kind: "repair", compartment: id });
+    if (c.crew < c.crewMax) rooms.push({ kind: "crew", compartment: id });
+  }
+  return [
+    { kind: "hull" },
+    ...rooms,
+    { kind: "pd" },
+    ...railBatteryIds.map((battery): RefitLine => ({ kind: "slugs", battery })),
+    { kind: "missiles" },
+  ];
+}
+
+/** How much an allocation puts into `line` (percent, crew or rounds). */
+export function lineAmount(allocation: RefitAllocation, line: RefitLine): number {
+  switch (line.kind) {
+    case "hull":
+      return allocation.hull;
+    case "repair":
+      return allocation.compartments[line.compartment] ?? 0;
+    case "crew":
+      return allocation.crew[line.compartment] ?? 0;
+    case "pd":
+      return allocation.pdRounds;
+    case "slugs":
+      return allocation.railSlugs[line.battery] ?? 0;
+    case "missiles":
+      return allocation.missiles;
+  }
+}
+
+/** The most `line` can take on `before`: what would make it good in full. */
+export function lineMax(before: ShipCondition, line: RefitLine): number {
+  switch (line.kind) {
+    case "hull":
+      return ((before.hullMax - before.hull) / before.hullMax) * 100;
+    case "repair":
+      return before.compartments[line.compartment].damage * 100;
+    case "crew": {
+      const c = before.compartments[line.compartment];
+      return c.crewMax - c.crew;
+    }
+    case "pd":
+      return before.pdAmmoCapacity - before.pdAmmo;
+    case "slugs":
+      return before.railSlugCapacity - before.railSlugs[line.battery];
+    case "missiles":
+      return before.missileCapacity - before.missiles;
+  }
+}
+
+/** A line's cost per unit, its stepper's step, and whether it comes in whole units. */
+function lineTerms(line: RefitLine): { cost: number; step: number; whole: boolean } {
+  const { cost, step } = campaignTuning.refitSupplies;
+  switch (line.kind) {
+    case "hull":
+      return { cost: cost.hullPercent, step: step.hullPercent, whole: false };
+    case "repair":
+      return { cost: cost.damagePercent, step: step.damagePercent, whole: false };
+    case "crew":
+      return { cost: cost.crew, step: step.crew, whole: true };
+    case "pd":
+      return { cost: cost.pdRound, step: step.pdRounds, whole: true };
+    case "slugs":
+      return { cost: cost.slug, step: step.slugs, whole: true };
+    case "missiles":
+      return { cost: cost.missile, step: step.missiles, whole: true };
+  }
+}
+
+/** Supplies an allocation spends on `line`. */
+export const lineCost = (allocation: RefitAllocation, line: RefitLine): number =>
+  lineAmount(allocation, line) * lineTerms(line).cost;
+
+function withAmount(allocation: RefitAllocation, line: RefitLine, amount: number): RefitAllocation {
+  const next: RefitAllocation = {
+    ...allocation,
+    compartments: { ...allocation.compartments },
+    crew: { ...allocation.crew },
+    railSlugs: { ...allocation.railSlugs },
+  };
+  switch (line.kind) {
+    case "hull":
+      next.hull = amount;
+      break;
+    case "repair":
+      next.compartments[line.compartment] = amount;
+      break;
+    case "crew":
+      next.crew[line.compartment] = amount;
+      break;
+    case "pd":
+      next.pdRounds = amount;
+      break;
+    case "slugs":
+      next.railSlugs[line.battery] = amount;
+      break;
+    case "missiles":
+      next.missiles = amount;
+      break;
+  }
+  return next;
+}
+
+/**
+ * One press of a line's stepper: `direction` 1 adds a step, -1 takes one off. A step up stops
+ * short at the line's maximum, and (for a line repaired by the percent) at what the supplies
+ * left can pay for. Null when the step is refused: nothing to take off, the line already at its
+ * maximum, or not enough supplies left for any of it.
+ */
+export function stepAllocation(
+  before: ShipCondition,
+  allocation: RefitAllocation,
+  supplies: number,
+  line: RefitLine,
+  direction: 1 | -1,
+): RefitAllocation | null {
+  const { cost, step, whole } = lineTerms(line);
+  const amount = lineAmount(allocation, line);
+  if (direction < 0) {
+    if (amount <= EPSILON) return null;
+    return withAmount(allocation, line, Math.max(0, amount - step));
+  }
+  const affordable = (supplies - allocationCost(allocation)) / cost + EPSILON;
+  let add = Math.min(step, lineMax(before, line) - amount, affordable);
+  if (whole) add = Math.floor(add + EPSILON);
+  if (add <= EPSILON) return null;
+  return withAmount(allocation, line, amount + add);
+}
+
+/**
+ * The enemy types an engagement is known to field, by name: its set pieces, then its roster,
+ * then its scripted waves, each named once.
+ */
+export function knownThreats(scenario: Scenario): string[] {
+  const director = scenario.director;
+  const ids = [
+    ...(director?.setPieces.map((piece) => piece.enemy) ?? []),
+    ...(director?.roster.map((entry) => entry.enemy) ?? []),
+    ...scenario.waves.map((wave) => wave.enemy),
+  ];
+  return [...new Set(ids)].map((id) => enemyTypes[id].name);
 }
 
 /** Compartments in the order the standard allocation repairs them: reactor, magazine, the rest. */
@@ -392,9 +571,19 @@ function scaledDirector(spec: ThreatDirectorSpec, scale: number): ThreatDirector
 }
 
 /**
+ * A refit the captain has still to confirm: the refit supplies the engagement earned and those
+ * brought from the last refit. The ship's condition before it is the progress's `condition`.
+ */
+export interface PendingRefit {
+  earned: number;
+  brought: number;
+}
+
+/**
  * Where the campaign stands: the next engagement (0-based), the ship's condition for it, the
  * running score (the sum of the won and withdrawn engagements' scores), and the refit supplies
- * carried over.
+ * carried over. With a `pending` refit the campaign is at the refit: `condition` is the ship as
+ * the last engagement left it, and its supplies are in `pending`.
  */
 export interface CampaignProgress {
   next: number;
@@ -402,36 +591,66 @@ export interface CampaignProgress {
   score: number;
   /** Refit supplies carried over from the last refit (none if absent). */
   supplies?: number;
+  /** The refit still to confirm, if the campaign is at the refit. */
+  pending?: PendingRefit;
 }
 
+/** The supplies a pending refit can spend: those earned plus those brought. */
+export const refitPool = (pending: PendingRefit): number => pending.earned + pending.brought;
+
 /**
- * Where the campaign goes after a finished engagement. A victory or a withdrawal advances it: the
- * engagement earns refit supplies, the standard allocation spends them on the ship's condition
- * (what is left carries over, up to the cap) and the engagement's score is banked. A defeat (or an
- * engagement still running) returns null: it is retried from the condition the ship entered with.
+ * Where the campaign goes after a finished engagement. A victory or a withdrawal banks the
+ * engagement's score, advances the campaign and leaves a pending refit: the ship as the
+ * engagement left it, with the supplies it earned and those carried from the last refit. A
+ * defeat (or an engagement still running) returns null: it is retried from the condition the
+ * ship entered with.
  */
 export function concludeEngagement(
   progress: CampaignProgress,
   snapshot: Snapshot,
   difficulty: Difficulty,
-): { progress: CampaignProgress; report: RefitReport; supplies: RefitSupplies } | null {
+): CampaignProgress | null {
   const outcome = snapshot.outcome;
   if (!outcome || outcome.result === "lost") return null;
-  const before = conditionOf(snapshot);
-  const brought = progress.supplies ?? 0;
-  const earned = suppliesEarned(outcome.result, difficulty);
-  const available = brought + earned;
-  const after = applyRefit(before, standardAllocation(before, available), available);
+  return {
+    next: progress.next + 1,
+    condition: conditionOf(snapshot),
+    score: progress.score + scoreEngagement(outcome, difficulty).total,
+    pending: {
+      earned: suppliesEarned(outcome.result, difficulty),
+      brought: progress.supplies ?? 0,
+    },
+  };
+}
+
+/**
+ * Confirm the pending refit with `allocation` (the standard allocation if none is given):
+ * returns the campaign ready for its next engagement, with what is left of the supplies carried
+ * over up to the cap, what the refit made good and its supplies. Throws a RangeError when no
+ * refit is pending or the allocation is one `refitProblem` rejects.
+ */
+export function confirmRefit(
+  progress: CampaignProgress,
+  allocation?: RefitAllocation,
+): { progress: CampaignProgress; report: RefitReport; supplies: RefitSupplies } {
+  const { pending } = progress;
+  if (!pending) throw new RangeError("No refit pending");
+  const pool = refitPool(pending);
+  const after = applyRefit(
+    progress.condition,
+    allocation ?? standardAllocation(progress.condition, pool),
+    pool,
+  );
   const carried = carriedSupplies(after.supplies);
   return {
     progress: {
-      next: progress.next + 1,
+      next: progress.next,
       condition: after.condition,
-      score: progress.score + scoreEngagement(outcome, difficulty).total,
+      score: progress.score,
       supplies: carried,
     },
     report: after.report,
-    supplies: { earned, brought, spent: after.report.suppliesSpent, carried },
+    supplies: { ...pending, spent: after.report.suppliesSpent, carried },
   };
 }
 
@@ -444,10 +663,10 @@ export interface CampaignStore {
 }
 
 /** The save format this build writes. Bump it and add a migration when the format changes. */
-const SAVE_VERSION = 2;
+const SAVE_VERSION = 3;
 export const CAMPAIGN_STORAGE_KEY = "starFortress.campaign";
 
-type SaveData = Record<string, unknown>;
+export type SaveData = Record<string, unknown>;
 
 /**
  * Save migrations: `migrations[n]` turns a version-n save into version n + 1. A save is
@@ -457,6 +676,13 @@ type SaveData = Record<string, unknown>;
 export const saveMigrations: Readonly<Record<number, (save: SaveData) => SaveData>> = {
   // Version 2 adds the campaign's running score; earlier campaigns start it at 0.
   1: (save) => ({ ...save, score: 0 }),
+  // Version 3 adds the pending refit and the carried supplies. A version-2 save was written after
+  // its refit, so it is ready for the next engagement, with no supplies carried.
+  2: (save) => {
+    const ready: SaveData = { ...save, supplies: 0 };
+    delete ready.pending;
+    return ready;
+  },
 };
 
 const isRecord = (value: unknown): value is SaveData =>
@@ -561,12 +787,32 @@ export function parseCampaignSave(
   }
   const { next } = save;
   if (typeof next !== "number" || !Number.isInteger(next) || next < 0) return null;
-  return { next, condition: validCondition(save.condition), score: finite(save.score, 0) };
+  return { next, ...validRefitState(save) };
 }
 
 /**
- * Campaign progress in local storage (format version 2: `{ version, next, condition, score }`;
- * version 1 had no `score`).
+ * The ship, score, carried supplies and pending refit from saved data (a campaign save, or a
+ * skirmish run's), validated: malformed supplies are none, and a malformed pending refit is no
+ * refit (amounts in it that are missing or malformed are none).
+ */
+export function validRefitState(save: SaveData): Omit<CampaignProgress, "next"> {
+  const amount = (value: unknown): number => Math.max(0, finite(value, 0));
+  const state: Omit<CampaignProgress, "next"> = {
+    condition: validCondition(save.condition),
+    score: finite(save.score, 0),
+    supplies: amount(save.supplies),
+  };
+  const { pending } = save;
+  if (isRecord(pending)) {
+    state.pending = { earned: amount(pending.earned), brought: amount(pending.brought) };
+  }
+  return state;
+}
+
+/**
+ * Campaign progress in local storage (format version 3:
+ * `{ version, next, condition, score, supplies, pending? }`; version 2 had no `supplies` or
+ * `pending`, version 1 no `score`).
  * Older versions are migrated and partial saves completed (`parseCampaignSave`); saves that
  * are missing, corrupt or from a newer build load as null (start afresh).
  */
