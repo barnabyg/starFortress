@@ -229,4 +229,38 @@ export const campaign: readonly CampaignEngagement[] = [
       },
     },
   },
+  {
+    briefing: {
+      summary:
+        "The fleet is coming in force: a carrier and her destroyer screen, a cruiser, frigates and boarding tenders.",
+      notes: [
+        "The carrier jumps in with destroyers already on their attack runs. Lance her, but mind the torpedoes on your flank.",
+        "Tenders wait for a fire and run in on the burning side, to board where your teams are busy.",
+        "Everything you have learned, at once. Keep DC teams moving and PD fed.",
+      ],
+    },
+    scenario: {
+      id: "engagement-8",
+      name: "Engagement 08",
+      waves: [],
+      director: {
+        budget: 175,
+        roster: [
+          { enemy: "hornet", perWave: 10, weight: 2 },
+          { enemy: "missile", perWave: 7 },
+        ],
+        // Two frigates open and a tender starts its run while the guns are busy with them.
+        setPieces: [
+          { id: "e8-frigates", enemy: "frigate", count: 2, time: 3 },
+          { id: "e8-tender", enemy: "tender", count: 1, time: 45, bearing: 120, range: 28_000 },
+        ],
+        // Build, spike (the cruiser crossfire), breathing space, then the finale: the screened
+        // carrier first, then paced waves, with tenders running in on the burning side as soon
+        // as a fire breaks out (the director keeps their cost in hand until the last wave). The
+        // carrier, her fighters, the destroyers' runs and the paced waves overlap.
+        pacing: [phase(30, 0.2), phase(35, 0.2), breather(120), phase(150, 0.6, 4)],
+        combinations: ["boardingDuringFire", "screenedCarrier", "cruiserCrossfire"],
+      },
+    },
+  },
 ];

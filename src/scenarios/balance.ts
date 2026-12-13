@@ -22,10 +22,14 @@ import {
   confirmRefit,
   engagementScenario,
   freshCondition,
+  refitPool,
+  standardAllocation,
   type CampaignProgress,
   type Difficulty,
+  type RefitAllocation,
   type ShipCondition,
 } from "../game/campaign.ts";
+import { campaignTuning } from "../game/tuning.ts";
 import { campaign } from "./campaign.ts";
 
 /** Looks at the battle once per decision interval and returns the commands to give. */
@@ -101,11 +105,30 @@ export function runFresh(
   return playEngagement(engagement, freshCondition(), difficulty, seed, makePlayer()).summary;
 }
 
+/** PD magazine share the scripted captain restocks to at a refit before anything else. */
+const PD_FLOOR = 0.75;
+
+/**
+ * The scripted captain's refit: the standard allocation, except that it first restocks the PD
+ * magazine to `PD_FLOOR` of capacity, as far as the supplies go. The standard allocation repairs
+ * hull before ammunition, and over a long campaign that leaves PD nearly dry for the finale.
+ */
+function captainAllocation(before: ShipCondition, supplies: number): RefitAllocation {
+  const perRound = campaignTuning.refitSupplies.cost.pdRound;
+  const short = Math.max(0, Math.floor(before.pdAmmoCapacity * PD_FLOOR - before.pdAmmo));
+  const topUp = Math.min(short, Math.floor(supplies / perRound));
+  const allocation = standardAllocation(
+    { ...before, pdAmmo: before.pdAmmo + topUp },
+    supplies - topUp * perRound,
+  );
+  return { ...allocation, pdRounds: allocation.pdRounds + topUp };
+}
+
 /**
  * Play the whole campaign in order from a fresh ship, carrying its condition through each
- * refit (the standard allocation of the supplies earned and carried, as a captain who accepts
- * it gets), until the first engagement that is lost or unfinished (a withdrawal moves on, as in
- * the game). Returns every engagement played.
+ * refit (the scripted captain's allocation of the supplies earned and carried: see
+ * `captainAllocation`), until the first engagement that is lost or unfinished (a withdrawal
+ * moves on, as in the game). Returns every engagement played.
  */
 export function runCampaign(
   difficulty: Difficulty,
@@ -118,7 +141,9 @@ export function runCampaign(
     const played = playEngagement(engagement, progress.condition, difficulty, seed, makePlayer());
     results.push(played.summary);
     const banked = concludeEngagement(progress, played.snapshot, difficulty);
-    progress = banked ? confirmRefit(banked).progress : undefined;
+    progress =
+      banked?.pending &&
+      confirmRefit(banked, captainAllocation(banked.condition, refitPool(banked.pending))).progress;
   }
   return results;
 }

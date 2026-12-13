@@ -3,6 +3,7 @@ import {
   type CombinationRule,
   type CombinationRuleId,
 } from "../data/combinations.ts";
+import { boardingPoints, compartments, type CompartmentId } from "../data/compartments.ts";
 import {
   enemyTypes,
   isCapitalShip,
@@ -10,7 +11,7 @@ import {
   type EnemyTypeId,
   type LaunchedCraft,
 } from "../data/enemies.ts";
-import { bearing as bearingTo, normaliseDegrees, range as rangeTo } from "../geometry.ts";
+import { bearing as bearingTo, normaliseDegrees, range as rangeTo, type Arc } from "../geometry.ts";
 import type { WorldState } from "../model.ts";
 import type { Rng } from "../rng.ts";
 import type { System, SystemContext } from "../system.ts";
@@ -242,6 +243,32 @@ export const threatDirector: System = {
       release(piece.enemy, piece.count, piece.id, piece.bearing ?? drawn, piece.range);
     }
 
+    const send = (ruleId: CombinationRuleId, rule: CombinationRule, facing: readonly Arc[]) => {
+      state.combinationsUsed.push(ruleId);
+      state.banked -= rule.cost;
+      state.spent += rule.cost;
+      const drawn = rng.range(0, 360);
+      const bearing = rule.facesFire ? facingBearing(world, facing, drawn) : drawn;
+      emit({ type: "combinationSent", rule: ruleId, bearing });
+      for (const part of rule.parts) {
+        const id = `${scenario.id}-d${String(state.wavesReleased + 1)}`;
+        release(
+          part.enemy,
+          part.count,
+          id,
+          normaliseDegrees(bearing + part.bearingOffset),
+          part.range,
+        );
+      }
+    };
+
+    /** A rule that faces a fire goes the moment one burns, between waves or as one falls due. */
+    const sendOnFire = () => {
+      const facing = fireArcs(world);
+      const rule = facing.length > 0 ? fireRuleFor(spec, state) : undefined;
+      if (rule) send(...rule, facing);
+    };
+
     while (state.nextWave < schedule.length) {
       const wave = schedule[state.nextWave];
       if (!wave || world.time < wave.time + state.delay) break;
@@ -251,28 +278,17 @@ export const threatDirector: System = {
         state.banked += (spec.pacing[state.phasesFunded]?.share ?? 0) * pacingBudget;
         state.phasesFunded += 1;
       }
-      const combination = combinationFor(spec, wave.phase, state);
+      // A fire burning as a wave falls due: a rule waiting for one goes first, beside the wave.
+      sendOnFire();
+      // What is kept in hand for a fire, until the last wave spends it.
+      const kept = state.nextWave < schedule.length ? fireReserve(spec, state) : 0;
+      const combination = combinationFor(spec, wave.phase, state, kept);
       if (combination) {
-        const [ruleId, rule] = combination;
-        state.combinationsUsed.push(ruleId);
-        state.banked -= rule.cost;
-        state.spent += rule.cost;
-        const bearing = rng.range(0, 360);
-        emit({ type: "combinationSent", rule: ruleId, bearing });
-        for (const part of rule.parts) {
-          const id = `${scenario.id}-d${String(state.wavesReleased + 1)}`;
-          release(
-            part.enemy,
-            part.count,
-            id,
-            normaliseDegrees(bearing + part.bearingOffset),
-            part.range,
-          );
-        }
+        send(...combination, []);
         continue;
       }
       const left = schedule.slice(state.nextWave - 1).filter((w) => w.phase === wave.phase).length;
-      const waveBudget = state.banked / left;
+      const waveBudget = Math.max(0, state.banked - kept) / left;
       const choice = pick(spec.roster, waveBudget, state, rng);
       if (!choice) continue;
       state.lastPaced = choice.enemy;
@@ -282,6 +298,8 @@ export const threatDirector: System = {
       const id = `${scenario.id}-d${String(state.wavesReleased + 1)}`;
       release(choice.enemy, count, id, rng.range(0, 360));
     }
+
+    if (state.nextWave < schedule.length && state.holdingSince === null) sendOnFire();
 
     world.wavesToCome =
       state.nextWave < schedule.length || state.setPiecesReleased.length < spec.setPieces.length;
@@ -373,6 +391,35 @@ function holding(
   return false;
 }
 
+/** Each arc's centre, degrees off the bow. */
+const ARC_CENTRES: Readonly<Record<Arc, number>> = { bow: 0, starboard: 90, stern: 180, port: 270 };
+const ARCS = Object.keys(ARC_CENTRES) as Arc[];
+
+/**
+ * The arcs facing a fire: those whose boarding point is burning, or if none is, those a burning
+ * compartment is exposed to. Empty while nothing burns.
+ */
+function fireArcs(world: WorldState): Arc[] {
+  // Read defensively: a narrow test engagement may run without damage control.
+  const { damageControl } = world as Partial<WorldState>;
+  if (!damageControl) return [];
+  const burning = (id: CompartmentId) => damageControl.compartments[id].fire > 0;
+  const atBoardingPoint = ARCS.filter((arc) => burning(boardingPoints[arc]));
+  if (atBoardingPoint.length > 0) return atBoardingPoint;
+  const exposed = new Set(
+    (Object.keys(compartments) as CompartmentId[])
+      .filter(burning)
+      .flatMap((id) => compartments[id].exposure),
+  );
+  return ARCS.filter((arc) => exposed.has(arc));
+}
+
+/** The compass bearing of the centre of one of `arcs`, picked by `drawn` (0–360). */
+function facingBearing(world: WorldState, arcs: readonly Arc[], drawn: number): number {
+  const arc = arcs[Math.min(arcs.length - 1, Math.floor((drawn / 360) * arcs.length))] ?? "bow";
+  return normaliseDegrees(world.ship.heading + ARC_CENTRES[arc]);
+}
+
 /** `rule` sized by `scale`: see `ThreatDirectorSpec.combinationScale`. */
 function scaledRule(rule: CombinationRule, scale: number): CombinationRule {
   if (scale === 1) return rule;
@@ -387,18 +434,52 @@ function scaledRule(rule: CombinationRule, scale: number): CombinationRule {
   };
 }
 
-/** The first allowed, unused combination rule the phase and the banked budget allow. */
+/** Allowed combination rules, sized for difficulty, that are not used yet. */
+function unusedRules(
+  spec: ThreatDirectorSpec,
+  state: DirectorState,
+): [CombinationRuleId, CombinationRule][] {
+  return (spec.combinations ?? [])
+    .filter((id) => !state.combinationsUsed.includes(id))
+    .map((id) => [id, scaledRule(combinationRules[id], spec.combinationScale ?? 1)]);
+}
+
+/**
+ * Budget the paced waves leave in hand, from its earliest phase on, for each unused rule that
+ * waits for a fire.
+ */
+const fireReserve = (spec: ThreatDirectorSpec, state: DirectorState): number =>
+  unusedRules(spec, state)
+    .filter(([, rule]) => rule.facesFire && state.phasesFunded > rule.earliestPhase)
+    .reduce((sum, [, rule]) => sum + rule.cost, 0);
+
+/**
+ * The first unused combination rule that a paced wave may become: one that doesn't wait for a
+ * fire, whose earliest phase has come, and that the banked budget, less `kept`, pays for.
+ */
 function combinationFor(
   spec: ThreatDirectorSpec,
   phase: number,
   state: DirectorState,
+  kept: number,
 ): [CombinationRuleId, CombinationRule] | undefined {
-  for (const id of spec.combinations ?? []) {
-    const rule = scaledRule(combinationRules[id], spec.combinationScale ?? 1);
-    if (state.combinationsUsed.includes(id) || phase < rule.earliestPhase) continue;
-    if (rule.cost <= state.banked + EPSILON) return [id, rule];
-  }
-  return undefined;
+  return unusedRules(spec, state).find(
+    ([, rule]) =>
+      !rule.facesFire && phase >= rule.earliestPhase && rule.cost <= state.banked - kept + EPSILON,
+  );
+}
+
+/** The first unused rule waiting for a fire whose earliest phase is funded and that is paid for. */
+function fireRuleFor(
+  spec: ThreatDirectorSpec,
+  state: DirectorState,
+): [CombinationRuleId, CombinationRule] | undefined {
+  return unusedRules(spec, state).find(
+    ([, rule]) =>
+      rule.facesFire &&
+      state.phasesFunded > rule.earliestPhase &&
+      rule.cost <= state.banked + EPSILON,
+  );
 }
 
 /**

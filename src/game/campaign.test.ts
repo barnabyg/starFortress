@@ -968,4 +968,25 @@ describe("refit allocation form", () => {
       "Jammer",
     ]);
   });
+
+  it("names the threats its combination rules bring too", () => {
+    const scenario: Scenario = {
+      id: "next",
+      name: "Next",
+      waves: [],
+      director: {
+        budget: 100,
+        roster: [{ enemy: "hornet" }],
+        setPieces: [],
+        pacing: [],
+        combinations: ["screenedCarrier", "boardingDuringFire"],
+      },
+    };
+    expect(knownThreats(scenario)).toEqual([
+      "Hornet drone",
+      "Carrier",
+      "Destroyer",
+      "Boarding tender",
+    ]);
+  });
 });

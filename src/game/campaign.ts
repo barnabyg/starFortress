@@ -4,6 +4,7 @@
  * `main.ts` drives the screens.
  */
 import {
+  combinationRules,
   compartmentIds,
   compartments,
   createEngagement,
@@ -410,13 +411,16 @@ export function stepAllocation(
 
 /**
  * The enemy types an engagement is known to field, by name: its set pieces, then its roster,
- * then its scripted waves, each named once.
+ * then its combination rules' parts, then its scripted waves, each named once.
  */
 export function knownThreats(scenario: Scenario): string[] {
   const director = scenario.director;
   const ids = [
     ...(director?.setPieces.map((piece) => piece.enemy) ?? []),
     ...(director?.roster.map((entry) => entry.enemy) ?? []),
+    ...(director?.combinations ?? []).flatMap((id) =>
+      combinationRules[id].parts.map((part) => part.enemy),
+    ),
     ...scenario.waves.map((wave) => wave.enemy),
   ];
   return [...new Set(ids)].map((id) => enemyTypes[id].name);

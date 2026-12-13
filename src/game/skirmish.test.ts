@@ -83,6 +83,8 @@ describe("skirmish rounds", () => {
     expect(carriers(5)).toHaveLength(1);
     expect(late?.combinations).toContain("cruiserCrossfire");
     expect(late?.combinations).toContain("jammerSalvo");
+    expect(late?.combinations).toContain("boardingDuringFire");
+    expect(late?.combinations).toContain("screenedCarrier");
   });
 });
 

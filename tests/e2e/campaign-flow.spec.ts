@@ -136,3 +136,32 @@ test("reloading at the refit keeps the pending refit", async ({ page }) => {
   await page.getByRole("button", { name: "Continue campaign" }).click();
   await expect(page.getByRole("heading", { name: "Engagement 02" })).toBeVisible();
 });
+
+test("a campaign saved at the refit before engagement 8 goes on to the finale, the last briefing", async ({
+  page,
+}) => {
+  await page.goto("/?scenario=e2e-quick-win&seed=1");
+  // Engagement 7 won, its refit still to confirm (test key, see main.ts).
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "starFortress.campaign.test",
+      JSON.stringify({
+        version: 3,
+        next: 7,
+        condition: {},
+        score: 5000,
+        pending: { earned: 100, brought: 0 },
+      }),
+    );
+  });
+  await page.reload();
+  await expect(page.getByText("Next: Engagement 08")).toBeVisible();
+  await page.getByRole("button", { name: "Continue campaign" }).click();
+  await expect(page.getByRole("heading", { name: "Refit" })).toBeVisible();
+  await expect(page.getByTestId("refit-threats")).toContainText("Carrier");
+  await page.getByRole("button", { name: "Proceed to Engagement 08" }).click();
+
+  await expect(page.getByRole("heading", { name: "Engagement 08" })).toBeVisible();
+  expect(campaign).toHaveLength(8);
+  await expect(page.getByText("Briefing · 8 of 8")).toBeVisible();
+});

@@ -3,6 +3,7 @@ import { createEngagement, enemyTypes, type DomainEvent } from "../engine/index.
 import { threatDirector } from "../engine/systems/director.ts";
 import { threats } from "../engine/systems/threats.ts";
 import {
+  difficulties,
   engagementScenario,
   freshCondition,
   parseCampaignSave,
@@ -116,7 +117,57 @@ describe("campaign data", () => {
     },
   );
 
-  it.each([6, 7])("paces engagement %i as build, spike, breathing space, bigger spike", (n) => {
+  it.each(BALANCE_SEEDS)(
+    "brings the carrier, the boarding tender and known threats together in engagement 8, three or more at once (seed %i)",
+    (seed) => {
+      const waves = wavesOf(8, seed);
+      const kinds = new Set(waves.map((w) => w.enemy));
+      expect(kinds.has("carrier")).toBe(true);
+      expect(kinds.has("tender")).toBe(true);
+      expect(kinds.has("destroyer")).toBe(true);
+      // Three or more threats at once: different kinds arriving within a minute of each other.
+      const atOnce = Math.max(
+        ...waves.map(
+          (a) =>
+            new Set(waves.filter((b) => Math.abs(a.time - b.time) <= 60).map((b) => b.enemy)).size,
+        ),
+      );
+      expect(atOnce).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it.each(BALANCE_SEEDS)(
+    "sends the screened carrier in engagement 8 on every difficulty (seed %i)",
+    (seed) => {
+      for (const difficulty of difficulties) {
+        const scenario = engagementScenario(engagement(8).scenario, freshCondition(), difficulty);
+        const run = createEngagement(scenario, seed, { systems: [threatDirector, threats] });
+        run.advance(600);
+        const sent = run.drainEvents().filter((e) => e.type === "combinationSent");
+        expect(
+          sent.map((e) => e.rule),
+          difficulty,
+        ).toContain("screenedCarrier");
+      }
+    },
+  );
+
+  it("lets engagement 8 board during a fire, and no earlier engagement use the new rules", () => {
+    expect(engagement(8).scenario.director?.combinations).toContain("boardingDuringFire");
+    expect(engagement(8).scenario.director?.combinations).toContain("screenedCarrier");
+    for (const e of campaign.slice(0, 7)) {
+      const rules = e.scenario.director?.combinations ?? [];
+      expect(rules).not.toContain("boardingDuringFire");
+      expect(rules).not.toContain("screenedCarrier");
+    }
+  });
+
+  it("ends the campaign with engagement 8", () => {
+    expect(campaign).toHaveLength(8);
+    expect(campaign.at(-1)?.scenario.name).toBe("Engagement 08");
+  });
+
+  it.each([6, 7, 8])("paces engagement %i as build, spike, breathing space, bigger spike", (n) => {
     const pacing = engagement(n).scenario.director?.pacing ?? [];
     const breathers = pacing.flatMap((p, i) => (p.waves === 0 ? [i] : []));
     expect(breathers.length).toBeGreaterThan(0);
@@ -135,6 +186,13 @@ describe("campaign data", () => {
     expect(campaign[saved?.next ?? -1]?.scenario.name).toBe("Engagement 06");
   });
 
+  it("follows engagement 7 with engagement 8 for a saved campaign", () => {
+    const saved = parseCampaignSave(
+      JSON.stringify({ version: 2, next: 7, condition: freshCondition(), score: 1000 }),
+    );
+    expect(campaign[saved?.next ?? -1]?.scenario.name).toBe("Engagement 08");
+  });
+
   it("follows engagement 6 with engagement 7 for a saved campaign", () => {
     const saved = parseCampaignSave(
       JSON.stringify({ version: 2, next: 6, condition: freshCondition(), score: 1000 }),
@@ -144,12 +202,13 @@ describe("campaign data", () => {
   });
 
   it.each(BALANCE_SEEDS)(
-    "brings overlapping waves in engagements 4 to 7, but not in the first (seed %i)",
+    "brings overlapping waves in engagements 4 to 8, but not in the first (seed %i)",
     (seed) => {
       expect(overlaps(wavesOf(4, seed))).toBe(true);
       expect(overlaps(wavesOf(5, seed))).toBe(true);
       expect(overlaps(wavesOf(6, seed))).toBe(true);
       expect(overlaps(wavesOf(7, seed))).toBe(true);
+      expect(overlaps(wavesOf(8, seed))).toBe(true);
       expect(overlaps(wavesOf(1, seed))).toBe(false);
     },
   );
@@ -251,8 +310,9 @@ describe("balance", () => {
     expect(outcome?.result).toBe("won");
   });
 
-  // Later fights run longer: engagements 4 and 5 outlast 2 and 3 on every band seed, and 6
-  // lasts at least as long as 4, and 7 longer than 6, within the 3–12 minute engagement.
+  // Later fights run longer: engagements 4 and 5 outlast 2 and 3 on every band seed, 6 lasts
+  // at least as long as 4, 7 longer than 6 and 8 longer than 7, within the 3–12 minute
+  // engagement.
   it.each(BALANCE_SEEDS)(
     "later engagements last longer than 2 and 3 for the competent player (seed %i)",
     (seed) => {
@@ -264,6 +324,8 @@ describe("balance", () => {
       expect(time(6)).toBeLessThan(720);
       expect(time(7)).toBeGreaterThan(time(6));
       expect(time(7)).toBeLessThan(720);
+      expect(time(8)).toBeGreaterThan(time(7));
+      expect(time(8)).toBeLessThan(720);
     },
   );
 
