@@ -1,8 +1,22 @@
-import type { RefitReport, RefitSupplies, ShipCondition } from "../game/campaign.ts";
+import { compartments, railTuning } from "../engine/index.ts";
+import {
+  allocationCost,
+  lineAmount,
+  lineCost,
+  refitLines,
+  refitPool,
+  refitPreview,
+  standardAllocation,
+  stepAllocation,
+  type PendingRefit,
+  type RefitAllocation,
+  type RefitLine,
+  type ShipCondition,
+} from "../game/campaign.ts";
 import { difficultyLabels } from "../game/difficulty.ts";
-import type { Difficulty } from "../game/tuning.ts";
+import { campaignTuning, type Difficulty } from "../game/tuning.ts";
 import type { Briefing } from "../scenarios/campaign.ts";
-import { h } from "./dom.ts";
+import { h, setText } from "./dom.ts";
 import "./campaignScreens.css";
 
 export interface ScreenAction {
@@ -74,15 +88,14 @@ export function readinessLines(
   ];
 }
 
+const readinessItems = (condition: ShipCondition): HTMLElement[] =>
+  readinessLines(condition).flatMap(({ id, label, value }) => [
+    h("dt", { class: "label" }, label),
+    h("dd", { "data-testid": `ready-${id}` }, value),
+  ]);
+
 const readiness = (condition: ShipCondition): HTMLElement =>
-  h(
-    "dl",
-    { class: "campaign-stats mono" },
-    ...readinessLines(condition).flatMap(({ id, label, value }) => [
-      h("dt", { class: "label" }, label),
-      h("dd", { "data-testid": `ready-${id}` }, value),
-    ]),
-  );
+  h("dl", { class: "campaign-stats mono" }, ...readinessItems(condition));
 
 /** The briefing before an engagement. */
 export function mountBriefing(
@@ -115,53 +128,202 @@ export function mountBriefing(
   );
 }
 
+/** A refit line's name, as its row and its steppers' labels give it. */
+function lineLabel(line: RefitLine): string {
+  switch (line.kind) {
+    case "hull":
+      return "Hull repair";
+    case "repair":
+      return `${compartments[line.compartment].label} repair`;
+    case "crew":
+      return `${compartments[line.compartment].label} crew`;
+    case "pd":
+      return "PD rounds";
+    case "slugs":
+      return `${railTuning.batteries[line.battery].label} slugs`;
+    case "missiles":
+      return "Missiles";
+  }
+}
+
+const count = (n: number): string => Math.round(n).toLocaleString("en-GB");
+
+/** What a line looks like on the ship: hull and damage in percent, crew and ammunition counted. */
+function lineReading(condition: ShipCondition, line: RefitLine): string {
+  switch (line.kind) {
+    case "hull":
+      return pct(condition.hull, condition.hullMax);
+    case "repair":
+      return `${String(Math.round(condition.compartments[line.compartment].damage * 100))}% dmg`;
+    case "crew": {
+      const c = condition.compartments[line.compartment];
+      return `${String(c.crew)} / ${String(c.crewMax)}`;
+    }
+    case "pd":
+      return count(condition.pdAmmo);
+    case "slugs":
+      return count(condition.railSlugs[line.battery]);
+    case "missiles":
+      return String(condition.missiles);
+  }
+}
+
+/** A line's amount as its row shows it: repair in percent, the rest counted. */
+const amountText = (line: RefitLine, value: number): string =>
+  line.kind === "hull" || line.kind === "repair"
+    ? `${String(Math.round(value))}%`
+    : String(Math.round(value));
+
+const lineId = (line: RefitLine): string => {
+  switch (line.kind) {
+    case "repair":
+    case "crew":
+      return `${line.kind}-${line.compartment}`;
+    case "slugs":
+      return `slugs-${line.battery}`;
+    default:
+      return line.kind;
+  }
+};
+
+/** Supplies as the refit screen shows them: whole, never more than there are. */
+const supplyText = (n: number): string => String(Math.floor(n + 1e-9));
+
 /**
- * The refit step after a won or withdrawn engagement: the refit supplies earned, spent and
- * carried to the next refit, what they made good, and the ship's readiness now. `extra` goes below the readiness (a skirmish's run score); `actions` are the
- * ways on (proceed; in a skirmish, next round or end the run).
+ * The refit after a won or withdrawn engagement: an allocation form. One row per category and
+ * per damaged or under-crewed compartment, each with a stepper, its cost and its effect before
+ * and after; the supplies left; a reset to the standard allocation; the readiness lines as the
+ * allocation leaves the ship; and the next engagement's known threats. It opens on the standard
+ * allocation and the confirm action (first of `actions`, focused) accepts it in one press.
+ * Every control is a button, so the keyboard reaches and works them all. `extra` goes below the
+ * readiness (a skirmish's run score).
  */
 export function mountRefit(
   root: HTMLElement,
   options: {
-    report: RefitReport;
-    supplies: RefitSupplies;
-    condition: ShipCondition;
-    actions: readonly ScreenAction[];
+    /** The ship as the engagement left it. */
+    before: ShipCondition;
+    pending: PendingRefit;
+    /** The engagement after the refit, and what it is known to field. */
+    next: { name: string; threats: readonly string[] };
+    confirm: { label: string; onConfirm: (allocation: RefitAllocation) => void };
+    /** Other ways on (a skirmish's End run), after the confirm action. */
+    actions?: readonly ScreenAction[];
     extra?: readonly Node[];
   },
 ): void {
-  const { report, supplies } = options;
-  const whole = (n: number): string => String(Math.round(n));
+  const { before, pending } = options;
+  const supplies = refitPool(pending);
+  const standard = standardAllocation(before, supplies);
+  let allocation = standard;
+
+  const pool = h("output", { class: "refit-pool-value", "data-testid": "refit-pool" });
+  const stats = h("dl", { class: "campaign-stats mono" });
+  const rows = refitLines(before).map((line) => {
+    const label = lineLabel(line);
+    const amount = h("output", { class: "refit-amount", "data-testid": "refit-amount" });
+    const cost = h("span", { class: "refit-cost label" });
+    const effect = h("span", { class: "refit-effect" });
+    const stepper = (direction: 1 | -1): HTMLButtonElement => {
+      const button = h(
+        "button",
+        {
+          type: "button",
+          class: "refit-step",
+          "aria-label": `${direction > 0 ? "More" : "Less"} ${label.toLowerCase()}`,
+        },
+        direction > 0 ? "+" : "−",
+      );
+      button.addEventListener("click", () => {
+        const stepped = stepAllocation(before, allocation, supplies, line, direction);
+        if (!stepped) return;
+        allocation = stepped;
+        update();
+      });
+      return button;
+    };
+    const less = stepper(-1);
+    const more = stepper(1);
+    const row = h(
+      "div",
+      {
+        class: "refit-line",
+        role: "group",
+        "aria-label": label,
+        "data-testid": `refit-line-${lineId(line)}`,
+      },
+      h("span", { class: "refit-label" }, label),
+      effect,
+      less,
+      amount,
+      more,
+      cost,
+    );
+    const render = (after: ShipCondition): void => {
+      setText(amount, amountText(line, lineAmount(allocation, line)));
+      setText(cost, `${supplyText(lineCost(allocation, line))} sup`);
+      setText(effect, `${lineReading(before, line)} → ${lineReading(after, line)}`);
+      const refuse = (button: HTMLButtonElement, direction: 1 | -1): void => {
+        const refused = !stepAllocation(before, allocation, supplies, line, direction);
+        button.setAttribute("aria-disabled", String(refused));
+      };
+      refuse(less, -1);
+      refuse(more, 1);
+    };
+    return { row, render };
+  });
+
+  function update(): void {
+    const after = refitPreview(before, allocation);
+    for (const { render } of rows) render(after);
+    setText(pool, supplyText(supplies - allocationCost(allocation)));
+    stats.replaceChildren(...readinessItems(after));
+  }
+
+  const reset = h("button", { type: "button", class: "refit-reset" }, "Standard allocation");
+  reset.addEventListener("click", () => {
+    allocation = standard;
+    update();
+  });
+  update();
+
   const ledger = [
-    `${whole(supplies.earned)} supplies earned`,
-    ...(supplies.brought > 0 ? [`${whole(supplies.brought)} brought from the last refit`] : []),
-    `${whole(supplies.spent)} spent`,
-    `${whole(supplies.carried)} carried to the next refit`,
+    `${supplyText(pending.earned)} supplies earned`,
+    ...(pending.brought > 0 ? [`${supplyText(pending.brought)} brought from the last refit`] : []),
+    `up to ${String(campaignTuning.refitSupplies.carryCap)} unspent carry over`,
   ];
-  const done = [
-    `Hull repaired +${String(Math.round(report.hullRepaired))}`,
-    `${String(report.compartmentsRepaired)} compartments patched`,
-    `${String(report.crewReplaced)} replacement crew aboard`,
-    `${String(report.pdRoundsLoaded)} PD rounds loaded`,
-    `${String(report.slugsLoaded)} rail slugs loaded`,
-    `${String(report.missilesLoaded)} missiles loaded`,
-  ];
+  const known = options.next.threats.length > 0 ? options.next.threats.join(", ") : "none";
   screen(
     root,
     "refit",
     "Refit",
     [
-      h("p", { class: "label" }, "Between engagements · partial repair and restock"),
+      h("p", { class: "label" }, "Between engagements · spend the refit supplies"),
       h("p", { class: "campaign-summary", "data-testid": "refit-supplies" }, ledger.join(" · ")),
       h(
-        "ul",
-        { class: "campaign-notes", "data-testid": "refit-report" },
-        ...done.map((d) => h("li", {}, d)),
+        "p",
+        { class: "refit-threats", "data-testid": "refit-threats" },
+        `Next: ${options.next.name} · known threats: ${known}`,
       ),
-      readiness(options.condition),
+      h("div", { class: "refit-lines" }, ...rows.map(({ row }) => row)),
+      h(
+        "div",
+        { class: "refit-footer" },
+        h("span", { class: "label" }, "Supplies left "),
+        pool,
+        h("span", { class: "label" }, ` of ${supplyText(supplies)}`),
+        reset,
+      ),
+      stats,
       ...(options.extra ?? []),
     ],
-    ...options.actions,
+    {
+      label: options.confirm.label,
+      onClick: () => {
+        options.confirm.onConfirm(allocation);
+      },
+    },
+    ...(options.actions ?? []),
   );
 }
 

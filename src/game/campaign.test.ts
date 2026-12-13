@@ -7,10 +7,18 @@ import {
   engagementScenario,
   freshCondition,
   parseCampaignSave,
+  allocationCost,
   applyRefit,
+  knownThreats,
+  refitLines,
+  refitPreview,
+  stepAllocation,
+  confirmRefit,
+  emptyAllocation,
   refitProblem,
   standardAllocation,
   suppliesEarned,
+  type CampaignProgress,
   type RefitAllocation,
   type Difficulty,
   type ShipCondition,
@@ -342,21 +350,66 @@ describe("after an engagement", () => {
     return engagement.snapshot();
   }
 
-  it("a withdrawal advances the campaign, carrying the damage into the refit and banking its score", () => {
+  it("a withdrawal banks its score and leaves a pending refit of the ship as the engagement left it", () => {
     const snapshot = withdrawnDamaged();
     expect(snapshot.outcome?.result).toBe("withdrawn");
     expect(snapshot.hull.integrity).toBeLessThan(snapshot.hull.max);
 
-    const after = concludeEngagement(start, snapshot, "normal");
+    const after = concludeEngagement({ ...start, supplies: 20 }, snapshot, "normal");
     expect(after).not.toBeNull();
     if (!after) return;
-    expect(after.progress.next).toBe(2);
-    expect(after.report.hullRepaired).toBeGreaterThan(0);
-    expect(after.progress.condition).toEqual(
-      standardRefit(conditionOf(snapshot), "normal", "withdrawn").condition,
+    expect(after.next).toBe(2);
+    expect(after.score).toBeGreaterThan(start.score);
+    // Nothing is repaired until the captain confirms the refit.
+    expect(after.condition).toEqual(conditionOf(snapshot));
+    expect(after.pending).toEqual({ earned: 50, brought: 20 });
+    expect(after.supplies).toBeUndefined();
+  });
+
+  it("confirming the standard allocation gives the standard refit, carrying what is left", () => {
+    const snapshot = withdrawnDamaged();
+    const after = concludeEngagement(start, snapshot, "normal");
+    if (!after) throw new Error("not concluded");
+    const confirmed = confirmRefit(after, standardAllocation(conditionOf(snapshot), 50));
+    expect(confirmed.progress).toEqual({
+      next: 2,
+      condition: standardRefit(conditionOf(snapshot), "normal", "withdrawn").condition,
+      score: after.score,
+      supplies: confirmed.supplies.carried,
+    });
+    expect(confirmed.report.hullRepaired).toBeGreaterThan(0);
+    expect(confirmed.supplies).toMatchObject({ earned: 50, brought: 0 });
+    // Confirming with no allocation given accepts the standard one.
+    expect(confirmRefit(after).progress).toEqual(confirmed.progress);
+  });
+
+  it("a changed allocation changes the ship's starting state in the next engagement", () => {
+    const snapshot = withdrawnDamaged();
+    const after = concludeEngagement(start, snapshot, "normal");
+    if (!after) throw new Error("not concluded");
+    const before = conditionOf(snapshot);
+    const hullOnly = { ...emptyAllocation(), hull: 1 };
+    const { progress } = confirmRefit(after, hullOnly);
+    expect(progress.condition.hull).toBeCloseTo(before.hull + 0.01 * before.hullMax);
+    expect(progress.condition.pdAmmo).toBe(before.pdAmmo);
+    const scenario = engagementScenario(
+      { id: "n", name: "N", waves: [] },
+      progress.condition,
+      "normal",
     );
-    expect(after.progress.condition.hull).toBeLessThan(snapshot.hull.max);
-    expect(after.progress.score).toBeGreaterThan(start.score);
+    expect(createEngagement(scenario, 1).snapshot().hull.integrity).toBeCloseTo(
+      progress.condition.hull,
+    );
+    expect(progress.supplies).toBe(49);
+  });
+
+  it("refuses to confirm an allocation that overspends, or with no refit pending", () => {
+    const after = concludeEngagement(start, withdrawnDamaged(), "normal");
+    if (!after) throw new Error("not concluded");
+    expect(() => confirmRefit(after, { ...emptyAllocation(), pdRounds: 5_001 })).toThrow(
+      RangeError,
+    );
+    expect(() => confirmRefit(start)).toThrow(RangeError);
   });
 
   it("a defeat does not advance the campaign", () => {
@@ -372,26 +425,54 @@ describe("campaign progress", () => {
   it("survives a reload", () => {
     const storage = memoryStorage();
     const condition = battered();
-    createCampaignStore(storage).save({ next: 2, condition, score: 4321 });
+    createCampaignStore(storage).save({ next: 2, condition, score: 4321, supplies: 30 });
 
-    expect(createCampaignStore(storage).load()).toEqual({ next: 2, condition, score: 4321 });
+    expect(createCampaignStore(storage).load()).toEqual({
+      next: 2,
+      condition,
+      score: 4321,
+      supplies: 30,
+    });
   });
 
-  it("saves in version 2, with the campaign's running score", () => {
+  it("saves in version 3, with the pending refit and the carried supplies", () => {
     const storage = memoryStorage();
-    createCampaignStore(storage).save({ next: 1, condition: freshCondition(), score: 1500 });
+    const condition = battered();
+    const atRefit = { next: 1, condition, score: 1500, pending: { earned: 100, brought: 20 } };
+    createCampaignStore(storage).save(atRefit);
     const text = storage.getItem("starFortress.campaign");
-    expect(JSON.parse(text ?? "null")).toMatchObject({ version: 2, next: 1, score: 1500 });
-    expect(parseCampaignSave(text)?.score).toBe(1500);
+    expect(JSON.parse(text ?? "null")).toMatchObject({ version: 3, ...atRefit });
+    // Reloading at the refit keeps it pending: nothing is lost or repaired twice.
+    expect(parseCampaignSave(text)).toEqual({ ...atRefit, supplies: 0 });
   });
 
-  it("loads a version-1 save, from before the score was kept, with a score of 0", () => {
+  it("loads version-1 and version-2 saves ready for the next engagement, with no carried supplies", () => {
     const fresh = freshCondition();
     const v1 = JSON.stringify({ version: 1, next: 2, condition: { ...fresh, hull: 70 } });
-    const loaded = parseCampaignSave(v1);
-    expect(loaded?.next).toBe(2);
-    expect(loaded?.condition.hull).toBe(70);
-    expect(loaded?.score).toBe(0);
+    expect(parseCampaignSave(v1)).toEqual({
+      next: 2,
+      condition: { ...fresh, hull: 70 },
+      score: 0,
+      supplies: 0,
+    });
+    // A version-2 save was written after its refit, whatever supplies it noted.
+    const v2 = JSON.stringify({ version: 2, next: 3, condition: fresh, score: 900, supplies: 40 });
+    expect(parseCampaignSave(v2)).toEqual({ next: 3, condition: fresh, score: 900, supplies: 0 });
+  });
+
+  it("loads a malformed pending refit as no refit, and malformed supplies as none", () => {
+    const fresh = freshCondition();
+    const save = (fields: object) =>
+      parseCampaignSave(
+        JSON.stringify({ version: 3, next: 1, condition: fresh, score: 0, ...fields }),
+      );
+    expect(save({ pending: "yes", supplies: -5 })).toEqual({
+      next: 1,
+      condition: fresh,
+      score: 0,
+      supplies: 0,
+    });
+    expect(save({ pending: { earned: 80 } })?.pending).toEqual({ earned: 80, brought: 0 });
   });
 
   it("round-trips the missile stock through a save", () => {
@@ -744,18 +825,21 @@ describe("refit supplies across engagements", () => {
     return snapshot;
   };
 
+  /** Conclude a won engagement and accept the standard allocation at its refit. */
+  const refitted = (progress: CampaignProgress, snapshot: ReturnType<typeof won>) => {
+    const banked = concludeEngagement(progress, snapshot, "normal");
+    if (!banked) throw new Error("not concluded");
+    return confirmRefit(banked);
+  };
+
   it("carries unspent supplies over to the next refit, up to the cap", () => {
     // An easy win spends little: the rest of what was earned is carried, up to the cap.
-    const first = concludeEngagement(
-      { next: 0, condition: freshCondition(), score: 0 },
-      won(),
-      "normal",
-    );
-    expect(first?.supplies).toMatchObject({ brought: 0, earned: 100, carried: 50 });
-    expect(first?.supplies.spent).toBeLessThan(50);
-    expect(first?.progress.supplies).toBe(50);
-    const second = first && concludeEngagement(first.progress, won(), "normal");
-    expect(second?.supplies).toMatchObject({ brought: 50, earned: 100, carried: 50 });
+    const first = refitted({ next: 0, condition: freshCondition(), score: 0 }, won());
+    expect(first.supplies).toMatchObject({ brought: 0, earned: 100, carried: 50 });
+    expect(first.supplies.spent).toBeLessThan(50);
+    expect(first.progress.supplies).toBe(50);
+    const second = refitted(first.progress, won());
+    expect(second.supplies).toMatchObject({ brought: 50, earned: 100, carried: 50 });
   });
 
   it("spends carried supplies as well as those earned", () => {
@@ -766,15 +850,122 @@ describe("refit supplies across engagements", () => {
       startingCompartments: { hangar: { damage: 1 }, crewDeckB: { damage: 1 } },
     });
     const start = { next: 0, condition: freshCondition(), score: 0 };
-    const earnedOnly = concludeEngagement(start, snapshot, "normal");
-    const withCarried = concludeEngagement({ ...start, supplies: 40 }, snapshot, "normal");
+    const earnedOnly = refitted(start, snapshot);
+    const withCarried = refitted({ ...start, supplies: 40 }, snapshot);
     // Whole missiles and slugs may leave a sliver unspent.
-    expect(earnedOnly?.supplies.earned).toBe(100);
-    expect(earnedOnly?.supplies.spent).toBeGreaterThan(95);
-    expect(withCarried?.supplies.brought).toBe(40);
-    expect(withCarried?.supplies.spent).toBeGreaterThan(100);
-    expect(withCarried?.progress.condition.railSlugs.railFore).toBeGreaterThan(
-      earnedOnly?.progress.condition.railSlugs.railFore ?? Infinity,
+    expect(earnedOnly.supplies.earned).toBe(100);
+    expect(earnedOnly.supplies.spent).toBeGreaterThan(95);
+    expect(withCarried.supplies.brought).toBe(40);
+    expect(withCarried.supplies.spent).toBeGreaterThan(100);
+    expect(withCarried.progress.condition.railSlugs.railFore).toBeGreaterThan(
+      earnedOnly.progress.condition.railSlugs.railFore,
     );
+  });
+});
+
+describe("refit allocation form", () => {
+  /** A ship back from a hard fight: hull at 60 %, the reactor hit and short of crew, PD half spent. */
+  const worn = (): ShipCondition => {
+    const fresh = freshCondition();
+    return {
+      ...fresh,
+      hull: fresh.hullMax * 0.6,
+      pdAmmo: fresh.pdAmmoCapacity / 2,
+      compartments: {
+        ...fresh.compartments,
+        reactor: { ...fresh.compartments.reactor, damage: 0.3, crew: 2 },
+        hangar: { ...fresh.compartments.hangar, damage: 0.5 },
+      },
+    };
+  };
+
+  it("has a line per category, and per damaged or under-crewed compartment", () => {
+    expect(refitLines(worn())).toEqual([
+      { kind: "hull" },
+      { kind: "repair", compartment: "hangar" },
+      { kind: "repair", compartment: "reactor" },
+      { kind: "crew", compartment: "reactor" },
+      { kind: "pd" },
+      { kind: "slugs", battery: "railFore" },
+      { kind: "slugs", battery: "railAft" },
+      { kind: "missiles" },
+    ]);
+    expect(refitLines(freshCondition()).map((line) => line.kind)).toEqual([
+      "hull",
+      "pd",
+      "slugs",
+      "slugs",
+      "missiles",
+    ]);
+  });
+
+  it("steps a line up and down by its step, spending supplies at its cost", () => {
+    const up = stepAllocation(worn(), emptyAllocation(), 100, { kind: "hull" }, 1);
+    expect(up?.hull).toBe(1);
+    const pd = stepAllocation(worn(), emptyAllocation(), 100, { kind: "pd" }, 1);
+    expect(pd?.pdRounds).toBe(100);
+    expect(allocationCost(pd ?? emptyAllocation())).toBeCloseTo(1);
+    const down = up && stepAllocation(worn(), up, 100, { kind: "hull" }, -1);
+    expect(down?.hull).toBe(0);
+    expect(stepAllocation(worn(), emptyAllocation(), 100, { kind: "hull" }, -1)).toBeNull();
+  });
+
+  it("refuses a step the pool can't pay for", () => {
+    // A missile costs 2 supplies.
+    const missile = { kind: "missiles" } as const;
+    const ship = { ...worn(), missiles: 0 };
+    expect(stepAllocation(ship, emptyAllocation(), 1.5, missile, 1)).toBeNull();
+    const spent = { ...emptyAllocation(), hull: 39 };
+    expect(stepAllocation(ship, spent, 40, missile, 1)).toBeNull();
+    expect(stepAllocation(ship, spent, 41, missile, 1)?.missiles).toBe(1);
+  });
+
+  it("refuses to repair, recrew or restock past the maximum, filling the last step exactly", () => {
+    const ship = worn();
+    const crew = { kind: "crew", compartment: "reactor" } as const;
+    let allocation: RefitAllocation | null = emptyAllocation();
+    const missing = ship.compartments.reactor.crewMax - ship.compartments.reactor.crew;
+    for (let i = 0; i < missing; i++)
+      allocation = allocation && stepAllocation(ship, allocation, 100, crew, 1);
+    expect(allocation?.crew.reactor).toBe(missing);
+    expect(allocation && stepAllocation(ship, allocation, 100, crew, 1)).toBeNull();
+    // Missiles are full: there is nothing to load.
+    expect(stepAllocation(ship, emptyAllocation(), 100, { kind: "missiles" }, 1)).toBeNull();
+    // 30 % of reactor damage takes several 4 % steps, the last one short.
+    const repair = { kind: "repair", compartment: "reactor" } as const;
+    let fix: RefitAllocation | null = emptyAllocation();
+    for (let i = 0; i < 8; i++) fix = fix && stepAllocation(ship, fix, 100, repair, 1);
+    expect(fix?.compartments.reactor).toBeCloseTo(30);
+    expect(fix && stepAllocation(ship, fix, 100, repair, 1)).toBeNull();
+    expect(fix && refitProblem(ship, fix, 100)).toBeNull();
+  });
+
+  it("previews the ship after an allocation without spending anything", () => {
+    const ship = worn();
+    const after = refitPreview(ship, { ...emptyAllocation(), hull: 10, pdRounds: 500 });
+    expect(after.hull).toBeCloseTo(ship.hullMax * 0.7);
+    expect(after.pdAmmo).toBe(ship.pdAmmo + 500);
+    expect(after.dcTeams).toEqual(freshCondition().dcTeams);
+  });
+
+  it("names the next engagement's known threats from its set pieces, roster and waves", () => {
+    const scenario: Scenario = {
+      id: "next",
+      name: "Next",
+      waves: [{ id: "w", enemy: "jammer", count: 1, bearing: 0, range: 9_000, startTime: 0 }],
+      director: {
+        budget: 50,
+        roster: [{ enemy: "hornet" }, { enemy: "missile" }, { enemy: "frigate" }],
+        setPieces: [{ id: "c", enemy: "cruiser", count: 1, time: 5 }],
+        pacing: [],
+      },
+    };
+    expect(knownThreats(scenario)).toEqual([
+      "Cruiser",
+      "Hornet drone",
+      "Missile",
+      "Frigate",
+      "Jammer",
+    ]);
   });
 });

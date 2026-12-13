@@ -210,6 +210,29 @@ export const testScenarios: Readonly<Record<string, Scenario>> = {
       },
     ],
   },
+  /**
+   * The quick win from a worn ship: low on PD rounds and slugs, no missiles, and the hangar
+   * damaged and short of crew, so the refit after it has more to make good than it can pay for.
+   */
+  "e2e-worn-win": {
+    id: "e2e-worn-win",
+    name: "Engagement 01",
+    pdAmmo: 1_000,
+    launcherMissiles: 0,
+    railSlugs: { railFore: 100, railAft: 100 },
+    startingCompartments: { hangar: { damage: 0.6, crew: 4 } },
+    waves: [
+      {
+        id: "t-pair",
+        enemy: "hornet",
+        count: 2,
+        bearing: 90,
+        range: 6_000,
+        startTime: 0.5,
+        spread: 3,
+      },
+    ],
+  },
   /** The quick win with a repair window after it, for the Area secured banner and End now. */
   "e2e-repair-window": {
     id: "e2e-repair-window",

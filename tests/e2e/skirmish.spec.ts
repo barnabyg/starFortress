@@ -29,7 +29,7 @@ test("a skirmish run plays a round, passes the refit and ends with its score and
 
   await page.getByRole("button", { name: "Skirmish" }).click();
   const first = await winRound(page, "Round 01");
-  await expect(page.getByTestId("refit-report")).toContainText("PD rounds loaded");
+  await expect(page.getByTestId("refit-line-pd")).toBeVisible();
   await expect(page.getByTestId("refit-supplies")).toContainText("supplies earned");
   await expect(page.getByTestId("skirmish-score")).toHaveText(String(first));
   await page.getByRole("button", { name: "End run" }).click();
@@ -89,4 +89,26 @@ test("a withdrawal banks the round's score and ends the run, with no refit", asy
   await expect(page.getByRole("heading", { name: "Skirmish over" })).toBeVisible();
   await expect(page.getByTestId("skirmish-score")).toHaveText(String(score));
   await expect(page.getByTestId("skirmish-rounds")).toHaveText("1");
+});
+
+test("reloading at the refit between rounds keeps the run and its pending refit", async ({
+  page,
+}) => {
+  await page.goto("/?scenario=e2e-quick-win&seed=5");
+  await page.getByRole("button", { name: "Skirmish" }).click();
+  const score = await winRound(page, "Round 01");
+  const pool = (await page.getByTestId("refit-pool").textContent()) ?? "";
+
+  await page.reload();
+  await page.getByRole("button", { name: "Continue skirmish" }).click();
+  await expect(page.getByRole("heading", { name: "Refit" })).toBeVisible();
+  await expect(page.getByTestId("skirmish-score")).toHaveText(String(score));
+  await expect(page.getByTestId("refit-pool")).toHaveText(pool);
+  await page.getByRole("button", { name: "Next round" }).click();
+  await expect(page.getByText("Round 02 · T+")).toBeVisible();
+
+  // Once the next round is under way the refit is spent: nothing to continue.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Skirmish" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue skirmish" })).toHaveCount(0);
 });

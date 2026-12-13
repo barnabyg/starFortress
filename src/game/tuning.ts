@@ -54,6 +54,11 @@ export const campaignTuning = {
      * the supplies go; the rest carries over.
      */
     standardShare: 0.8,
+    /**
+     * How much one press of a refit screen stepper changes a line: hull and compartment repair
+     * in percent, crew in members, and PD rounds, rail slugs and missiles in units.
+     */
+    step: { hullPercent: 1, damagePercent: 4, crew: 1, pdRounds: 100, slugs: 10, missiles: 1 },
   },
   /**
    * Compartment damage the refit leaves below this is cleared, so a room once hit can come back
