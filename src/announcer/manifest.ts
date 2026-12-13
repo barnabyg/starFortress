@@ -72,6 +72,8 @@ export const voiceManifest = {
   "subject.fighter-many": fragment("subject", "enemy fighters", TAC),
   "subject.carrier": fragment("subject", "enemy carrier", TAC),
   "subject.carrier-many": fragment("subject", "enemy carriers", TAC),
+  "subject.tender": fragment("subject", "enemy boarding tender", TAC),
+  "subject.tender-many": fragment("subject", "enemy boarding tenders", TAC),
   "subject.contact": fragment("subject", "unknown contact", TAC),
   "subject.contact-many": fragment("subject", "unknown contacts", TAC),
 
@@ -113,6 +115,7 @@ export const voiceManifest = {
   "state.launching-torpedo": fragment("state", "launching torpedoes", TAC),
   "state.launching": fragment("state", "launching", TAC),
   "state.launching-fighter": fragment("state", "launching fighters", TAC),
+  "state.docking": fragment("state", "closing to dock", TAC),
 
   // Damage Control subjects.
   "dc.hit": fragment("subject", "we're hit", DC),
@@ -122,6 +125,9 @@ export const voiceManifest = {
   "dc.cook-off": fragment("subject", "magazine cook-off in", DC),
   "dc.magazine-fire-out": fragment("subject", "magazine fire is out", DC),
   "dc.area-secure": fragment("subject", "area secure, we jump in", DC),
+  "dc.boarders-in": fragment("subject", "boarders in", DC),
+  "dc.boarders-moving": fragment("subject", "boarders moving into", DC),
+  "dc.boarders-cleared": fragment("subject", "boarders cleared from", DC),
 
   // Seconds left on a countdown (the magazine cook-off): every value its tuning can call.
   "seconds.60": fragment("state", "sixty seconds", DC),

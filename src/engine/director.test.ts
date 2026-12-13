@@ -274,6 +274,26 @@ describe("threat director hold-back", () => {
     engagement.advance(15);
     expect(engagement.drainEvents().some((e) => e.type === "waveHeld")).toBe(true);
   });
+
+  it("counts boarded compartments alongside burning ones, each compartment once", () => {
+    const held = (scenario: Scenario): boolean => {
+      const engagement = createEngagement(scenario, 1, { systems });
+      // Doors shut, so the boarders stay put.
+      engagement.submit({ type: "sealCompartment", compartment: "hangar", sealed: true });
+      engagement.advance(15);
+      return engagement.drainEvents().some((e) => e.type === "waveHeld");
+    };
+    expect(
+      held({
+        ...drowning(100),
+        startingFires: { crewDeckB: 0.5 },
+        startingBoarders: { hangar: 20 },
+      }),
+    ).toBe(true);
+    expect(
+      held({ ...drowning(100), startingFires: { hangar: 0.5 }, startingBoarders: { hangar: 20 } }),
+    ).toBe(false);
+  });
 });
 
 describe("threat director combination rules", () => {

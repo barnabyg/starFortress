@@ -49,6 +49,28 @@ export const damageControlTuning = {
   /** Share of the stored missiles flooding or venting the magazine destroys (rounded up). */
   magazineSpoilage: 0.5,
 
+  // --- boarders ---
+  /** Crew a boarder kills per second (fractions accumulate). */
+  boarderKillRate: 0.15,
+  /** Boarders a crew member (unarmed, but many) kills per second. 100 crew: 0.4 a second. */
+  crewRepelRate: 0.004,
+  /** Boarders a full team at full DC power kills per second. One team clears eight in ~50 s. */
+  teamRepelRate: 0.16,
+  /** Per-second chance, per boarder present, that a team fighting them loses a member. */
+  teamBoarderCasualtyRate: 0.004,
+  /**
+   * Per-second chance that half of a compartment's boarders (two or more) push on into a
+   * neighbour through an open door.
+   */
+  boarderSpreadRate: 0.02,
+  /**
+   * Per-second chance, per boarder, of starting a fire in the missile magazine (and so a
+   * cook-off). Eight boarders: about one fire in 25 seconds.
+   */
+  boarderMagazineFireRate: 0.005,
+  /** Compartment damage per boarder per second: eight wreck a compartment in ~2.5 minutes. */
+  boarderDamageRate: 0.0008,
+
   // --- DC teams ---
   teamSize: 4,
   /** Seconds to get going, plus seconds per compartment walked through. */

@@ -162,4 +162,36 @@ export const campaign: readonly CampaignEngagement[] = [
       },
     },
   },
+  {
+    briefing: {
+      summary: "A carrier is jumping in behind a frigate screen.",
+      notes: [
+        "The carrier launches fighters until it dies: the longer it lives, the more there are.",
+        "It stands off behind its escorts. Turn the bow and lance it, and take their fire on a weaker arc.",
+        "Fighters are a PD job, like drones. Keep PD powered and stocked.",
+      ],
+    },
+    scenario: {
+      id: "engagement-6",
+      name: "Engagement 06",
+      waves: [],
+      director: {
+        budget: 128,
+        roster: [
+          { enemy: "hornet", perWave: 10, weight: 2 },
+          { enemy: "missile", perWave: 7 },
+        ],
+        // Two frigates open; the carrier jumps in on a fixed bearing just beyond lance range with
+        // two more frigates as its screen, which close inside her standoff. Two threats overlap
+        // from then on: the carrier and her fighters, and the frigates and paced waves.
+        setPieces: [
+          { id: "e6-frigates", enemy: "frigate", count: 2, time: 3 },
+          { id: "e6-carrier", enemy: "carrier", count: 1, time: 40, bearing: 60, range: 33_000 },
+          { id: "e6-screen", enemy: "frigate", count: 2, time: 40, bearing: 60 },
+        ],
+        // Build, spike (the carrier and her first launches), breathing space, bigger spike.
+        pacing: [phase(30, 0.25), phase(30, 0.2), breather(110), phase(30, 0.55, 2)],
+      },
+    },
+  },
 ];

@@ -7,7 +7,7 @@
 - **Roster** — the enemy types the threat director may send in an engagement, each with an optional cap (for the whole engagement) and per-wave limit.
 - **Set piece** — a wave pinned to a time in an engagement's description, such as a capital ship's arrival; paid for out of the threat budget.
 - **Pacing profile** — an engagement's phases (duration, share of the budget, number of waves) giving build, spike, breathing space and bigger spike.
-- **Hold-back** — the threat director holding its next wave while the player is overwhelmed (hull, fires, heat throttle past the difficulty's tolerance); Easy and Normal only.
+- **Hold-back** — the threat director holding its next wave while the player is overwhelmed (hull, burning or boarded compartments, heat throttle past the difficulty's tolerance); Easy and Normal only.
 - **Combination rule** — threats the threat director sends together as one dilemma, defined as data with a name, budget cost and earliest phase (e.g. cruiser crossfire: a cruiser with a missile salvo on the opposite arc).
 - **Refit** — the step between engagements (and skirmish rounds) that spends **refit supplies** to repair hull and compartment damage, replace crew and restock ammunition; what isn't made good carries over. DC teams are restored to full strength free, and compartment damage it leaves below 5 % is cleared, so a room can come back clean.
 - **Refit supplies** — what the refit spends, earned by each victory (the difficulty's full pool) or withdrawal (a smaller share). Each kind of repair or restock costs supplies per unit; supplies left unspent carry over to the next refit, up to a cap.
@@ -29,6 +29,9 @@
 - **Threat vector** — the line the tactical plot draws ahead of a moving contact along its velocity, showing where it is heading.
 - **Movement behaviour** — how an enemy type manoeuvres, set in its data: approach-and-hold, orbit, flank-to-weakest-arc, fall-back-when-hit or attack run. Movement rules use the behaviour, never the enemy kind.
 - **Attack run** — a movement behaviour (destroyers): a fast run in on one arc ending in a torpedo launch, then a break-off that swings round the ship before the next run.
+- **Dock** — a movement behaviour (boarding tenders): close straight in to contact range on one arc and attach a boarding pod there; the docking craft is spent.
+- **Boarding tender** — a medium-tier enemy that makes a docking approach and, if it reaches the hull, puts boarders into the compartment nearest that arc. Killed before it docks, it puts no one aboard.
+- **Boarders** — enemy troops aboard, held as a count per compartment: they fight the crew and DC teams there, damage its systems, move on through unsealed doors and can set the missile magazine alight. Venting or flooding their compartment kills them.
 - **Sensor mode** — **passive** (the default: listen only) or **active** (emit: longer detection range and faster identification, but enemy shots land more often and hit harder because every enemy knows where we are). Switched from the tactical plot or with the S key.
 - **Arc** — one of the four shield quadrants: bow, stern, port, starboard.
 - **Bus** — the ship's power distribution network; split into port and starboard trunks.

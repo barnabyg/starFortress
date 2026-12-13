@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { campaign } from "../../src/scenarios/campaign.ts";
 import { expect, test } from "./fixtures.ts";
 import { animationFrames } from "./waits.ts";
 
@@ -25,7 +26,7 @@ test("winning an engagement leads through the refit to the next briefing, and pr
   await page.getByRole("button", { name: "Proceed to Engagement 02" }).click();
 
   await expect(page.getByRole("heading", { name: "Engagement 02" })).toBeVisible();
-  await expect(page.getByText("Briefing · 2 of 5")).toBeVisible();
+  await expect(page.getByText(`Briefing · 2 of ${String(campaign.length)}`)).toBeVisible();
   await expect(page.getByRole("button", { name: "Begin engagement" })).toBeVisible();
 
   await page.reload();

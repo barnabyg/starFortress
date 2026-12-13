@@ -15,6 +15,7 @@ describe("enemy threat tiers (design doc §6)", () => {
       battleship: "heavy",
       fighter: "swarm",
       carrier: "heavy",
+      tender: "medium",
     });
   });
 
@@ -28,6 +29,7 @@ describe("enemy threat tiers (design doc §6)", () => {
       "jammer",
       "battleship",
       "carrier",
+      "tender",
     ]);
   });
 
