@@ -20,6 +20,9 @@
 - **Evacuate** — move a compartment's crew out of it, so venting or fire there does not kill them.
 - **Contact** — anything on the tactical plot; may be unidentified, misidentified, or a jamming phantom.
 - **Jammer** — a medium-tier enemy that, while it has the ship in range, puts phantom contacts on the plot, lowers PD effectiveness and slows identification; active sensors reduce all three.
+- **Carrier** — a heavy-tier capital ship that stands off behind its escorts and launches fighter waves until it is destroyed; two lance hits kill it.
+- **Fighter** — a swarm-tier enemy craft a carrier launches (or the director sends): it orbits the ship and guns it at close range; a PD target, like a hornet drone.
+- **Launch** — a carrier's ability, set in its enemy data: the craft type, how many per launch, the interval and an optional total capacity. Launched craft come in beside the carrier, are not paid for from the threat budget, and stop coming when it dies.
 - **Phantom contact** — a false contact jamming puts on the plot near a real one's bearing. It looks like any unknown contact until sensors see through it; it is then marked **false** and soon removed.
 - **Threat vector** — the line the tactical plot draws ahead of a moving contact along its velocity, showing where it is heading.
 - **Movement behaviour** — how an enemy type manoeuvres, set in its data: approach-and-hold, orbit, flank-to-weakest-arc, fall-back-when-hit or attack run. Movement rules use the behaviour, never the enemy kind.

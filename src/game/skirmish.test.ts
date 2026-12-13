@@ -65,10 +65,17 @@ describe("skirmish rounds", () => {
         "jammer",
         "missile",
         "torpedo",
+        "fighter",
+        "carrier",
       ].sort(),
     );
-    expect(late?.setPieces.map((piece) => piece.enemy)).toEqual(["battleship"]);
+    expect(late?.setPieces.map((piece) => piece.enemy)).toEqual(["battleship", "carrier"]);
     expect(skirmishRound(1).director?.setPieces).toEqual([]);
+    // A carrier comes once the round's budget can carry her as a set piece.
+    const carriers = (n: number) =>
+      skirmishRound(n).director?.setPieces.filter((piece) => piece.enemy === "carrier") ?? [];
+    expect(carriers(4)).toEqual([]);
+    expect(carriers(5)).toHaveLength(1);
     expect(late?.combinations).toContain("cruiserCrossfire");
     expect(late?.combinations).toContain("jammerSalvo");
   });

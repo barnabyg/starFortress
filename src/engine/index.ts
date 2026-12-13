@@ -41,6 +41,8 @@ export {
   type EnemyType,
   type EnemyTypeId,
   type Jamming,
+  type Launch,
+  type LaunchedCraft,
   type MainGun,
   type SizeClass,
   type ThreatTier,

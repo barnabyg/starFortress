@@ -157,7 +157,7 @@ One adversary faction (name TBD) with a consistent design language: dark, angula
 | Tier | Type | Signature | Threat | Counter / dilemma |
 |---|---|---|---|---|
 | Swarm | **Hornet drones** | dozens of tiny contacts | Peck shields, saturate PD | PD cannons; lasers burn power |
-| Swarm | **Fighters** | wing formations | Strafe radiators, PD clusters | PD; retract radiators |
+| Swarm | **Fighters** | wing formations | Guns at close range; strafing radiators and PD clusters is a later step | PD; retract radiators |
 | Swarm | **Torpedo bombers** | slow, heavy fighters | Shield-piercing torpedoes | Kill before launch, or PD the torpedoes late |
 | Munition | **Missile salvo** | fast closing tracks | Standard warheads | PD, decoys |
 | Munition | **Torpedo** | slower, tougher tracks | Shield-piercing warhead: bleeds through a full-strength arc far more than a missile | PD (needs longer on each), rotate a strong arc |
@@ -174,7 +174,7 @@ One adversary faction (name TBD) with a consistent design language: dark, angula
 | Heavy | **Battleship** | jump flash, huge return | Heavy kinetics + telegraphed main-gun charge | Present strongest arc, evade, or lance first |
 | Boss | **Dreadnought** | — | All of the above | Campaign finale |
 
-Every enemy type has a **movement behaviour** in its data, and movement rules use the behaviour, never the enemy kind. Each closes to its standoff range; then drones **orbit** the ship (so every PD quadrant gets work), cruisers **flank** slowly towards the weakest shield arc, frigates **fall back** a set distance when hit and close again, destroyers make **attack runs** (from their run range they close fast on one arc, launch torpedoes at the end of the run, then break off, swinging round the ship as they open the range, and come in again on another arc), and missiles, torpedoes and battleships **approach and hold**. Tactical calls each attack run and each torpedo launch. Engagement 4 is the first to field a destroyer. The plot draws a threat vector ahead of every moving contact.
+Every enemy type has a **movement behaviour** in its data, and movement rules use the behaviour, never the enemy kind. Each closes to its standoff range; then drones and fighters **orbit** the ship (so every PD quadrant gets work), cruisers **flank** slowly towards the weakest shield arc, frigates **fall back** a set distance when hit and close again, destroyers make **attack runs** (from their run range they close fast on one arc, launch torpedoes at the end of the run, then break off, swinging round the ship as they open the range, and come in again on another arc), and missiles, torpedoes, battleships and carriers **approach and hold**. Tactical calls each attack run and each torpedo launch. Engagement 4 is the first to field a destroyer. The plot draws a threat vector ahead of every moving contact.
 
 **Jammer.** A medium-tier craft with a light self-defence gun; its threat is electronic warfare, set by the `jamming` block in its enemy data (range, phantom interval and cap, PD and identification penalties). While a jammer has the ship inside its jamming range (the strongest one in range sets the effects):
 
@@ -183,6 +183,10 @@ Every enemy type has a **movement behaviour** in its data, and movement rules us
 - **Identification** of real contacts slows by the jammer's identification penalty.
 
 Active sensors let only a share of every effect through (`sensorTuning.mode.active.jamming`): fewer phantoms, unmasked sooner, and smaller PD and identification penalties. Killing the jammer ends the jamming. The jammer has its own glyph (a blunt hull with an emitter dish) and plot label `JAMMER`. Tactical calls jamming as it starts ("Jamming to port, Captain."), when it stops, and phantoms seen through ("False contacts to port, Captain."); the transcript mirrors them. The jammer first appears in engagement 4 through the *jammer and salvo* combination rule (§7).
+
+**Carrier.** A heavy-tier capital ship that arrives as a set piece, dropping out of FTL with the capital-arrival cut-scene, then approaches and holds at a standoff range (26 km) beyond every escort's (battleships hold at 20 km) but inside the lance's 30 km reach. Her own guns are light; her threat is the `launch` block in her enemy data: the craft she launches (fighters), how many per launch (4), the interval (40 s, the first 8 s after she arrives) and an optional total capacity (16). Each launch is a wave the threat director brings in through its seeded spawning path, beside the carrier rather than at spawn range, and it is not paid for out of the threat budget: the fighters are part of her cost. Launches stop when she is destroyed; fighters already out stay and fight. Two lance hits kill her (hull 90 against 48 a shot), so the answer is to rotate the bow onto her through her escorts' fire. Tactical calls each launch ("Enemy carrier to port launching fighters, Captain."), and her destruction plays the enemy-destroyed cut-scene as a major warship. She has her own glyph (a long flight deck with an island) and plot label `CARRIER`. The skirmish director fields her as a set piece once a round's budget can carry her (round 5 on).
+
+**Fighter.** A swarm-tier craft: tougher, faster and harder-hitting than a hornet drone, it orbits the ship and shoots with a gun at close range. Like drones, it is a job for PD; rails and missiles find it hard to hit. It has its own threat cost (so the skirmish director can also send fighters as paced waves), glyph (an X of swept wings) and plot label `FIGHTER`. Each one destroyed is a kill in the score. Strafing radiators and PD clusters specifically is out of scope for now.
 
 ## 7. Escalation and the threat director
 

@@ -68,6 +68,10 @@ export const voiceManifest = {
   "subject.jammer-many": fragment("subject", "enemy jammers", TAC),
   "subject.battleship": fragment("subject", "enemy battleship", TAC),
   "subject.battleship-many": fragment("subject", "enemy battleships", TAC),
+  "subject.fighter": fragment("subject", "enemy fighter", TAC),
+  "subject.fighter-many": fragment("subject", "enemy fighters", TAC),
+  "subject.carrier": fragment("subject", "enemy carrier", TAC),
+  "subject.carrier-many": fragment("subject", "enemy carriers", TAC),
   "subject.contact": fragment("subject", "unknown contact", TAC),
   "subject.contact-many": fragment("subject", "unknown contacts", TAC),
 
@@ -108,6 +112,7 @@ export const voiceManifest = {
   "state.attack-run": fragment("state", "starting an attack run", TAC),
   "state.launching-torpedo": fragment("state", "launching torpedoes", TAC),
   "state.launching": fragment("state", "launching", TAC),
+  "state.launching-fighter": fragment("state", "launching fighters", TAC),
 
   // Damage Control subjects.
   "dc.hit": fragment("subject", "we're hit", DC),

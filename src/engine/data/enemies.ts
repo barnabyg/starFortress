@@ -102,6 +102,25 @@ export interface Jamming {
   identifyPenalty: number;
 }
 
+/** Craft a carrier can launch (see `Launch`). */
+export type LaunchedCraft = "fighter";
+
+/**
+ * A carrier's launch ability: from `firstLaunchDelay` seconds after it arrives, it launches
+ * `count` of `craft` every `interval` seconds, from its own position, until it has launched
+ * `capacity` in all (no limit if absent) or is destroyed. Launched craft are part of the
+ * carrier's cost, not paid for again out of the threat budget.
+ */
+export interface Launch {
+  craft: LaunchedCraft;
+  count: number;
+  interval: number;
+  firstLaunchDelay: number;
+  capacity?: number;
+  /** How far from the carrier launched craft appear, metres. */
+  spread: number;
+}
+
 /** Enemy types as data. Add a type by adding an entry; tune numbers here, not in rules. */
 export interface EnemyType {
   name: string;
@@ -112,7 +131,16 @@ export interface EnemyType {
   plotLabel: string;
   /** Plot glyph the UI draws for this type. */
   glyph:
-    "drone" | "missile" | "torpedo" | "frigate" | "destroyer" | "cruiser" | "jammer" | "battleship";
+    | "drone"
+    | "missile"
+    | "torpedo"
+    | "frigate"
+    | "destroyer"
+    | "cruiser"
+    | "jammer"
+    | "battleship"
+    | "fighter"
+    | "carrier";
   /**
    * `craft` are ships and drones (killed -> `shipDestroyed`); `munition` are missiles and
    * the like (killed -> `munitionIntercepted`, launched -> `munitionLaunched`).
@@ -130,6 +158,8 @@ export interface EnemyType {
   jamming?: Jamming;
   /** Capital ships only: a telegraphed main gun on top of `attack`. */
   mainGun?: MainGun;
+  /** Carriers only: launches craft from its own position (see `Launch`). */
+  launch?: Launch;
   /** `jump`: arrives out of FTL with a grav wake (a `jumpArrived` event), not from the dark. */
   arrival?: "jump";
   /** Metres per second. */
@@ -304,6 +334,53 @@ export const enemyTypes = {
     standoffRange: 20_000,
     cost: 40,
     spawnRange: 36_000,
+    movement: { kind: "approachAndHold" },
+    spawnSpread: 4,
+    rangeJitter: 0.03,
+  },
+  fighter: {
+    tier: "swarm",
+    name: "Fighter",
+    sizeClass: "small",
+    plotLabel: "FIGHTER",
+    glyph: "fighter",
+    category: "craft",
+    // A crewed drone: tougher, faster and harder-hitting than a hornet, still a PD job.
+    hull: 3,
+    attack: { kind: "gun", damage: 2.2, interval: 2.5, range: 3_500 },
+    speed: 380,
+    standoffRange: 2_200,
+    cost: 2,
+    spawnRange: 42_000,
+    movement: { kind: "orbit", speed: 300 },
+    spawnSpread: 6,
+    rangeJitter: 0.05,
+  },
+  carrier: {
+    tier: "heavy",
+    name: "Carrier",
+    plotLabel: "CARRIER",
+    glyph: "carrier",
+    sizeClass: "capital",
+    category: "craft",
+    // Two lance hits (2 x 48) kill her, as with a battleship.
+    hull: 90,
+    // Light defensive batteries: her real threat is the fighters.
+    attack: { kind: "gun", damage: 1.5, interval: 5, range: 27_000, damageType: "kinetic" },
+    launch: {
+      craft: "fighter",
+      count: 4,
+      interval: 40,
+      firstLaunchDelay: 8,
+      capacity: 16,
+      spread: 400,
+    },
+    arrival: "jump",
+    speed: 50,
+    // Stands off behind every escort (battleships hold at 20 km), inside lance range (30 km).
+    standoffRange: 26_000,
+    cost: 50,
+    spawnRange: 38_000,
     movement: { kind: "approachAndHold" },
     spawnSpread: 4,
     rangeJitter: 0.03,
