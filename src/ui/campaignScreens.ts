@@ -7,6 +7,7 @@ import {
   refitPool,
   refitPreview,
   standardAllocation,
+  formatSupplies,
   stepAllocation,
   type PendingRefit,
   type RefitAllocation,
@@ -186,9 +187,6 @@ const lineId = (line: RefitLine): string => {
   }
 };
 
-/** Supplies as the refit screen shows them: whole, never more than there are. */
-const supplyText = (n: number): string => String(Math.floor(n + 1e-9));
-
 /**
  * The refit after a won or withdrawn engagement: an allocation form. One row per category and
  * per damaged or under-crewed compartment, each with a stepper, its cost and its effect before
@@ -261,7 +259,7 @@ export function mountRefit(
     );
     const render = (after: ShipCondition): void => {
       setText(amount, amountText(line, lineAmount(allocation, line)));
-      setText(cost, `${supplyText(lineCost(allocation, line))} sup`);
+      setText(cost, `${formatSupplies(lineCost(allocation, line))} sup`);
       setText(effect, `${lineReading(before, line)} → ${lineReading(after, line)}`);
       const refuse = (button: HTMLButtonElement, direction: 1 | -1): void => {
         const refused = !stepAllocation(before, allocation, supplies, line, direction);
@@ -276,7 +274,7 @@ export function mountRefit(
   function update(): void {
     const after = refitPreview(before, allocation);
     for (const { render } of rows) render(after);
-    setText(pool, supplyText(supplies - allocationCost(allocation)));
+    setText(pool, formatSupplies(supplies - allocationCost(allocation)));
     stats.replaceChildren(...readinessItems(after));
   }
 
@@ -288,8 +286,10 @@ export function mountRefit(
   update();
 
   const ledger = [
-    `${supplyText(pending.earned)} supplies earned`,
-    ...(pending.brought > 0 ? [`${supplyText(pending.brought)} brought from the last refit`] : []),
+    `${formatSupplies(pending.earned)} supplies earned`,
+    ...(pending.brought > 0
+      ? [`${formatSupplies(pending.brought)} brought from the last refit`]
+      : []),
     `up to ${String(campaignTuning.refitSupplies.carryCap)} unspent carry over`,
   ];
   const known = options.next.threats.length > 0 ? options.next.threats.join(", ") : "none";
@@ -311,7 +311,7 @@ export function mountRefit(
         { class: "refit-footer" },
         h("span", { class: "label" }, "Supplies left "),
         pool,
-        h("span", { class: "label" }, ` of ${supplyText(supplies)}`),
+        h("span", { class: "label" }, ` of ${formatSupplies(supplies)}`),
         reset,
       ),
       stats,

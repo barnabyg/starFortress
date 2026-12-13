@@ -383,11 +383,25 @@ function withAmount(allocation: RefitAllocation, line: RefitLine, amount: number
   return next;
 }
 
+/** The smallest amount of supplies the refit screen shows: it shows them in tenths. */
+const SUPPLY_RESOLUTION = 0.1;
+
+/**
+ * Supplies as the refit screen shows them: in tenths, rounded down so never more than there
+ * are, and whole numbers without a decimal ("12", "0.6").
+ */
+export function formatSupplies(n: number): string {
+  const tenths = Math.floor(n / SUPPLY_RESOLUTION + EPSILON * 1_000);
+  return tenths % 10 === 0 ? String(tenths / 10) : (tenths / 10).toFixed(1);
+}
+
 /**
  * One press of a line's stepper: `direction` 1 adds a step, -1 takes one off. A step up stops
  * short at the line's maximum, and (for a line repaired by the percent) at what the supplies
  * left can pay for. Null when the step is refused: nothing to take off, the line already at its
- * maximum, or not enough supplies left for any of it.
+ * maximum, or not enough supplies left for any of it. A step cut short by the supplies is also
+ * refused if it would cost less than the tenth the screen shows, so supplies shown as 0 buy
+ * nothing.
  */
 export function stepAllocation(
   before: ShipCondition,
@@ -403,7 +417,11 @@ export function stepAllocation(
     return withAmount(allocation, line, Math.max(0, amount - step));
   }
   const affordable = (supplies - allocationCost(allocation)) / cost + EPSILON;
-  let add = Math.min(step, lineMax(before, line) - amount, affordable);
+  let add = Math.min(step, lineMax(before, line) - amount);
+  if (affordable < add) {
+    if (affordable * cost < SUPPLY_RESOLUTION) return null;
+    add = affordable;
+  }
   if (whole) add = Math.floor(add + EPSILON);
   if (add <= EPSILON) return null;
   return withAmount(allocation, line, amount + add);

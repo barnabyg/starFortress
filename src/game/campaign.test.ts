@@ -6,6 +6,7 @@ import {
   createCampaignStore,
   engagementScenario,
   freshCondition,
+  formatSupplies,
   parseCampaignSave,
   allocationCost,
   applyRefit,
@@ -936,6 +937,25 @@ describe("refit allocation form", () => {
     const spent = { ...emptyAllocation(), hull: 39 };
     expect(stepAllocation(ship, spent, 40, missile, 1)).toBeNull();
     expect(stepAllocation(ship, spent, 41, missile, 1)?.missiles).toBe(1);
+  });
+
+  it("shows supplies in tenths, never more than there are", () => {
+    expect(formatSupplies(12)).toBe("12");
+    expect(formatSupplies(2.9999999999)).toBe("3");
+    expect(formatSupplies(0.6)).toBe("0.6");
+    expect(formatSupplies(99.96)).toBe("99.9");
+    expect(formatSupplies(0.04)).toBe("0");
+  });
+
+  it("refuses a step up the supplies left can only pay for less than a shown tenth of", () => {
+    const hull = { kind: "hull" } as const;
+    // Supplies left the screen shows as 0 buy nothing.
+    expect(stepAllocation(worn(), emptyAllocation(), 0.04, hull, 1)).toBeNull();
+    // 0.6 supplies left, shown as 0.6, buy 0.6 % of hull.
+    expect(stepAllocation(worn(), emptyAllocation(), 0.6, hull, 1)?.hull).toBeCloseTo(0.6, 6);
+    // The last sliver to full is never refused for being small.
+    const ship = { ...worn(), hull: worn().hullMax * 0.9996 };
+    expect(stepAllocation(ship, emptyAllocation(), 100, hull, 1)?.hull).toBeCloseTo(0.04, 6);
   });
 
   it("refuses to repair, recrew or restock past the maximum, filling the last step exactly", () => {
