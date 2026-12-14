@@ -16,7 +16,7 @@ import {
   runFresh,
   runScripted,
 } from "./balance.ts";
-import { BALANCE_SEEDS } from "./balanceBands.ts";
+import { BALANCE_SEEDS, SIMULATION_TIMEOUT_MS } from "./balanceBands.ts";
 import { campaign } from "./campaign.ts";
 
 type WaveArrived = Extract<DomainEvent, { type: "waveArrived" }>;
@@ -316,7 +316,15 @@ describe("balance", () => {
   it.each(BALANCE_SEEDS)(
     "later engagements last longer than 2 and 3 for the competent player (seed %i)",
     (seed) => {
-      const time = (n: number) => runFresh(n, "normal", seed, competentPlayer).time;
+      // Seven full engagements: play each once, and give the test the simulation timeout.
+      const times = new Map<number, number>();
+      const time = (n: number): number => {
+        const known = times.get(n);
+        if (known !== undefined) return known;
+        const t = runFresh(n, "normal", seed, competentPlayer).time;
+        times.set(n, t);
+        return t;
+      };
       const short = Math.max(time(2), time(3));
       expect(time(4)).toBeGreaterThan(short);
       expect(time(5)).toBeGreaterThan(short);
@@ -327,6 +335,7 @@ describe("balance", () => {
       expect(time(8)).toBeGreaterThan(time(7));
       expect(time(8)).toBeLessThan(720);
     },
+    SIMULATION_TIMEOUT_MS,
   );
 
   it("the competent captain turns the lance onto a carrier", () => {
