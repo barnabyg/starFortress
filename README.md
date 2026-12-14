@@ -42,3 +42,7 @@ Source is under `src/`: `engine` (the simulation), `scenarios` (campaign data an
 - [Glossary](GLOSSARY.md): the game's terms
 - [Architecture decisions](docs/adr/)
 - [Mock-ups](docs/mockups/README.md): early concept images of the control room and cut-scenes
+
+## Shared project hygiene
+
+Codex and Claude Code share the [review policy](.hygiene/config.json). Only the registered clone runs automatic reviews. Keep one publishing clone per repository. After five qualifying closures, the next startup or resume can launch an audit. Use the shared project-hygiene runner with `status` to inspect pending work.
