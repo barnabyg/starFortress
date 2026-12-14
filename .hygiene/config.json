@@ -1,0 +1,32 @@
+{
+  "concurrency_scope": "one machine, all worktrees sharing the Git common directory",
+  "eligibility": {
+    "closed_reason": "completed",
+    "excluded_labels": [
+      "hygiene",
+      "hygiene-run",
+      "project-hygiene",
+      "duplicate",
+      "invalid",
+      "wontfix"
+    ],
+    "excluded_title_pattern": "^Spec:",
+    "implementation_labels": ["ready-for-agent"],
+    "require_merged_pr": false
+  },
+  "enabled": true,
+  "host": "github.com",
+  "issue_labels": ["hygiene"],
+  "limits": {
+    "new_issue_cap": 3,
+    "seconds": 1200
+  },
+  "reports": "<git-common-dir>/project-hygiene/runs/<run-id>/report.md",
+  "repository": "barnabyg/starFortress",
+  "state_backend": "Git common directory, atomic JSON, kernel lock held throughout each run",
+  "test_commands": {
+    "headless": "In PowerShell 7 run npm.cmd ci, then npx.cmd playwright install chromium, then npm.cmd run verify. Inspect scripts first and report any unavailable prerequisites."
+  },
+  "threshold": 5,
+  "version": 1
+}
